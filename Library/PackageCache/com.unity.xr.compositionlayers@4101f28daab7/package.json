@@ -1,0 +1,42 @@
+{
+  "name": "com.unity.xr.compositionlayers",
+  "displayName": "XR Composition Layers",
+  "version": "2.6.0",
+  "unity": "6000.0",
+  "description": "Support for Provider based XR SDK Composition Layers.",
+  "keywords": [
+    "xr",
+    "composition",
+    "layers"
+  ],
+  "dependencies": {
+    "com.unity.inputsystem": "1.6.3",
+    "com.unity.xr.management": "4.0.1",
+    "com.unity.xr.core-utils": "2.2.2"
+  },
+  "samples": [
+    {
+      "displayName": "Sample External Android Surface Project",
+      "description": "Sample project that implements an external Android surface rendering to a composition layer using the XR_KHR_android_surface_swapchain extension. \n\nCurrently, this sample can only be seen in the editor when using Unity's Built-in Render Pipline.",
+      "path": "Samples~/ExternalSurfaceSample"
+    },
+    {
+      "displayName": "Sample Composition Layers Scene",
+      "description": "Sample showing how to use Composition Layers.",
+      "path": "Samples~/CompositionLayersSample"
+    }
+  ],
+  "_upm": {
+    "changelog": "### Added\n* Added a Dynamic Texture option to the source texture component. When enabled, the layer's swapchain image is rewritten every frame, so textures whose contents are updated externally on the GPU (such as native plugin or AHardwareBuffer-backed `Texture2D` objects) no longer appear static.\n* Added a `Mip Mode` option to the source texture component that controls how a Local Texture's mip levels reach the layer swapchain: `CopyFromSource`, `AutoGenerate`, or `None` (default). See the [Source Textures component](xref:xr-layers-source-textures) documentation for details.\n* Added an inspector warning to the Equirect layer when the Upper Vertical Angle is at or below the Lower Vertical Angle.\n\n### Fixed\n* Fixed per-frame managed allocations in `CompositionLayerManager` caused by `CompositionLayerManager.LayerInfo` not implementing `IEquatable<LayerInfo>`.\n* Fixed `InteractableUIMirror` so that XRI input continues to work correctly when switching a composition layer's type at runtime via `ChangeLayerDataType`.\n* Fixed `InteractableUIMirror` so that interactive UI controls like sliders, scrollbars, scroll views, and joystick scrolling work correctly on composition layer canvases.\n* Fixed the Default Scene Layer so it is reliably found after domain reload, scene reopening, and other editor lifecycle events, and no longer produces an error when duplicated.\n* Fixed documentation to clarify that single-pass instanced (SPI) rendering and GPU Instancing are supported for projection layers.\n* Fixed static cleanup analyzer warnings in Unity 6000.7.\n* Fixed Equirect layer emulation so that the Editor preview matches the headset output.\n\n### Changed\n* Raised the minimum supported Unity Editor version to 6000.0.\n* The Default Scene Layer is now serialized into the scene (persisted in the scene file, still excluded from builds) instead of being recreated on load.\n* Changed how the Equirect layer's Upper and Lower Vertical Angles are represented. They are now measured from the equator (positive above, negative below), so a full sphere uses Upper +90 and Lower -90 instead of the previous +90 and +90. Existing layers are upgraded automatically."
+  },
+  "upmCi": {
+    "footprint": "d7db3b8297551a58ee2dc6f113b8705e0fd130c8"
+  },
+  "documentationUrl": "https://docs.unity3d.com/Packages/com.unity.xr.compositionlayers@2.6/manual/index.html",
+  "repository": {
+    "url": "https://github.cds.internal.unity3d.com/unity/xr.sdk.compositionlayers.git",
+    "type": "git",
+    "revision": "52a77e37237fa168551224dd7eefa111573987ea"
+  },
+  "_fingerprint": "4101f28daab7cd942264345c4af14951605a917e"
+}

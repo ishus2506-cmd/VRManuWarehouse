@@ -1,0 +1,65 @@
+{
+  "name": "com.unity.xr.openxr",
+  "displayName": "OpenXR Plugin",
+  "version": "1.17.0-pre.2",
+  "unity": "2022.3",
+  "description": "OpenXR is an open, royalty-free standard developed by Khronos that aims to simplify AR/VR development by allowing developers to target a wide range of AR/VR devices. Use this plug-in to enable OpenXR in XR Plug-in Management.",
+  "keywords": [
+    "openxr",
+    "xr",
+    "reality",
+    "xreditorsubsystem"
+  ],
+  "dependencies": {
+    "com.unity.xr.management": "4.4.0",
+    "com.unity.xr.legacyinputhelpers": "2.1.2",
+    "com.unity.inputsystem": "1.6.3",
+    "com.unity.xr.core-utils": "2.3.0",
+    "com.unity.modules.androidjni": "1.0.0"
+  },
+  "samples": [
+    {
+      "displayName": "Controller",
+      "description": "Basic sample showing how to create and reference OpenXR action maps with the new input system.",
+      "path": "Samples~/Controller"
+    },
+    {
+      "displayName": "Controller XRInput",
+      "description": "Basic sample showing how to query OpenXR input with the XR Input APIs.",
+      "path": "Samples~/ControllerXRInput"
+    },
+    {
+      "displayName": "Meshing Subsystem Feature",
+      "description": "Shows a teapot mesh generated from native mesh subsystem with physics baked in background.",
+      "path": "Samples~/MeshingFeature"
+    },
+    {
+      "displayName": "Intercept Feature",
+      "description": "Demonstrates how to intercept an OpenXR method.",
+      "path": "Samples~/InterceptFeature"
+    },
+    {
+      "displayName": "Custom Composition Layer Feature",
+      "description": "Demonstrates how to add support for a custom composition layer type.",
+      "path": "Samples~/CustomCompositionLayerFeature"
+    },
+    {
+      "displayName": "Mock Runtime Test Suite Sample",
+      "description": "Build a low-level XR functional test suite using the Mock OpenXR Environment test tools.",
+      "path": "Samples~/MockRuntimeTestSample"
+    }
+  ],
+  "_upm": {
+    "changelog": "### Added\n\n* Added the following members to the [OpenXR native API](xref:openxr-native-api):\n  * `OpenXRNativeApi.xrUnpersistSpatialEntityAsyncEXT(XrSpatialPersistenceContextEXT, XrUuid, out XrFutureEXT)`\n* Added support for the `XR_ANDROID_mouse_interaction` extension, enabling mouse and trackpad devices to provide 3D pointer ray interactions in Android XR applications.\n* Added support for `OpenXR API Layers`, providing a new `ApiLayersFeature`, a public api, and editor ui for users to leverage.\n* Added tooltips and documentation links to some OpenXR settings and features.\n* Added Quad Views option for Foveated Rendering.\n* Added `OpenXRLayerUtility.RemoveActiveLayer` so ILayerHandler implementations can remove composition layers from the native list of active layers that were cached this frame.\n* Added analytics to track usage of additive APIs.\n* Added validation rule to check that when the **Quad Views** option for **Foveated Rendering** is enabled, the OpenXR **Render Mode** is set to **Single Pass Instanced \\ Multi-view**.\n\n### Changed\n\n* Changed OpenXR loader version to 1.1.54.\n* Changed the device layout for the D-Pad Interaction feature from `DPad` to `XRDPad` to align with XR naming conventions. This fixes instances where control layouts would overwrite each other due to naming conflicts. Existing Input Action bindings to `<DPad>` need to update to use the new `<XRDPad>` path.\n* Changed the access level of `OpenXRInteractionFeature.OpenXRLoaderEnabledForSelectedBuildTarget` so that custom OpenXRInteractionFeature implementations can check whether a specific OpenXR loader is enabled.\n* Single Pass Instanced rendering uses two render passes with two render views each when Quad Views is enabled.\n* Moved the Foveated Rendering Api choice into the Foveated Rendering Feature Group.\n* Changed `XrVector3f` to add the `readonly` keyword to all instance methods, indicating that they don't mutate the struct.\n* Changed the documented `Preferred Graphics API` for runtimes that support DirectX to prefer DX12 instead of DX11.\n\n### Removed\n\n* Removed OpenXR support for Universal Windows Platform.\n* Removed OpenXR support for Android x64 and Magic Leap 2.\n\n### Fixed\n\n* Fixed tracking origin to match the expected head position when an HMD recovers tracking or wakes up after the XR app starts. ([OXRB-520](https://issuetracker.unity3d.com/issues/valve-index-tracking-origin-is-incorrect-if-headset-isnt-tracking-on-startup-openxr-loader-plus-steamvr))\n* Fixed an issue that caused \"Could not create a device error\" when connecting a game pad device and XR is set up in the project.\n* Fixed interaction profile errors when adding OpenXR package after Meta Build Profile is switched to.\n* Fixed issues in samples where controllers would remain visible when tracking was lost.\n* Fixed a lifecycle bug for OpenXR Composition Layers. OpenXRLayerProvider now disposes itself and all registered ILayerHandler when the application is paused and when the OpenXR session ends.\n* Fixed an issue to use the correct versions of icons in light mode.\n* Fixed an issue where the Foveated Rendering Api choice gets overwritten by the MetaQuestFeature window.\n* Fixed unnecessary allocations in `OpenXRProjectionLayer`. ([UUM-135657](https://issuetracker.unity3d.com/product/unity/issues/guid/UUM-135657))\n* Fixed an issue for Oculus Foveation so it now checks if the `VK_EXT_fragment_density_map` extension is enumerable on the vulkan device before using the `XR_SWAPCHAIN_CREATE_FOVEATION_FRAGMENT_DENSITY_MAP_BIT_FB` extension.\n* Fixed an issue when importing OpenXR package so that it now checks for existing features on the \"OpenXR Package Settings\" asset on disk and in memory."
+  },
+  "upmCi": {
+    "footprint": "f3d83a072fe954edbaad655a41a839d79565ef59"
+  },
+  "documentationUrl": "https://docs.unity3d.com/Packages/com.unity.xr.openxr@1.17/manual/index.html",
+  "repository": {
+    "url": "https://github.cds.internal.unity3d.com/unity/xr.sdk.openxr.git",
+    "type": "git",
+    "revision": "05ba43e56f09640b8bd1d9a457b4ad5cbd7eaf87"
+  },
+  "_fingerprint": "22defdbf51c4572b5aaf6362b94bc3b27ec51471"
+}

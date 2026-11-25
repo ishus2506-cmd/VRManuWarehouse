@@ -1,0 +1,1 @@
+{"status":"Valid","reason":"Signature is ok","isLegacy":false,"attestation":{"version":1,"format":"archive","integrity":"sha256-6DsNE7zlgneqw3afIMTn/dSBwrI2V6AMAd/ZPGY9c5Y=","packageName":"com.unity.xr.management","packageVersion":"4.6.0","publishingChannel":"unity","entitlementKeys":[],"artifactType":"upmPackage"}}
