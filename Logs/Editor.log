@@ -9597,3 +9597,1056 @@ OCRAWarehouseBuilder:Build () (at Assets/OCRA/Editor/OCRAWarehouseBuilder.cs:46)
 
 (Filename: Assets/OCRA/Editor/OCRAWarehouseBuilder.cs Line: 46)
 
+Asset Pipeline Refresh (id=4b5ea67a232014d00a6bb6f248fcd7d0): Total: 0.154 seconds - Initiated by RefreshV2(AllowForceSynchronousImport)
+[Licensing::Client] Successfully resolved entitlement details
+Thread 0x7105753000 may have been prematurely finalized
+Reloading assemblies for play mode.
+Reloading assemblies after forced synchronous recompile.
+Begin MonoManager ReloadAssembly
+[Licensing::Client] Successfully resolved entitlement details
+Refreshing native plugins compatible for Editor in 17.55 ms, found 9 plugins.
+Native extension for Android target not found
+Native extension for WindowsStandalone target not found
+Native extension for OSXStandalone target not found
+Native extension for WebGL target not found
+ScheduleIndexationOnStartup MainProcess:True IndexOnStartup:True
+[MODES] ModeService[none].Initialize
+[MODES] ModeService[none].LoadModes
+Scripting: successfully reloaded assembly
+- Finished resetting the current domain, in  2.266 seconds
+Domain Reload Profiling: 3040ms
+	BeginReloadAssembly (517ms)
+		DisableScriptedObjects (129ms)
+		CreateAndSetChildDomain (116ms)
+	RebuildCommonClasses (12ms)
+	RebuildNativeTypeToScriptingClass (20ms)
+	initialDomainReloadingComplete (37ms)
+	LoadAllAssembliesAndSetupDomain (186ms)
+		LoadAssemblies (183ms)
+		TypeCache.Refresh (9ms)
+		AnalyzeDomain (6ms)
+	FinalizeReload (2267ms)
+		SetupLoadedEditorAssemblies (0ms)
+			InitializePlatformSupportModulesInManaged (15ms)
+			BeforeProcessingInitializeOnLoad (105ms)
+			ProcessInitializeOnLoadAttributes (691ms)
+			ProcessInitializeOnLoadMethodAttributes (58ms)
+		AwakeInstancesAfterBackupRestoration (793ms)
+
+Asset Pipeline Refresh (id=94419bfdca38b4dae89bf7197eaa8c4c): Total: 3.378 seconds - Initiated by StopAssetImportingV2(ForceSynchronousImport | ForceDomainReload)
+	(Values over 0.05ms)
+	Summary:
+		Imports: total=0 (actual=0, local cache=0, cache server=0)
+		Asset DB Process Time: managed=0 ms, native=2458 ms
+		Asset DB Callback time: managed=17 ms, native=0 ms
+		Scripting: domain reloads=1, domain reload time=900 ms, compile time=1 ms, other=0 ms
+		Project Asset Count: scripts=685, non-scripts=523
+		Asset File Changes: new=0, changed=0, moved=0, deleted=0
+		Scan Filter Count: 0
+	InvokePackagesCallback: 1.152ms
+	ApplyChangesToAssetFolders: 0.144ms
+	Collect global state as custom dependencies: 0.437ms
+	OnSourceAssetsModified: 0.548ms
+	ProcessAssetsWithTransientArtifactChanges: 0.439ms
+	CategorizeAssets: 68.204ms
+	CompileScripts: 0.937ms
+	ImportOutOfDateAssets: 2288.432ms (2286.596ms without children)
+		CollectScriptTypesHashes: 0.157ms
+		ReloadNativeAssets: 0.711ms
+		UnloadImportedAssets: 0.099ms
+		EnsureUptoDateAssetsAreRegisteredWithGuidPM: 0.281ms
+		ImportSchedulerStart: 0.556ms
+	PostProcessAllAssets: 17.932ms
+		MonoPostProcessAllAssets: 17.930ms
+			WindowAssetPostprocessingWatcher.OnPostprocessAllAssets 6.682ms
+			ConfigAssetsTracker.OnPostprocessAllAssets 2.859ms
+			SyncVS.PostprocessSyncProject 1.046ms
+			SpeedTree9Postprocessor.OnPostprocessAllAssets 0.670ms
+			ProjectSettingsPostprocessor.OnPostprocessAllAssets 0.259ms
+			ReferencedClipsPostProcessor.OnPostprocessAllAssets 0.254ms
+			EditModeScopePostprocessor.OnPostprocessAllAssets 0.246ms
+			InputActionAssetPostprocessor.OnPostprocessAllAssets 0.222ms
+			AssetDatabaseCallbacks.OnPostprocessAllAssets 0.136ms
+			TerrainToolbarOverlayPostProcessor.OnPostprocessAllAssets 0.117ms
+			AssetPostprocessor.OnPostprocessAllAssets 0.111ms
+			AssetChangedListener.OnPostprocessAllAssets 0.067ms
+			RenderPipelineGlobalSettingsPostprocessor.OnPostprocessAllAssets 0.066ms
+	GatherAllCurrentPrimaryImportResultRevisions: 0.263ms
+	UnloadStreamsBegin: 1.343ms
+	PersistCurrentRevisions: 0.051ms
+	GenerateScriptTypeHashes: 1.845ms
+	GenerateScriptTypeSerializationHashes: 3.264ms
+	Untracked: 995.374ms
+
+Loaded scene 'Temp/__Backupscenes/0.backup'
+	Deserialize:            28.454 ms
+	Integration:            91.629 ms
+	Integration of assets:  0.057 ms
+	Thread Wait Time:       -0.000 ms
+	Total Operation Time:   120.139 ms
+[Licensing::Client] Successfully resolved entitlement details
+Importing 'GUID: e985fa179e36542459a4932b78f98455 - Path: Assets/XR/Settings/OpenXR Package Settings.asset' with importer (NativeFormatImporter)
+Imported 'GUID: e985fa179e36542459a4932b78f98455' -> (Import Result ID: 'cfec169a3b1f95558d179b93e6d7e9c2') in 0.011 seconds [static dependencies only]. Details - ImportResultOutputID=f3b052cefc3f1f72aa579f84f9ec500a DependenciesID=f2c1d5481936c48623f78aa57f0f4f61 StaticDependenciesID=ae003e764bf86349c70c985bed2944b7 
+Refreshing native plugins compatible for Editor in 9.65 ms, found 9 plugins.
+Asset Pipeline Refresh (id=e472af9a402d34a1da4360c6e3fea6e0): Total: 0.100 seconds - Initiated by StopAssetImportingV2(NoUpdateAssetOptions)
+Importing 'GUID: e985fa179e36542459a4932b78f98455 - Path: Assets/XR/Settings/OpenXR Package Settings.asset' with importer (NativeFormatImporter)
+Imported 'GUID: e985fa179e36542459a4932b78f98455' -> (Import Result ID: 'cfec169a3b1f95558d179b93e6d7e9c2') in 0.003 seconds [static dependencies only]. Details - ImportResultOutputID=f3b052cefc3f1f72aa579f84f9ec500a DependenciesID=f2c1d5481936c48623f78aa57f0f4f61 StaticDependenciesID=ae003e764bf86349c70c985bed2944b7 
+Refreshing native plugins compatible for Editor in 9.73 ms, found 9 plugins.
+Asset Pipeline Refresh (id=a2d432cdd3d074ebb9b3f9d236130d56): Total: 0.032 seconds - Initiated by StopAssetImportingV2(NoUpdateAssetOptions)
+Importing 'GUID: e985fa179e36542459a4932b78f98455 - Path: Assets/XR/Settings/OpenXR Package Settings.asset' with importer (NativeFormatImporter)
+Imported 'GUID: e985fa179e36542459a4932b78f98455' -> (Import Result ID: 'cfec169a3b1f95558d179b93e6d7e9c2') in 0.003 seconds [static dependencies only]. Details - ImportResultOutputID=f3b052cefc3f1f72aa579f84f9ec500a DependenciesID=f2c1d5481936c48623f78aa57f0f4f61 StaticDependenciesID=ae003e764bf86349c70c985bed2944b7 
+Refreshing native plugins compatible for Editor in 9.68 ms, found 9 plugins.
+Asset Pipeline Refresh (id=c6beddd35b89c42bbbe21e221362c788): Total: 0.031 seconds - Initiated by StopAssetImportingV2(NoUpdateAssetOptions)
+Thread 0x71027f3000 may have been prematurely finalized
+Unloading 1 Unused Serialized files (Serialized files now loaded: 0)
+Loaded scene 'Temp/__Backupscenes/0.backup'
+	Deserialize:            34.335 ms
+	Integration:            52.595 ms
+	Integration of assets:  0.073 ms
+	Thread Wait Time:       0.001 ms
+	Total Operation Time:   87.004 ms
+Unloading 103 unused Assets / (479.1 KB). Loaded Objects now: 18681.
+Memory consumption went from 283.2 MB to 282.7 MB.
+Total: 43.283958 ms (FindLiveObjects: 2.941125 ms CreateObjectMapping: 0.462000 ms MarkObjects: 37.582167 ms  DeleteObjects: 0.342167 ms)
+
+[Licensing::Client] Successfully resolved entitlement details
+[ScriptCompilation] Requested script compilation because: AssetDatabase observed changes in script compilation related files
+[Licensing::Client] Successfully resolved entitlement details
+Starting: /Applications/Unity/Hub/Editor/6000.6.5f1/Unity.app/Contents/Resources/BuildPipeline/bee_backend --ipc --defer-dag-verification --dagfile="Library/Bee/200b0aE.dag" --continue-on-failure --profile="Library/Bee/backend1.traceevents" ScriptAssemblies
+WorkingDir: /Users/ishwaryasampath/Desktop/VR Unity/VRManuWarehouse
+ExitCode: 4 Duration: 0s315ms
+Starting: /Applications/Unity/Hub/Editor/6000.6.5f1/Unity.app/Contents/Resources/Scripting/DotNetSdk/dotnet "/Applications/Unity/Hub/Editor/6000.6.5f1/Unity.app/Contents/Resources/BuildPipeline/ScriptCompilationBuildProgram.exe" "Library/Bee/200b0aE.dag.json" "Library/Bee/200b0aE-inputdata.json" "Library/Bee/buildprogram0.traceevents"
+Rebuilding DAG because FileSignature timestamp changed: Library/Bee/200b0aE-inputdata.json
+[526/683    0s] ILPP-Configuration Library/ilpp-configuration.nevergeneratedoutput
+*** Tundra requires additional run (0.27 seconds), 1 items updated, 525 evaluated
+WorkingDir: /Users/ishwaryasampath/Desktop/VR Unity/VRManuWarehouse
+ExitCode: 0 Duration: 1s369ms
+Starting: /Applications/Unity/Hub/Editor/6000.6.5f1/Unity.app/Contents/Resources/BuildPipeline/bee_backend --ipc --defer-dag-verification --dagfile="Library/Bee/200b0aE.dag" --continue-on-failure --dagfilejson="Library/Bee/200b0aE.dag.json" --profile="Library/Bee/backend2.traceevents" ScriptAssemblies
+WorkingDir: /Users/ishwaryasampath/Desktop/VR Unity/VRManuWarehouse
+ExitCode: 0 Duration: 2s848ms
+Finished compiling graph: 686 nodes, 12459 flattened edges (10603 ToBuild, 104 ToUse), maximum node priority 902
+[373/683    0s] WriteText Library/Bee/artifacts/200b0aE.dag/Assembly-CSharp.rsp
+[524/683    0s] ILPP-Configuration Library/ilpp-configuration.nevergeneratedoutput
+[675/683    2s] Csc Library/Bee/artifacts/200b0aE.dag/Assembly-CSharp.dll (+2 others)
+[676/683    0s] ILPostProcess Library/Bee/artifacts/200b0aE.dag/post-processed/Assembly-CSharp.dll (+pdb)
+Processing assembly Library/Bee/artifacts/200b0aE.dag/Assembly-CSharp.dll, with 143 defines and 313 references
+processors: zzzUnity.Burst.CodeGen.BurstILPostProcessor
+1 processor(s) skipped this assembly
+[677/683    0s] CopyFiles Library/ScriptAssemblies/Assembly-CSharp.pdb
+[678/683    0s] CopyFiles Library/ScriptAssemblies/Assembly-CSharp.dll
+[679/683    0s] Csc Library/Bee/artifacts/200b0aE.dag/Assembly-CSharp-Editor.dll (+2 others)
+[680/683    0s] ILPostProcess Library/Bee/artifacts/200b0aE.dag/post-processed/Assembly-CSharp-Editor.dll (+pdb)
+Processing assembly Library/Bee/artifacts/200b0aE.dag/Assembly-CSharp-Editor.dll, with 141 defines and 347 references
+processors: zzzUnity.Burst.CodeGen.BurstILPostProcessor
+1 processor(s) skipped this assembly
+[681/683    0s] CopyFiles Library/ScriptAssemblies/Assembly-CSharp-Editor.dll
+[682/683    0s] CopyFiles Library/ScriptAssemblies/Assembly-CSharp-Editor.pdb
+*** Tundra build success (2.82 seconds), 10 items updated, 683 evaluated
+Reloading assemblies after forced synchronous recompile.
+Begin MonoManager ReloadAssembly
+Thread 0x71027f3000 may have been prematurely finalized
+Total cache size 266685131
+Total cache size after purge 266685131, took 00:00:00.4065411
+Refreshing native plugins compatible for Editor in 12.86 ms, found 9 plugins.
+[Licensing::Client] Successfully resolved entitlement details
+Native extension for Android target not found
+Native extension for WindowsStandalone target not found
+Native extension for OSXStandalone target not found
+Native extension for WebGL target not found
+[MODES] ModeService[none].Initialize
+[MODES] ModeService[none].LoadModes
+2026-11-25 17:01:16.514 Unity[7954:170152] NSEventModifierFlagFunction specified to -setKeyEquivalentModifierMask: for item <NSMenuItem: 0x77e41aa760 SDF, ke='Command-F12'>, but is only supported for system-provided menu items; will not be used
+ScheduleIndexationOnStartup MainProcess:True IndexOnStartup:True
+Scripting: successfully reloaded assembly
+- Finished resetting the current domain, in  2.313 seconds
+Domain Reload Profiling: 3163ms
+	BeginReloadAssembly (555ms)
+		DisableScriptedObjects (93ms)
+		CreateAndSetChildDomain (145ms)
+	RebuildCommonClasses (13ms)
+	RebuildNativeTypeToScriptingClass (23ms)
+	initialDomainReloadingComplete (41ms)
+	LoadAllAssembliesAndSetupDomain (218ms)
+		LoadAssemblies (140ms)
+		TypeCache.Refresh (13ms)
+		AnalyzeDomain (44ms)
+			BuildScriptInfoCaches (39ms)
+	FinalizeReload (2314ms)
+		SetupLoadedEditorAssemblies (0ms)
+			InitializePlatformSupportModulesInManaged (14ms)
+			BeforeProcessingInitializeOnLoad (271ms)
+			ProcessInitializeOnLoadAttributes (639ms)
+			ProcessInitializeOnLoadMethodAttributes (65ms)
+		AwakeInstancesAfterBackupRestoration (762ms)
+Refreshing native plugins compatible for Editor in 5.19 ms, found 9 plugins.
+
+Asset Pipeline Refresh (id=5eaf685efca9648d09880c702afbcdf8): Total: 8.797 seconds - Initiated by RefreshV2(AllowForceSynchronousImport)
+	(Values over 0.05ms)
+	Summary:
+		Imports: total=0 (actual=0, local cache=0, cache server=0)
+		Asset DB Process Time: managed=0 ms, native=2754 ms
+		Asset DB Callback time: managed=53 ms, native=16 ms
+		Scripting: domain reloads=1, domain reload time=888 ms, compile time=1 ms, other=0 ms
+		Project Asset Count: scripts=685, non-scripts=523
+		Asset File Changes: new=1, changed=1, moved=0, deleted=0
+		Scan Filter Count: 1
+	InvokePackagesCallback: 1.033ms
+	ApplyChangesToAssetFolders: 0.134ms
+	Scan: 137.335ms
+	Collect global state as custom dependencies: 0.619ms
+	ProcessAssetsWithTransientArtifactChanges: 2.111ms
+	CategorizeAssets: 46.722ms
+	CompileScripts: 1.107ms
+	ImportOutOfDateAssets: 2335.841ms (2333.967ms without children)
+		CollectScriptTypesHashes: 0.374ms
+		ReloadNativeAssets: 0.435ms
+		UnloadImportedAssets: 0.228ms
+		EnsureUptoDateAssetsAreRegisteredWithGuidPM: 0.283ms
+		ImportSchedulerStart: 0.760ms
+	PostProcessAllAssets: 45.398ms
+		XRBuildSystem.XRAssetImported 0.530ms
+		PostProcessCallbackCreateDeferredMaterials 0.218ms
+		MonoPostProcessAllAssets: 43.039ms
+			WindowAssetPostprocessingWatcher.OnPostprocessAllAssets 7.613ms
+			BuilderAssetPostprocessor.OnPostprocessAllAssets 6.963ms
+			AssetChangedListener.OnPostprocessAllAssets 5.407ms
+			AssetCallbacks.OnPostprocessAllAssets 3.803ms
+			AssetPostprocessor.OnPostprocessAllAssets 2.478ms
+			SyncVS.PostprocessSyncProject 1.224ms
+			RetainedModeAssetPostprocessor.OnPostprocessAllAssets 1.064ms
+			EditModeScopePostprocessor.OnPostprocessAllAssets 0.815ms
+			SpeedTree9Postprocessor.OnPostprocessAllAssets 0.765ms
+			TMPro_TexturePostProcessor.OnPostprocessAllAssets 0.504ms
+			InputActionAssetPostprocessor.OnPostprocessAllAssets 0.340ms
+			TextAssetPostProcessor.OnPostprocessAllAssets 0.339ms
+			ArtifactBrowserPostProcessor.OnPostprocessAllAssets 0.324ms
+			ProjectSettingsPostprocessor.OnPostprocessAllAssets 0.297ms
+			AudioMixerPostprocessor.OnPostprocessAllAssets 0.266ms
+			InputActionJsonNameModifierAssetProcessor.OnPostprocessAllAssets 0.249ms
+			ReferencedClipsPostProcessor.OnPostprocessAllAssets 0.246ms
+			StyleCatalogPostProcessor.OnPostprocessAllAssets 0.191ms
+			EnvironmentAssetPostprocessor.OnPostprocessAllAssets 0.180ms
+			AssetEvents.OnPostprocessAllAssets 0.175ms
+			TerrainToolbarOverlayPostProcessor.OnPostprocessAllAssets 0.164ms
+			SpeedTreePostProcessor.OnPostprocessAllAssets 0.161ms
+			AssetDatabaseCallbacks.OnPostprocessAllAssets 0.133ms
+			ThemePostprocessor.OnPostprocessAllAssets 0.120ms
+			ScenarioDriftAssetsTracker.OnPostprocessAllAssets 0.095ms
+			ConfigAssetsTracker.OnPostprocessAllAssets 0.094ms
+			RenderPipelineGlobalSettingsPostprocessor.OnPostprocessAllAssets 0.069ms
+			AudioContainerPostProcessor.OnPostprocessAllAssets 0.065ms
+	PostAssetChangesProfiler: 11.491ms
+	PersistCurrentRevisions: 0.051ms
+	GenerateScriptTypeHashes: 1.956ms
+	GenerateScriptTypeSerializationHashes: 3.479ms
+	Untracked: 971.110ms
+
+[Licensing::Client] Successfully resolved entitlement details
+Importing 'GUID: e985fa179e36542459a4932b78f98455 - Path: Assets/XR/Settings/OpenXR Package Settings.asset' with importer (NativeFormatImporter)
+Imported 'GUID: e985fa179e36542459a4932b78f98455' -> (Import Result ID: 'cfec169a3b1f95558d179b93e6d7e9c2') in 0.007 seconds [static dependencies only]. Details - ImportResultOutputID=f3b052cefc3f1f72aa579f84f9ec500a DependenciesID=f2c1d5481936c48623f78aa57f0f4f61 StaticDependenciesID=ae003e764bf86349c70c985bed2944b7 
+Refreshing native plugins compatible for Editor in 4.79 ms, found 9 plugins.
+Asset Pipeline Refresh (id=a50354a7b9c694393a2e15fd236cb9ee): Total: 0.024 seconds - Initiated by StopAssetImportingV2(NoUpdateAssetOptions)
+Importing 'GUID: e985fa179e36542459a4932b78f98455 - Path: Assets/XR/Settings/OpenXR Package Settings.asset' with importer (NativeFormatImporter)
+Imported 'GUID: e985fa179e36542459a4932b78f98455' -> (Import Result ID: 'cfec169a3b1f95558d179b93e6d7e9c2') in 0.001 seconds [static dependencies only]. Details - ImportResultOutputID=f3b052cefc3f1f72aa579f84f9ec500a DependenciesID=f2c1d5481936c48623f78aa57f0f4f61 StaticDependenciesID=ae003e764bf86349c70c985bed2944b7 
+Refreshing native plugins compatible for Editor in 4.63 ms, found 9 plugins.
+Asset Pipeline Refresh (id=33e08f47c1be04a7c92f91cc675944e7): Total: 0.015 seconds - Initiated by StopAssetImportingV2(NoUpdateAssetOptions)
+Importing 'GUID: e985fa179e36542459a4932b78f98455 - Path: Assets/XR/Settings/OpenXR Package Settings.asset' with importer (NativeFormatImporter)
+Imported 'GUID: e985fa179e36542459a4932b78f98455' -> (Import Result ID: 'cfec169a3b1f95558d179b93e6d7e9c2') in 0.001 seconds [static dependencies only]. Details - ImportResultOutputID=f3b052cefc3f1f72aa579f84f9ec500a DependenciesID=f2c1d5481936c48623f78aa57f0f4f61 StaticDependenciesID=ae003e764bf86349c70c985bed2944b7 
+Refreshing native plugins compatible for Editor in 5.55 ms, found 9 plugins.
+Asset Pipeline Refresh (id=09016719ca3cf48f2b5dfe88dc0f29ae): Total: 0.016 seconds - Initiated by StopAssetImportingV2(NoUpdateAssetOptions)
+[Licensing::Client] Successfully resolved entitlement details
+[Licensing::Client] Successfully resolved entitlement details
+Asset Pipeline Refresh (id=b99523687baf84816b7f0ea7933a6238): Total: 0.071 seconds - Initiated by RefreshV2(AllowForceSynchronousImport)
+2026-11-25 17:01:35.547 Unity[7954:170152] NSEventModifierFlagFunction specified to -setKeyEquivalentModifierMask: for item <NSMenuItem: 0x77e420b700 SDF, ke='Command-F12'>, but is only supported for system-provided menu items; will not be used
+2026-11-25 17:01:39.441 Unity[7954:170152] NSEventModifierFlagFunction specified to -setKeyEquivalentModifierMask: for item <NSMenuItem: 0x77e42099a0 SDF, ke='Command-F12'>, but is only supported for system-provided menu items; will not be used
+2026-11-25 17:01:42.681 Unity[7954:170152] NSEventModifierFlagFunction specified to -setKeyEquivalentModifierMask: for item <NSMenuItem: 0x77e4209ae0 SDF, ke='Command-F12'>, but is only supported for system-provided menu items; will not be used
+[Worker0] Imported GUID: d5132cf2c94994503a76dd25dc996159 - Path: Assets/OCRA - Importer: PreviewImporter -> (ImportResultId: 'ed9b5bc290fba925e4f2edc585295415') in 0.050678208 seconds
+[Worker0] Imported GUID: 533e25af96c7c48b0a2a3e362c8a7692 - Path: Assets/OCRA/Scripts - Importer: PreviewImporter -> (ImportResultId: '3b04e903849c20a48c61019cf934c056') in 0.00121075 seconds
+Asset Pipeline Refresh (id=bd1cc80f7dabd43cf83d771c0d18f95c): Total: 0.085 seconds - Initiated by RefreshV2(AllowForceSynchronousImport)
+2026-11-25 17:02:08.739 Unity[7954:170152] NSEventModifierFlagFunction specified to -setKeyEquivalentModifierMask: for item <NSMenuItem: 0x77e420abc0 SDF, ke='Command-F12'>, but is only supported for system-provided menu items; will not be used
+2026-11-25 17:02:18.106 Unity[7954:170152] NSEventModifierFlagFunction specified to -setKeyEquivalentModifierMask: for item <NSMenuItem: 0x77e420b0c0 SDF, ke='Command-F12'>, but is only supported for system-provided menu items; will not be used
+Asset Pipeline Refresh (id=cc16cf4045bac4deca34334c82714343): Total: 0.135 seconds - Initiated by RefreshV2(AllowForceSynchronousImport)
+[Licensing::Client] Successfully resolved entitlement details
+Asset Pipeline Refresh (id=917039324b076475b84567694422d2c0): Total: 0.171 seconds - Initiated by RefreshV2(AllowForceSynchronousImport)
+[Licensing::Client] Successfully resolved entitlement details
+2026-11-25 17:05:21.384 Unity[7954:170152] NSEventModifierFlagFunction specified to -setKeyEquivalentModifierMask: for item <NSMenuItem: 0x77e420a300 SDF, ke='Command-F12'>, but is only supported for system-provided menu items; will not be used
+Importing 'GUID: a6e54f9147288474db5bd35f021fd32f - Path: Assets/OCRA/Scenes/OCRA_Manufacturing_Warehouse.unity' with importer (DefaultImporter)
+Imported 'GUID: a6e54f9147288474db5bd35f021fd32f' -> (Import Result ID: '746707f854c4b05901cb10116cd468ec') in 0.019 seconds [static dependencies only]. Details - ImportResultOutputID=0a148584da9a20b24505296f84a2d180 DependenciesID=2b58124b2d15e6c2f9b0a4f293f24558 StaticDependenciesID=6d8f1c75be67b0cb27b76f25c0b262c9 
+Refreshing native plugins compatible for Editor in 12.45 ms, found 9 plugins.
+Asset Pipeline Refresh (id=f8b243702e7294df99f16bd33f959c25): Total: 0.071 seconds - Initiated by StopAssetImportingV2(NoUpdateAssetOptions)
+[ScriptCompilation] Requested script compilation because: AssetDatabase observed changes in script compilation related files
+[Licensing::Client] Successfully resolved entitlement details
+Starting: /Applications/Unity/Hub/Editor/6000.6.5f1/Unity.app/Contents/Resources/BuildPipeline/bee_backend --ipc --defer-dag-verification --dagfile="Library/Bee/200b0aE.dag" --continue-on-failure --profile="Library/Bee/backend1.traceevents" ScriptAssemblies
+WorkingDir: /Users/ishwaryasampath/Desktop/VR Unity/VRManuWarehouse
+Starting: /Applications/Unity/Hub/Editor/6000.6.5f1/Unity.app/Contents/Resources/Scripting/DotNetSdk/dotnet "/Applications/Unity/Hub/Editor/6000.6.5f1/Unity.app/Contents/Resources/BuildPipeline/ScriptCompilationBuildProgram.exe" "Library/Bee/200b0aE.dag.json" "Library/Bee/200b0aE-inputdata.json" "Library/Bee/buildprogram0.traceevents"
+ExitCode: 4 Duration: 0s274ms
+Rebuilding DAG because FileSignature timestamp changed: Library/Bee/200b0aE-inputdata.json
+[526/683    0s] ILPP-Configuration Library/ilpp-configuration.nevergeneratedoutput
+*** Tundra requires additional run (0.23 seconds), 1 items updated, 525 evaluated
+WorkingDir: /Users/ishwaryasampath/Desktop/VR Unity/VRManuWarehouse
+ExitCode: 0 Duration: 1s398ms
+Starting: /Applications/Unity/Hub/Editor/6000.6.5f1/Unity.app/Contents/Resources/BuildPipeline/bee_backend --ipc --defer-dag-verification --dagfile="Library/Bee/200b0aE.dag" --continue-on-failure --dagfilejson="Library/Bee/200b0aE.dag.json" --profile="Library/Bee/backend2.traceevents" ScriptAssemblies
+WorkingDir: /Users/ishwaryasampath/Desktop/VR Unity/VRManuWarehouse
+ExitCode: 0 Duration: 1s181ms
+Finished compiling graph: 686 nodes, 12459 flattened edges (10603 ToBuild, 104 ToUse), maximum node priority 902
+[374/683    0s] WriteText Library/Bee/artifacts/200b0aE.dag/Assembly-CSharp.rsp
+[524/683    0s] ILPP-Configuration Library/ilpp-configuration.nevergeneratedoutput
+[675/683    0s] Csc Library/Bee/artifacts/200b0aE.dag/Assembly-CSharp.dll (+2 others)
+[676/683    0s] ILPostProcess Library/Bee/artifacts/200b0aE.dag/post-processed/Assembly-CSharp.dll (+pdb)
+Processing assembly Library/Bee/artifacts/200b0aE.dag/Assembly-CSharp.dll, with 143 defines and 313 references
+processors: zzzUnity.Burst.CodeGen.BurstILPostProcessor
+1 processor(s) skipped this assembly
+[677/683    0s] CopyFiles Library/ScriptAssemblies/Assembly-CSharp.dll
+[678/683    0s] CopyFiles Library/ScriptAssemblies/Assembly-CSharp.pdb
+[679/683    0s] Csc Library/Bee/artifacts/200b0aE.dag/Assembly-CSharp-Editor.dll (+2 others)
+[680/683    0s] ILPostProcess Library/Bee/artifacts/200b0aE.dag/post-processed/Assembly-CSharp-Editor.dll (+pdb)
+Processing assembly Library/Bee/artifacts/200b0aE.dag/Assembly-CSharp-Editor.dll, with 141 defines and 347 references
+processors: zzzUnity.Burst.CodeGen.BurstILPostProcessor
+1 processor(s) skipped this assembly
+[681/683    0s] CopyFiles Library/ScriptAssemblies/Assembly-CSharp-Editor.pdb
+[682/683    0s] CopyFiles Library/ScriptAssemblies/Assembly-CSharp-Editor.dll
+*** Tundra build success (1.15 seconds), 10 items updated, 683 evaluated
+Reloading assemblies after forced synchronous recompile.
+Begin MonoManager ReloadAssembly
+Total cache size 266685131
+Total cache size after purge 266685131, took 00:00:00.4553822
+Refreshing native plugins compatible for Editor in 19.25 ms, found 9 plugins.
+[Licensing::Client] Successfully resolved entitlement details
+Native extension for Android target not found
+Native extension for WindowsStandalone target not found
+Native extension for OSXStandalone target not found
+Native extension for WebGL target not found
+[MODES] ModeService[none].Initialize
+[MODES] ModeService[none].LoadModes
+2026-11-25 17:06:55.678 Unity[7954:170152] NSEventModifierFlagFunction specified to -setKeyEquivalentModifierMask: for item <NSMenuItem: 0x77e41a94a0 SDF, ke='Command-F12'>, but is only supported for system-provided menu items; will not be used
+ScheduleIndexationOnStartup MainProcess:True IndexOnStartup:True
+Scripting: successfully reloaded assembly
+- Finished resetting the current domain, in  2.322 seconds
+Domain Reload Profiling: 3193ms
+	BeginReloadAssembly (570ms)
+		DisableScriptedObjects (145ms)
+		CreateAndSetChildDomain (123ms)
+	RebuildCommonClasses (14ms)
+	RebuildNativeTypeToScriptingClass (21ms)
+	initialDomainReloadingComplete (38ms)
+	LoadAllAssembliesAndSetupDomain (226ms)
+		LoadAssemblies (162ms)
+		TypeCache.Refresh (15ms)
+		AnalyzeDomain (43ms)
+			BuildScriptInfoCaches (38ms)
+	FinalizeReload (2324ms)
+		SetupLoadedEditorAssemblies (0ms)
+			InitializePlatformSupportModulesInManaged (15ms)
+			BeforeProcessingInitializeOnLoad (285ms)
+			ProcessInitializeOnLoadAttributes (571ms)
+			ProcessInitializeOnLoadMethodAttributes (59ms)
+		AwakeInstancesAfterBackupRestoration (809ms)
+Refreshing native plugins compatible for Editor in 7.03 ms, found 9 plugins.
+
+Asset Pipeline Refresh (id=6f04e7f4ba98f46f580354ee30d7685f): Total: 7.332 seconds - Initiated by RefreshV2(AllowForceSynchronousImport)
+	(Values over 0.05ms)
+	Summary:
+		Imports: total=0 (actual=0, local cache=0, cache server=0)
+		Asset DB Process Time: managed=0 ms, native=2777 ms
+		Asset DB Callback time: managed=50 ms, native=20 ms
+		Scripting: domain reloads=1, domain reload time=984 ms, compile time=1 ms, other=0 ms
+		Project Asset Count: scripts=685, non-scripts=523
+		Asset File Changes: new=1, changed=1, moved=0, deleted=0
+		Scan Filter Count: 1
+	InvokePackagesCallback: 1.016ms
+	ApplyChangesToAssetFolders: 0.192ms
+	Scan: 138.923ms
+	Collect global state as custom dependencies: 0.676ms
+	ProcessAssetsWithTransientArtifactChanges: 2.278ms
+	CategorizeAssets: 72.504ms
+	CompileScripts: 1.240ms
+	ImportOutOfDateAssets: 2348.442ms (2345.115ms without children)
+		CollectScriptTypesHashes: 0.882ms
+		ReloadNativeAssets: 0.498ms
+		UnloadImportedAssets: 0.245ms
+		EnsureUptoDateAssetsAreRegisteredWithGuidPM: 0.301ms
+		ImportSchedulerStart: 1.870ms
+	PostProcessAllAssets: 50.074ms
+		XRBuildSystem.XRAssetImported 0.537ms
+		PostProcessCallbackCreateDeferredMaterials 0.284ms
+		MonoPostProcessAllAssets: 46.667ms
+			WindowAssetPostprocessingWatcher.OnPostprocessAllAssets 9.459ms
+			BuilderAssetPostprocessor.OnPostprocessAllAssets 6.393ms
+			AssetChangedListener.OnPostprocessAllAssets 6.268ms
+			AssetCallbacks.OnPostprocessAllAssets 4.084ms
+			AssetPostprocessor.OnPostprocessAllAssets 3.060ms
+			SyncVS.PostprocessSyncProject 1.370ms
+			RetainedModeAssetPostprocessor.OnPostprocessAllAssets 1.288ms
+			SpeedTree9Postprocessor.OnPostprocessAllAssets 0.911ms
+			EditModeScopePostprocessor.OnPostprocessAllAssets 0.792ms
+			TMPro_TexturePostProcessor.OnPostprocessAllAssets 0.491ms
+			TextAssetPostProcessor.OnPostprocessAllAssets 0.409ms
+			InputActionAssetPostprocessor.OnPostprocessAllAssets 0.393ms
+			ProjectSettingsPostprocessor.OnPostprocessAllAssets 0.354ms
+			ArtifactBrowserPostProcessor.OnPostprocessAllAssets 0.349ms
+			AudioMixerPostprocessor.OnPostprocessAllAssets 0.301ms
+			InputActionJsonNameModifierAssetProcessor.OnPostprocessAllAssets 0.299ms
+			ReferencedClipsPostProcessor.OnPostprocessAllAssets 0.276ms
+			EnvironmentAssetPostprocessor.OnPostprocessAllAssets 0.250ms
+			StyleCatalogPostProcessor.OnPostprocessAllAssets 0.214ms
+			AssetEvents.OnPostprocessAllAssets 0.199ms
+			SpeedTreePostProcessor.OnPostprocessAllAssets 0.161ms
+			TerrainToolbarOverlayPostProcessor.OnPostprocessAllAssets 0.154ms
+			AssetDatabaseCallbacks.OnPostprocessAllAssets 0.131ms
+			ConfigAssetsTracker.OnPostprocessAllAssets 0.114ms
+			ScenarioDriftAssetsTracker.OnPostprocessAllAssets 0.106ms
+			ThemePostprocessor.OnPostprocessAllAssets 0.103ms
+			RenderPipelineGlobalSettingsPostprocessor.OnPostprocessAllAssets 0.079ms
+			AudioContainerPostProcessor.OnPostprocessAllAssets 0.073ms
+	PostAssetChangesProfiler: 14.482ms
+	PersistCurrentRevisions: 0.058ms
+	GenerateScriptTypeHashes: 2.247ms
+	GenerateScriptTypeSerializationHashes: 3.589ms
+	Untracked: 1081.004ms
+
+[Licensing::Client] Successfully resolved entitlement details
+Importing 'GUID: e985fa179e36542459a4932b78f98455 - Path: Assets/XR/Settings/OpenXR Package Settings.asset' with importer (NativeFormatImporter)
+Imported 'GUID: e985fa179e36542459a4932b78f98455' -> (Import Result ID: 'cfec169a3b1f95558d179b93e6d7e9c2') in 0.008 seconds [static dependencies only]. Details - ImportResultOutputID=f3b052cefc3f1f72aa579f84f9ec500a DependenciesID=f2c1d5481936c48623f78aa57f0f4f61 StaticDependenciesID=ae003e764bf86349c70c985bed2944b7 
+Refreshing native plugins compatible for Editor in 7.48 ms, found 9 plugins.
+Asset Pipeline Refresh (id=665a24c450ba74c0489c5d90ef52b317): Total: 0.033 seconds - Initiated by StopAssetImportingV2(NoUpdateAssetOptions)
+Importing 'GUID: e985fa179e36542459a4932b78f98455 - Path: Assets/XR/Settings/OpenXR Package Settings.asset' with importer (NativeFormatImporter)
+Imported 'GUID: e985fa179e36542459a4932b78f98455' -> (Import Result ID: 'cfec169a3b1f95558d179b93e6d7e9c2') in 0.002 seconds [static dependencies only]. Details - ImportResultOutputID=f3b052cefc3f1f72aa579f84f9ec500a DependenciesID=f2c1d5481936c48623f78aa57f0f4f61 StaticDependenciesID=ae003e764bf86349c70c985bed2944b7 
+Refreshing native plugins compatible for Editor in 8.23 ms, found 9 plugins.
+Asset Pipeline Refresh (id=be6f2488d279a439bb0bab0757081248): Total: 0.024 seconds - Initiated by StopAssetImportingV2(NoUpdateAssetOptions)
+Importing 'GUID: e985fa179e36542459a4932b78f98455 - Path: Assets/XR/Settings/OpenXR Package Settings.asset' with importer (NativeFormatImporter)
+Imported 'GUID: e985fa179e36542459a4932b78f98455' -> (Import Result ID: 'cfec169a3b1f95558d179b93e6d7e9c2') in 0.002 seconds [static dependencies only]. Details - ImportResultOutputID=f3b052cefc3f1f72aa579f84f9ec500a DependenciesID=f2c1d5481936c48623f78aa57f0f4f61 StaticDependenciesID=ae003e764bf86349c70c985bed2944b7 
+Refreshing native plugins compatible for Editor in 8.24 ms, found 9 plugins.
+Asset Pipeline Refresh (id=2ad869e16768d47beb937474ee674fd7): Total: 0.025 seconds - Initiated by StopAssetImportingV2(NoUpdateAssetOptions)
+[Licensing::Client] Successfully resolved entitlement details
+[Licensing::Client] Successfully resolved entitlement details
+Asset Pipeline Refresh (id=4d832ae8f7bb34087a8980f5f0ebf960): Total: 0.069 seconds - Initiated by RefreshV2(AllowForceSynchronousImport)
+2026-11-25 17:07:48.983 Unity[7954:170152] NSEventModifierFlagFunction specified to -setKeyEquivalentModifierMask: for item <NSMenuItem: 0x77e41a86e0 SDF, ke='Command-F12'>, but is only supported for system-provided menu items; will not be used
+Asset Pipeline Refresh (id=5e0e469f3d54a4d3ebe332d6d5c8b6a9): Total: 0.098 seconds - Initiated by RefreshV2(AllowForceSynchronousImport)
+[Licensing::Client] Successfully resolved entitlement details
+2026-11-25 17:08:06.354 Unity[7954:170152] NSEventModifierFlagFunction specified to -setKeyEquivalentModifierMask: for item <NSMenuItem: 0x77e7ed6940 SDF, ke='Command-F12'>, but is only supported for system-provided menu items; will not be used
+2026-11-25 17:08:08.326 Unity[7954:170152] NSEventModifierFlagFunction specified to -setKeyEquivalentModifierMask: for item <NSMenuItem: 0x77e7ed48c0 SDF, ke='Command-F12'>, but is only supported for system-provided menu items; will not be used
+Asset Pipeline Refresh (id=1c882e513de844813a11531a8f6b1b6e): Total: 0.056 seconds - Initiated by RefreshV2(AllowForceSynchronousImport)
+Reloading assemblies for play mode.
+Reloading assemblies after forced synchronous recompile.
+Begin MonoManager ReloadAssembly
+[Licensing::Client] Successfully resolved entitlement details
+Refreshing native plugins compatible for Editor in 17.08 ms, found 9 plugins.
+Native extension for Android target not found
+Native extension for WindowsStandalone target not found
+Native extension for OSXStandalone target not found
+Native extension for WebGL target not found
+ScheduleIndexationOnStartup MainProcess:True IndexOnStartup:True
+[MODES] ModeService[none].Initialize
+[MODES] ModeService[none].LoadModes
+Scripting: successfully reloaded assembly
+- Finished resetting the current domain, in  2.166 seconds
+Domain Reload Profiling: 3081ms
+	BeginReloadAssembly (624ms)
+		DisableScriptedObjects (125ms)
+		ReleaseScriptingObjects (3ms)
+		CreateAndSetChildDomain (127ms)
+	RebuildCommonClasses (19ms)
+	RebuildNativeTypeToScriptingClass (23ms)
+	initialDomainReloadingComplete (44ms)
+	LoadAllAssembliesAndSetupDomain (205ms)
+		LoadAssemblies (198ms)
+		TypeCache.Refresh (10ms)
+		AnalyzeDomain (7ms)
+			ResolveRequiredComponents (3ms)
+	FinalizeReload (2167ms)
+		SetupLoadedEditorAssemblies (0ms)
+			InitializePlatformSupportModulesInManaged (15ms)
+			BeforeProcessingInitializeOnLoad (116ms)
+			ProcessInitializeOnLoadAttributes (667ms)
+			ProcessInitializeOnLoadMethodAttributes (58ms)
+		AwakeInstancesAfterBackupRestoration (792ms)
+
+Asset Pipeline Refresh (id=73ad7b0a504a14f53be64ec028b2bb04): Total: 3.437 seconds - Initiated by StopAssetImportingV2(ForceSynchronousImport | ForceDomainReload)
+	(Values over 0.05ms)
+	Summary:
+		Imports: total=0 (actual=0, local cache=0, cache server=0)
+		Asset DB Process Time: managed=0 ms, native=2415 ms
+		Asset DB Callback time: managed=19 ms, native=0 ms
+		Scripting: domain reloads=1, domain reload time=1001 ms, compile time=1 ms, other=0 ms
+		Project Asset Count: scripts=685, non-scripts=523
+		Asset File Changes: new=0, changed=0, moved=0, deleted=0
+		Scan Filter Count: 0
+	InvokePackagesCallback: 1.138ms
+	ApplyChangesToAssetFolders: 0.174ms
+	Collect global state as custom dependencies: 0.457ms
+	OnSourceAssetsModified: 0.127ms
+	ProcessAssetsWithTransientArtifactChanges: 0.278ms
+	CategorizeAssets: 67.148ms
+	CompileScripts: 0.912ms
+	ImportOutOfDateAssets: 2187.740ms (2185.847ms without children)
+		CollectScriptTypesHashes: 0.580ms
+		ReloadNativeAssets: 0.910ms
+		UnloadImportedAssets: 0.075ms
+		EnsureUptoDateAssetsAreRegisteredWithGuidPM: 0.277ms
+		ImportSchedulerStart: 0.611ms
+	PostProcessAllAssets: 19.076ms
+		MonoPostProcessAllAssets: 19.074ms
+			WindowAssetPostprocessingWatcher.OnPostprocessAllAssets 8.096ms
+			SyncVS.PostprocessSyncProject 1.037ms
+			SpeedTree9Postprocessor.OnPostprocessAllAssets 0.669ms
+			ProjectSettingsPostprocessor.OnPostprocessAllAssets 0.256ms
+			ReferencedClipsPostProcessor.OnPostprocessAllAssets 0.249ms
+			EditModeScopePostprocessor.OnPostprocessAllAssets 0.246ms
+			InputActionAssetPostprocessor.OnPostprocessAllAssets 0.227ms
+			TMPro_TexturePostProcessor.OnPostprocessAllAssets 0.170ms
+			AssetDatabaseCallbacks.OnPostprocessAllAssets 0.127ms
+			TerrainToolbarOverlayPostProcessor.OnPostprocessAllAssets 0.121ms
+			AssetPostprocessor.OnPostprocessAllAssets 0.090ms
+			TextAssetPostProcessor.OnPostprocessAllAssets 0.084ms
+			RenderPipelineGlobalSettingsPostprocessor.OnPostprocessAllAssets 0.065ms
+			AssetChangedListener.OnPostprocessAllAssets 0.065ms
+	GatherAllCurrentPrimaryImportResultRevisions: 0.174ms
+	PersistCurrentRevisions: 0.052ms
+	GenerateScriptTypeHashes: 1.682ms
+	GenerateScriptTypeSerializationHashes: 3.275ms
+	Untracked: 1156.798ms
+
+Loaded scene 'Temp/__Backupscenes/0.backup'
+	Deserialize:            32.204 ms
+	Integration:            84.605 ms
+	Integration of assets:  0.054 ms
+	Thread Wait Time:       -0.004 ms
+	Total Operation Time:   116.860 ms
+[OCRA Quest Diagnostics]
+XR device present: False
+XR loaded device: 
+XR render scale: 0.00
+Input devices found: 0
+UnityEngine.Debug:ExtractStackTraceNoAlloc (byte*,int,string)
+UnityEngine.StackTraceUtility:ExtractStackTrace () (at /Users/bokken/build/output/unity/unity/Runtime/Export/Scripting/StackTrace.cs:23)
+UnityEngine.DebugLogHandler:Internal_Log (UnityEngine.LogType,UnityEngine.LogOption,string,UnityEngine.Object)
+UnityEngine.DebugLogHandler:LogFormat (UnityEngine.LogType,UnityEngine.Object,string,object[])
+UnityEngine.Logger:Log (UnityEngine.LogType,object,UnityEngine.Object)
+UnityEngine.Debug:Log (object,UnityEngine.Object)
+OCRAQuestDeviceDiagnostics:LogXRStatus () (at Assets/OCRA/Scripts/OCRAQuestDeviceDiagnostics.cs:54)
+OCRAQuestDeviceDiagnostics:Update () (at Assets/OCRA/Scripts/OCRAQuestDeviceDiagnostics.cs:20)
+
+(Filename: Assets/OCRA/Scripts/OCRAQuestDeviceDiagnostics.cs Line: 54)
+
+[Licensing::Client] Successfully resolved entitlement details
+Importing 'GUID: e985fa179e36542459a4932b78f98455 - Path: Assets/XR/Settings/OpenXR Package Settings.asset' with importer (NativeFormatImporter)
+Imported 'GUID: e985fa179e36542459a4932b78f98455' -> (Import Result ID: 'cfec169a3b1f95558d179b93e6d7e9c2') in 0.017 seconds [static dependencies only]. Details - ImportResultOutputID=f3b052cefc3f1f72aa579f84f9ec500a DependenciesID=f2c1d5481936c48623f78aa57f0f4f61 StaticDependenciesID=ae003e764bf86349c70c985bed2944b7 
+Refreshing native plugins compatible for Editor in 9.24 ms, found 9 plugins.
+Asset Pipeline Refresh (id=e4b4b47ace508448bb1de9c3c4792b67): Total: 0.094 seconds - Initiated by StopAssetImportingV2(NoUpdateAssetOptions)
+Importing 'GUID: e985fa179e36542459a4932b78f98455 - Path: Assets/XR/Settings/OpenXR Package Settings.asset' with importer (NativeFormatImporter)
+Imported 'GUID: e985fa179e36542459a4932b78f98455' -> (Import Result ID: 'cfec169a3b1f95558d179b93e6d7e9c2') in 0.002 seconds [static dependencies only]. Details - ImportResultOutputID=f3b052cefc3f1f72aa579f84f9ec500a DependenciesID=f2c1d5481936c48623f78aa57f0f4f61 StaticDependenciesID=ae003e764bf86349c70c985bed2944b7 
+Refreshing native plugins compatible for Editor in 7.41 ms, found 9 plugins.
+Asset Pipeline Refresh (id=af8735e9cf211422d8f9fe0cf23fb358): Total: 0.026 seconds - Initiated by StopAssetImportingV2(NoUpdateAssetOptions)
+Importing 'GUID: e985fa179e36542459a4932b78f98455 - Path: Assets/XR/Settings/OpenXR Package Settings.asset' with importer (NativeFormatImporter)
+Imported 'GUID: e985fa179e36542459a4932b78f98455' -> (Import Result ID: 'cfec169a3b1f95558d179b93e6d7e9c2') in 0.002 seconds [static dependencies only]. Details - ImportResultOutputID=f3b052cefc3f1f72aa579f84f9ec500a DependenciesID=f2c1d5481936c48623f78aa57f0f4f61 StaticDependenciesID=ae003e764bf86349c70c985bed2944b7 
+Refreshing native plugins compatible for Editor in 7.33 ms, found 9 plugins.
+Asset Pipeline Refresh (id=f4fba8cfedf8b4b168c9aa74d00fadb7): Total: 0.024 seconds - Initiated by StopAssetImportingV2(NoUpdateAssetOptions)
+[OCRA Quest Diagnostics]
+XR device present: False
+XR loaded device: 
+XR render scale: 0.00
+Input devices found: 0
+UnityEngine.Debug:ExtractStackTraceNoAlloc (byte*,int,string)
+UnityEngine.StackTraceUtility:ExtractStackTrace () (at /Users/bokken/build/output/unity/unity/Runtime/Export/Scripting/StackTrace.cs:23)
+UnityEngine.DebugLogHandler:Internal_Log (UnityEngine.LogType,UnityEngine.LogOption,string,UnityEngine.Object)
+UnityEngine.DebugLogHandler:LogFormat (UnityEngine.LogType,UnityEngine.Object,string,object[])
+UnityEngine.Logger:Log (UnityEngine.LogType,object,UnityEngine.Object)
+UnityEngine.Debug:Log (object,UnityEngine.Object)
+OCRAQuestDeviceDiagnostics:LogXRStatus () (at Assets/OCRA/Scripts/OCRAQuestDeviceDiagnostics.cs:54)
+OCRAQuestDeviceDiagnostics:Update () (at Assets/OCRA/Scripts/OCRAQuestDeviceDiagnostics.cs:20)
+
+(Filename: Assets/OCRA/Scripts/OCRAQuestDeviceDiagnostics.cs Line: 54)
+
+[OCRA Quest Diagnostics]
+XR device present: False
+XR loaded device: 
+XR render scale: 0.00
+Input devices found: 0
+UnityEngine.Debug:ExtractStackTraceNoAlloc (byte*,int,string)
+UnityEngine.StackTraceUtility:ExtractStackTrace () (at /Users/bokken/build/output/unity/unity/Runtime/Export/Scripting/StackTrace.cs:23)
+UnityEngine.DebugLogHandler:Internal_Log (UnityEngine.LogType,UnityEngine.LogOption,string,UnityEngine.Object)
+UnityEngine.DebugLogHandler:LogFormat (UnityEngine.LogType,UnityEngine.Object,string,object[])
+UnityEngine.Logger:Log (UnityEngine.LogType,object,UnityEngine.Object)
+UnityEngine.Debug:Log (object,UnityEngine.Object)
+OCRAQuestDeviceDiagnostics:LogXRStatus () (at Assets/OCRA/Scripts/OCRAQuestDeviceDiagnostics.cs:54)
+OCRAQuestDeviceDiagnostics:Update () (at Assets/OCRA/Scripts/OCRAQuestDeviceDiagnostics.cs:20)
+
+(Filename: Assets/OCRA/Scripts/OCRAQuestDeviceDiagnostics.cs Line: 54)
+
+[OCRA Quest Diagnostics]
+XR device present: False
+XR loaded device: 
+XR render scale: 0.00
+Input devices found: 0
+UnityEngine.Debug:ExtractStackTraceNoAlloc (byte*,int,string)
+UnityEngine.StackTraceUtility:ExtractStackTrace () (at /Users/bokken/build/output/unity/unity/Runtime/Export/Scripting/StackTrace.cs:23)
+UnityEngine.DebugLogHandler:Internal_Log (UnityEngine.LogType,UnityEngine.LogOption,string,UnityEngine.Object)
+UnityEngine.DebugLogHandler:LogFormat (UnityEngine.LogType,UnityEngine.Object,string,object[])
+UnityEngine.Logger:Log (UnityEngine.LogType,object,UnityEngine.Object)
+UnityEngine.Debug:Log (object,UnityEngine.Object)
+OCRAQuestDeviceDiagnostics:LogXRStatus () (at Assets/OCRA/Scripts/OCRAQuestDeviceDiagnostics.cs:54)
+OCRAQuestDeviceDiagnostics:Update () (at Assets/OCRA/Scripts/OCRAQuestDeviceDiagnostics.cs:20)
+
+(Filename: Assets/OCRA/Scripts/OCRAQuestDeviceDiagnostics.cs Line: 54)
+
+[OCRA Quest Diagnostics]
+XR device present: False
+XR loaded device: 
+XR render scale: 0.00
+Input devices found: 0
+UnityEngine.Debug:ExtractStackTraceNoAlloc (byte*,int,string)
+UnityEngine.StackTraceUtility:ExtractStackTrace () (at /Users/bokken/build/output/unity/unity/Runtime/Export/Scripting/StackTrace.cs:23)
+UnityEngine.DebugLogHandler:Internal_Log (UnityEngine.LogType,UnityEngine.LogOption,string,UnityEngine.Object)
+UnityEngine.DebugLogHandler:LogFormat (UnityEngine.LogType,UnityEngine.Object,string,object[])
+UnityEngine.Logger:Log (UnityEngine.LogType,object,UnityEngine.Object)
+UnityEngine.Debug:Log (object,UnityEngine.Object)
+OCRAQuestDeviceDiagnostics:LogXRStatus () (at Assets/OCRA/Scripts/OCRAQuestDeviceDiagnostics.cs:54)
+OCRAQuestDeviceDiagnostics:Update () (at Assets/OCRA/Scripts/OCRAQuestDeviceDiagnostics.cs:20)
+
+(Filename: Assets/OCRA/Scripts/OCRAQuestDeviceDiagnostics.cs Line: 54)
+
+[OCRA Quest Diagnostics]
+XR device present: False
+XR loaded device: 
+XR render scale: 0.00
+Input devices found: 0
+UnityEngine.Debug:ExtractStackTraceNoAlloc (byte*,int,string)
+UnityEngine.StackTraceUtility:ExtractStackTrace () (at /Users/bokken/build/output/unity/unity/Runtime/Export/Scripting/StackTrace.cs:23)
+UnityEngine.DebugLogHandler:Internal_Log (UnityEngine.LogType,UnityEngine.LogOption,string,UnityEngine.Object)
+UnityEngine.DebugLogHandler:LogFormat (UnityEngine.LogType,UnityEngine.Object,string,object[])
+UnityEngine.Logger:Log (UnityEngine.LogType,object,UnityEngine.Object)
+UnityEngine.Debug:Log (object,UnityEngine.Object)
+OCRAQuestDeviceDiagnostics:LogXRStatus () (at Assets/OCRA/Scripts/OCRAQuestDeviceDiagnostics.cs:54)
+OCRAQuestDeviceDiagnostics:Update () (at Assets/OCRA/Scripts/OCRAQuestDeviceDiagnostics.cs:20)
+
+(Filename: Assets/OCRA/Scripts/OCRAQuestDeviceDiagnostics.cs Line: 54)
+
+[OCRA Quest Diagnostics]
+XR device present: False
+XR loaded device: 
+XR render scale: 0.00
+Input devices found: 0
+UnityEngine.Debug:ExtractStackTraceNoAlloc (byte*,int,string)
+UnityEngine.StackTraceUtility:ExtractStackTrace () (at /Users/bokken/build/output/unity/unity/Runtime/Export/Scripting/StackTrace.cs:23)
+UnityEngine.DebugLogHandler:Internal_Log (UnityEngine.LogType,UnityEngine.LogOption,string,UnityEngine.Object)
+UnityEngine.DebugLogHandler:LogFormat (UnityEngine.LogType,UnityEngine.Object,string,object[])
+UnityEngine.Logger:Log (UnityEngine.LogType,object,UnityEngine.Object)
+UnityEngine.Debug:Log (object,UnityEngine.Object)
+OCRAQuestDeviceDiagnostics:LogXRStatus () (at Assets/OCRA/Scripts/OCRAQuestDeviceDiagnostics.cs:54)
+OCRAQuestDeviceDiagnostics:Update () (at Assets/OCRA/Scripts/OCRAQuestDeviceDiagnostics.cs:20)
+
+(Filename: Assets/OCRA/Scripts/OCRAQuestDeviceDiagnostics.cs Line: 54)
+
+[OCRA Quest Diagnostics]
+XR device present: False
+XR loaded device: 
+XR render scale: 0.00
+Input devices found: 0
+UnityEngine.Debug:ExtractStackTraceNoAlloc (byte*,int,string)
+UnityEngine.StackTraceUtility:ExtractStackTrace () (at /Users/bokken/build/output/unity/unity/Runtime/Export/Scripting/StackTrace.cs:23)
+UnityEngine.DebugLogHandler:Internal_Log (UnityEngine.LogType,UnityEngine.LogOption,string,UnityEngine.Object)
+UnityEngine.DebugLogHandler:LogFormat (UnityEngine.LogType,UnityEngine.Object,string,object[])
+UnityEngine.Logger:Log (UnityEngine.LogType,object,UnityEngine.Object)
+UnityEngine.Debug:Log (object,UnityEngine.Object)
+OCRAQuestDeviceDiagnostics:LogXRStatus () (at Assets/OCRA/Scripts/OCRAQuestDeviceDiagnostics.cs:54)
+OCRAQuestDeviceDiagnostics:Update () (at Assets/OCRA/Scripts/OCRAQuestDeviceDiagnostics.cs:20)
+
+(Filename: Assets/OCRA/Scripts/OCRAQuestDeviceDiagnostics.cs Line: 54)
+
+[OCRA Quest Diagnostics]
+XR device present: False
+XR loaded device: 
+XR render scale: 0.00
+Input devices found: 0
+UnityEngine.Debug:ExtractStackTraceNoAlloc (byte*,int,string)
+UnityEngine.StackTraceUtility:ExtractStackTrace () (at /Users/bokken/build/output/unity/unity/Runtime/Export/Scripting/StackTrace.cs:23)
+UnityEngine.DebugLogHandler:Internal_Log (UnityEngine.LogType,UnityEngine.LogOption,string,UnityEngine.Object)
+UnityEngine.DebugLogHandler:LogFormat (UnityEngine.LogType,UnityEngine.Object,string,object[])
+UnityEngine.Logger:Log (UnityEngine.LogType,object,UnityEngine.Object)
+UnityEngine.Debug:Log (object,UnityEngine.Object)
+OCRAQuestDeviceDiagnostics:LogXRStatus () (at Assets/OCRA/Scripts/OCRAQuestDeviceDiagnostics.cs:54)
+OCRAQuestDeviceDiagnostics:Update () (at Assets/OCRA/Scripts/OCRAQuestDeviceDiagnostics.cs:20)
+
+(Filename: Assets/OCRA/Scripts/OCRAQuestDeviceDiagnostics.cs Line: 54)
+
+[OCRA Quest Diagnostics]
+XR device present: False
+XR loaded device: 
+XR render scale: 0.00
+Input devices found: 0
+UnityEngine.Debug:ExtractStackTraceNoAlloc (byte*,int,string)
+UnityEngine.StackTraceUtility:ExtractStackTrace () (at /Users/bokken/build/output/unity/unity/Runtime/Export/Scripting/StackTrace.cs:23)
+UnityEngine.DebugLogHandler:Internal_Log (UnityEngine.LogType,UnityEngine.LogOption,string,UnityEngine.Object)
+UnityEngine.DebugLogHandler:LogFormat (UnityEngine.LogType,UnityEngine.Object,string,object[])
+UnityEngine.Logger:Log (UnityEngine.LogType,object,UnityEngine.Object)
+UnityEngine.Debug:Log (object,UnityEngine.Object)
+OCRAQuestDeviceDiagnostics:LogXRStatus () (at Assets/OCRA/Scripts/OCRAQuestDeviceDiagnostics.cs:54)
+OCRAQuestDeviceDiagnostics:Update () (at Assets/OCRA/Scripts/OCRAQuestDeviceDiagnostics.cs:20)
+
+(Filename: Assets/OCRA/Scripts/OCRAQuestDeviceDiagnostics.cs Line: 54)
+
+[OCRA Quest Diagnostics]
+XR device present: False
+XR loaded device: 
+XR render scale: 0.00
+Input devices found: 0
+UnityEngine.Debug:ExtractStackTraceNoAlloc (byte*,int,string)
+UnityEngine.StackTraceUtility:ExtractStackTrace () (at /Users/bokken/build/output/unity/unity/Runtime/Export/Scripting/StackTrace.cs:23)
+UnityEngine.DebugLogHandler:Internal_Log (UnityEngine.LogType,UnityEngine.LogOption,string,UnityEngine.Object)
+UnityEngine.DebugLogHandler:LogFormat (UnityEngine.LogType,UnityEngine.Object,string,object[])
+UnityEngine.Logger:Log (UnityEngine.LogType,object,UnityEngine.Object)
+UnityEngine.Debug:Log (object,UnityEngine.Object)
+OCRAQuestDeviceDiagnostics:LogXRStatus () (at Assets/OCRA/Scripts/OCRAQuestDeviceDiagnostics.cs:54)
+OCRAQuestDeviceDiagnostics:Update () (at Assets/OCRA/Scripts/OCRAQuestDeviceDiagnostics.cs:20)
+
+(Filename: Assets/OCRA/Scripts/OCRAQuestDeviceDiagnostics.cs Line: 54)
+
+[OCRA Quest Diagnostics]
+XR device present: False
+XR loaded device: 
+XR render scale: 0.00
+Input devices found: 0
+UnityEngine.Debug:ExtractStackTraceNoAlloc (byte*,int,string)
+UnityEngine.StackTraceUtility:ExtractStackTrace () (at /Users/bokken/build/output/unity/unity/Runtime/Export/Scripting/StackTrace.cs:23)
+UnityEngine.DebugLogHandler:Internal_Log (UnityEngine.LogType,UnityEngine.LogOption,string,UnityEngine.Object)
+UnityEngine.DebugLogHandler:LogFormat (UnityEngine.LogType,UnityEngine.Object,string,object[])
+UnityEngine.Logger:Log (UnityEngine.LogType,object,UnityEngine.Object)
+UnityEngine.Debug:Log (object,UnityEngine.Object)
+OCRAQuestDeviceDiagnostics:LogXRStatus () (at Assets/OCRA/Scripts/OCRAQuestDeviceDiagnostics.cs:54)
+OCRAQuestDeviceDiagnostics:Update () (at Assets/OCRA/Scripts/OCRAQuestDeviceDiagnostics.cs:20)
+
+(Filename: Assets/OCRA/Scripts/OCRAQuestDeviceDiagnostics.cs Line: 54)
+
+[OCRA Quest Diagnostics]
+XR device present: False
+XR loaded device: 
+XR render scale: 0.00
+Input devices found: 0
+UnityEngine.Debug:ExtractStackTraceNoAlloc (byte*,int,string)
+UnityEngine.StackTraceUtility:ExtractStackTrace () (at /Users/bokken/build/output/unity/unity/Runtime/Export/Scripting/StackTrace.cs:23)
+UnityEngine.DebugLogHandler:Internal_Log (UnityEngine.LogType,UnityEngine.LogOption,string,UnityEngine.Object)
+UnityEngine.DebugLogHandler:LogFormat (UnityEngine.LogType,UnityEngine.Object,string,object[])
+UnityEngine.Logger:Log (UnityEngine.LogType,object,UnityEngine.Object)
+UnityEngine.Debug:Log (object,UnityEngine.Object)
+OCRAQuestDeviceDiagnostics:LogXRStatus () (at Assets/OCRA/Scripts/OCRAQuestDeviceDiagnostics.cs:54)
+OCRAQuestDeviceDiagnostics:Update () (at Assets/OCRA/Scripts/OCRAQuestDeviceDiagnostics.cs:20)
+
+(Filename: Assets/OCRA/Scripts/OCRAQuestDeviceDiagnostics.cs Line: 54)
+
+[OCRA Quest Diagnostics]
+XR device present: False
+XR loaded device: 
+XR render scale: 0.00
+Input devices found: 0
+UnityEngine.Debug:ExtractStackTraceNoAlloc (byte*,int,string)
+UnityEngine.StackTraceUtility:ExtractStackTrace () (at /Users/bokken/build/output/unity/unity/Runtime/Export/Scripting/StackTrace.cs:23)
+UnityEngine.DebugLogHandler:Internal_Log (UnityEngine.LogType,UnityEngine.LogOption,string,UnityEngine.Object)
+UnityEngine.DebugLogHandler:LogFormat (UnityEngine.LogType,UnityEngine.Object,string,object[])
+UnityEngine.Logger:Log (UnityEngine.LogType,object,UnityEngine.Object)
+UnityEngine.Debug:Log (object,UnityEngine.Object)
+OCRAQuestDeviceDiagnostics:LogXRStatus () (at Assets/OCRA/Scripts/OCRAQuestDeviceDiagnostics.cs:54)
+OCRAQuestDeviceDiagnostics:Update () (at Assets/OCRA/Scripts/OCRAQuestDeviceDiagnostics.cs:20)
+
+(Filename: Assets/OCRA/Scripts/OCRAQuestDeviceDiagnostics.cs Line: 54)
+
+[OCRA Quest Diagnostics]
+XR device present: False
+XR loaded device: 
+XR render scale: 0.00
+Input devices found: 0
+UnityEngine.Debug:ExtractStackTraceNoAlloc (byte*,int,string)
+UnityEngine.StackTraceUtility:ExtractStackTrace () (at /Users/bokken/build/output/unity/unity/Runtime/Export/Scripting/StackTrace.cs:23)
+UnityEngine.DebugLogHandler:Internal_Log (UnityEngine.LogType,UnityEngine.LogOption,string,UnityEngine.Object)
+UnityEngine.DebugLogHandler:LogFormat (UnityEngine.LogType,UnityEngine.Object,string,object[])
+UnityEngine.Logger:Log (UnityEngine.LogType,object,UnityEngine.Object)
+UnityEngine.Debug:Log (object,UnityEngine.Object)
+OCRAQuestDeviceDiagnostics:LogXRStatus () (at Assets/OCRA/Scripts/OCRAQuestDeviceDiagnostics.cs:54)
+OCRAQuestDeviceDiagnostics:Update () (at Assets/OCRA/Scripts/OCRAQuestDeviceDiagnostics.cs:20)
+
+(Filename: Assets/OCRA/Scripts/OCRAQuestDeviceDiagnostics.cs Line: 54)
+
+[OCRA Quest Diagnostics]
+XR device present: False
+XR loaded device: 
+XR render scale: 0.00
+Input devices found: 0
+UnityEngine.Debug:ExtractStackTraceNoAlloc (byte*,int,string)
+UnityEngine.StackTraceUtility:ExtractStackTrace () (at /Users/bokken/build/output/unity/unity/Runtime/Export/Scripting/StackTrace.cs:23)
+UnityEngine.DebugLogHandler:Internal_Log (UnityEngine.LogType,UnityEngine.LogOption,string,UnityEngine.Object)
+UnityEngine.DebugLogHandler:LogFormat (UnityEngine.LogType,UnityEngine.Object,string,object[])
+UnityEngine.Logger:Log (UnityEngine.LogType,object,UnityEngine.Object)
+UnityEngine.Debug:Log (object,UnityEngine.Object)
+OCRAQuestDeviceDiagnostics:LogXRStatus () (at Assets/OCRA/Scripts/OCRAQuestDeviceDiagnostics.cs:54)
+OCRAQuestDeviceDiagnostics:Update () (at Assets/OCRA/Scripts/OCRAQuestDeviceDiagnostics.cs:20)
+
+(Filename: Assets/OCRA/Scripts/OCRAQuestDeviceDiagnostics.cs Line: 54)
+
+[OCRA Quest Diagnostics]
+XR device present: False
+XR loaded device: 
+XR render scale: 0.00
+Input devices found: 0
+UnityEngine.Debug:ExtractStackTraceNoAlloc (byte*,int,string)
+UnityEngine.StackTraceUtility:ExtractStackTrace () (at /Users/bokken/build/output/unity/unity/Runtime/Export/Scripting/StackTrace.cs:23)
+UnityEngine.DebugLogHandler:Internal_Log (UnityEngine.LogType,UnityEngine.LogOption,string,UnityEngine.Object)
+UnityEngine.DebugLogHandler:LogFormat (UnityEngine.LogType,UnityEngine.Object,string,object[])
+UnityEngine.Logger:Log (UnityEngine.LogType,object,UnityEngine.Object)
+UnityEngine.Debug:Log (object,UnityEngine.Object)
+OCRAQuestDeviceDiagnostics:LogXRStatus () (at Assets/OCRA/Scripts/OCRAQuestDeviceDiagnostics.cs:54)
+OCRAQuestDeviceDiagnostics:Update () (at Assets/OCRA/Scripts/OCRAQuestDeviceDiagnostics.cs:20)
+
+(Filename: Assets/OCRA/Scripts/OCRAQuestDeviceDiagnostics.cs Line: 54)
+
+[OCRA Quest Diagnostics]
+XR device present: False
+XR loaded device: 
+XR render scale: 0.00
+Input devices found: 0
+UnityEngine.Debug:ExtractStackTraceNoAlloc (byte*,int,string)
+UnityEngine.StackTraceUtility:ExtractStackTrace () (at /Users/bokken/build/output/unity/unity/Runtime/Export/Scripting/StackTrace.cs:23)
+UnityEngine.DebugLogHandler:Internal_Log (UnityEngine.LogType,UnityEngine.LogOption,string,UnityEngine.Object)
+UnityEngine.DebugLogHandler:LogFormat (UnityEngine.LogType,UnityEngine.Object,string,object[])
+UnityEngine.Logger:Log (UnityEngine.LogType,object,UnityEngine.Object)
+UnityEngine.Debug:Log (object,UnityEngine.Object)
+OCRAQuestDeviceDiagnostics:LogXRStatus () (at Assets/OCRA/Scripts/OCRAQuestDeviceDiagnostics.cs:54)
+OCRAQuestDeviceDiagnostics:Update () (at Assets/OCRA/Scripts/OCRAQuestDeviceDiagnostics.cs:20)
+
+(Filename: Assets/OCRA/Scripts/OCRAQuestDeviceDiagnostics.cs Line: 54)
+
+[OCRA Quest Diagnostics]
+XR device present: False
+XR loaded device: 
+XR render scale: 0.00
+Input devices found: 0
+UnityEngine.Debug:ExtractStackTraceNoAlloc (byte*,int,string)
+UnityEngine.StackTraceUtility:ExtractStackTrace () (at /Users/bokken/build/output/unity/unity/Runtime/Export/Scripting/StackTrace.cs:23)
+UnityEngine.DebugLogHandler:Internal_Log (UnityEngine.LogType,UnityEngine.LogOption,string,UnityEngine.Object)
+UnityEngine.DebugLogHandler:LogFormat (UnityEngine.LogType,UnityEngine.Object,string,object[])
+UnityEngine.Logger:Log (UnityEngine.LogType,object,UnityEngine.Object)
+UnityEngine.Debug:Log (object,UnityEngine.Object)
+OCRAQuestDeviceDiagnostics:LogXRStatus () (at Assets/OCRA/Scripts/OCRAQuestDeviceDiagnostics.cs:54)
+OCRAQuestDeviceDiagnostics:Update () (at Assets/OCRA/Scripts/OCRAQuestDeviceDiagnostics.cs:20)
+
+(Filename: Assets/OCRA/Scripts/OCRAQuestDeviceDiagnostics.cs Line: 54)
+
+Thread 0x712c5e3000 may have been prematurely finalized
+Unloading 0 Unused Serialized files (Serialized files now loaded: 0)
+Loaded scene 'Temp/__Backupscenes/0.backup'
+	Deserialize:            37.803 ms
+	Integration:            56.150 ms
+	Integration of assets:  0.368 ms
+	Thread Wait Time:       -0.010 ms
+	Total Operation Time:   94.311 ms
+Unloading 169 unused Assets / (16.5 MB). Loaded Objects now: 18848.
+Memory consumption went from 308.6 MB to 292.1 MB.
+Total: 42.095417 ms (FindLiveObjects: 3.454167 ms CreateObjectMapping: 0.431041 ms MarkObjects: 28.217333 ms  DeleteObjects: 7.965958 ms)
+
+[Licensing::Client] Successfully resolved entitlement details
+2026-11-25 17:10:17.160 Unity[7954:170152] NSEventModifierFlagFunction specified to -setKeyEquivalentModifierMask: for item <NSMenuItem: 0x77e41a8dc0 SDF, ke='Command-F12'>, but is only supported for system-provided menu items; will not be used
+Importing 'GUID: a6e54f9147288474db5bd35f021fd32f - Path: Assets/OCRA/Scenes/OCRA_Manufacturing_Warehouse.unity' with importer (DefaultImporter)
+Imported 'GUID: a6e54f9147288474db5bd35f021fd32f' -> (Import Result ID: '65c1e6f5064ceade4b1c7869ca390162') in 0.005 seconds [static dependencies only]. Details - ImportResultOutputID=0a148584da9a20b24505296f84a2d180 DependenciesID=e3f875f58558cfd5e4f7d38eaf9e67d7 StaticDependenciesID=8d17248451b1782b168ce7f555f113d5 
+Refreshing native plugins compatible for Editor in 13.78 ms, found 9 plugins.
+Asset Pipeline Refresh (id=5ce7c2369c510467c832477e96f9d5b0): Total: 0.091 seconds - Initiated by StopAssetImportingV2(NoUpdateAssetOptions)
+Asset Pipeline Refresh (id=a5fa236fa6b5d4102a2c5f72275a277f): Total: 0.142 seconds - Initiated by RefreshV2(AllowForceSynchronousImport)
+[Licensing::Client] Successfully resolved entitlement details
+Asset Pipeline Refresh (id=eae7bbe4737254a76a832f978daf61dc): Total: 0.062 seconds - Initiated by RefreshV2(AllowForceSynchronousImport)
+Asset Pipeline Refresh (id=063895fdf859d4765b182219942a1dc8): Total: 0.062 seconds - Initiated by RefreshV2(AllowForceSynchronousImport)
+2026-11-25 17:11:25.376 Unity[7954:170152] NSEventModifierFlagFunction specified to -setKeyEquivalentModifierMask: for item <NSMenuItem: 0x77e41ab7a0 SDF, ke='Command-F12'>, but is only supported for system-provided menu items; will not be used
+Asset Pipeline Refresh (id=3b90c5ae0d87640b98a00411c15a821c): Total: 0.095 seconds - Initiated by RefreshV2(AllowForceSynchronousImport)
+Thread 0x711924b000 may have been prematurely finalized
+Reloading assemblies for play mode.
+Reloading assemblies after forced synchronous recompile.
+Begin MonoManager ReloadAssembly
+[Licensing::Client] Successfully resolved entitlement details
+Refreshing native plugins compatible for Editor in 14.34 ms, found 9 plugins.
+Native extension for Android target not found
+Native extension for WindowsStandalone target not found
+Native extension for OSXStandalone target not found
+Native extension for WebGL target not found
+ScheduleIndexationOnStartup MainProcess:True IndexOnStartup:True
+[MODES] ModeService[none].Initialize
+[MODES] ModeService[none].LoadModes
+Scripting: successfully reloaded assembly
+- Finished resetting the current domain, in  2.118 seconds
+Domain Reload Profiling: 2852ms
+	BeginReloadAssembly (468ms)
+		DisableScriptedObjects (98ms)
+		CreateAndSetChildDomain (128ms)
+	RebuildCommonClasses (18ms)
+	RebuildNativeTypeToScriptingClass (21ms)
+	initialDomainReloadingComplete (41ms)
+	LoadAllAssembliesAndSetupDomain (186ms)
+		LoadAssemblies (150ms)
+		TypeCache.Refresh (9ms)
+		AnalyzeDomain (7ms)
+			ResolveRequiredComponents (3ms)
+	FinalizeReload (2119ms)
+		SetupLoadedEditorAssemblies (0ms)
+			InitializePlatformSupportModulesInManaged (14ms)
+			BeforeProcessingInitializeOnLoad (116ms)
+			ProcessInitializeOnLoadAttributes (632ms)
+			ProcessInitializeOnLoadMethodAttributes (57ms)
+		AwakeInstancesAfterBackupRestoration (793ms)
+
+Asset Pipeline Refresh (id=022512e806f2e4927aab342dfdfac1c2): Total: 3.155 seconds - Initiated by StopAssetImportingV2(ForceSynchronousImport | ForceDomainReload)
+	(Values over 0.05ms)
+	Summary:
+		Imports: total=0 (actual=0, local cache=0, cache server=0)
+		Asset DB Process Time: managed=0 ms, native=2293 ms
+		Asset DB Callback time: managed=18 ms, native=0 ms
+		Scripting: domain reloads=1, domain reload time=841 ms, compile time=1 ms, other=0 ms
+		Project Asset Count: scripts=685, non-scripts=523
+		Asset File Changes: new=0, changed=0, moved=0, deleted=0
+		Scan Filter Count: 0
+	InvokePackagesCallback: 1.107ms
+	ApplyChangesToAssetFolders: 0.164ms
+	Collect global state as custom dependencies: 0.466ms
+	OnSourceAssetsModified: 0.136ms
+	ProcessAssetsWithTransientArtifactChanges: 0.863ms
+	CategorizeAssets: 55.285ms
+	CompileScripts: 0.938ms
+	ImportOutOfDateAssets: 2137.355ms (2135.158ms without children)
+		CollectScriptTypesHashes: 0.316ms
+		ReloadNativeAssets: 0.593ms
+		UnloadImportedAssets: 0.113ms
+		EnsureUptoDateAssetsAreRegisteredWithGuidPM: 0.277ms
+		ImportSchedulerStart: 0.773ms
+	PostProcessAllAssets: 18.534ms
+		MonoPostProcessAllAssets: 18.532ms
+			WindowAssetPostprocessingWatcher.OnPostprocessAllAssets 7.042ms
+			ConfigAssetsTracker.OnPostprocessAllAssets 1.352ms
+			SyncVS.PostprocessSyncProject 1.073ms
+			SpeedTree9Postprocessor.OnPostprocessAllAssets 0.699ms
+			ProjectSettingsPostprocessor.OnPostprocessAllAssets 0.274ms
+			ReferencedClipsPostProcessor.OnPostprocessAllAssets 0.261ms
+			EditModeScopePostprocessor.OnPostprocessAllAssets 0.245ms
+			InputActionAssetPostprocessor.OnPostprocessAllAssets 0.238ms
+			AssetPostprocessor.OnPostprocessAllAssets 0.145ms
+			AssetDatabaseCallbacks.OnPostprocessAllAssets 0.139ms
+			TerrainToolbarOverlayPostProcessor.OnPostprocessAllAssets 0.125ms
+			AssetChangedListener.OnPostprocessAllAssets 0.099ms
+			RenderPipelineGlobalSettingsPostprocessor.OnPostprocessAllAssets 0.073ms
+	GatherAllCurrentPrimaryImportResultRevisions: 0.154ms
+	PersistCurrentRevisions: 0.051ms
+	GenerateScriptTypeHashes: 2.130ms
+	GenerateScriptTypeSerializationHashes: 3.323ms
+	Untracked: 936.851ms
+
+Loaded scene 'Temp/__Backupscenes/0.backup'
+	Deserialize:            29.870 ms
+	Integration:            77.534 ms
+	Integration of assets:  0.057 ms
+	Thread Wait Time:       -0.005 ms
+	Total Operation Time:   107.456 ms
+[OCRA Quest Diagnostics]
+XR device present: False
+XR loaded device: 
+XR render scale: 0.00
+Input devices found: 0
+UnityEngine.Debug:ExtractStackTraceNoAlloc (byte*,int,string)
+UnityEngine.StackTraceUtility:ExtractStackTrace () (at /Users/bokken/build/output/unity/unity/Runtime/Export/Scripting/StackTrace.cs:23)
+UnityEngine.DebugLogHandler:Internal_Log (UnityEngine.LogType,UnityEngine.LogOption,string,UnityEngine.Object)
+UnityEngine.DebugLogHandler:LogFormat (UnityEngine.LogType,UnityEngine.Object,string,object[])
+UnityEngine.Logger:Log (UnityEngine.LogType,object,UnityEngine.Object)
+UnityEngine.Debug:Log (object,UnityEngine.Object)
+OCRAQuestDeviceDiagnostics:LogXRStatus () (at Assets/OCRA/Scripts/OCRAQuestDeviceDiagnostics.cs:54)
+OCRAQuestDeviceDiagnostics:Update () (at Assets/OCRA/Scripts/OCRAQuestDeviceDiagnostics.cs:20)
+
+(Filename: Assets/OCRA/Scripts/OCRAQuestDeviceDiagnostics.cs Line: 54)
+
+[Licensing::Client] Successfully resolved entitlement details
+Importing 'GUID: e985fa179e36542459a4932b78f98455 - Path: Assets/XR/Settings/OpenXR Package Settings.asset' with importer (NativeFormatImporter)
+Imported 'GUID: e985fa179e36542459a4932b78f98455' -> (Import Result ID: 'cfec169a3b1f95558d179b93e6d7e9c2') in 0.007 seconds [static dependencies only]. Details - ImportResultOutputID=f3b052cefc3f1f72aa579f84f9ec500a DependenciesID=f2c1d5481936c48623f78aa57f0f4f61 StaticDependenciesID=ae003e764bf86349c70c985bed2944b7 
+Refreshing native plugins compatible for Editor in 6.23 ms, found 9 plugins.
+Asset Pipeline Refresh (id=9cea253d2aac04b84bef23f17cbdfab6): Total: 0.065 seconds - Initiated by StopAssetImportingV2(NoUpdateAssetOptions)
+Importing 'GUID: e985fa179e36542459a4932b78f98455 - Path: Assets/XR/Settings/OpenXR Package Settings.asset' with importer (NativeFormatImporter)
+Imported 'GUID: e985fa179e36542459a4932b78f98455' -> (Import Result ID: 'cfec169a3b1f95558d179b93e6d7e9c2') in 0.002 seconds [static dependencies only]. Details - ImportResultOutputID=f3b052cefc3f1f72aa579f84f9ec500a DependenciesID=f2c1d5481936c48623f78aa57f0f4f61 StaticDependenciesID=ae003e764bf86349c70c985bed2944b7 
+Refreshing native plugins compatible for Editor in 6.35 ms, found 9 plugins.
+Asset Pipeline Refresh (id=8d6a10b4e2905408981ad3dcd8506776): Total: 0.021 seconds - Initiated by StopAssetImportingV2(NoUpdateAssetOptions)
+Importing 'GUID: e985fa179e36542459a4932b78f98455 - Path: Assets/XR/Settings/OpenXR Package Settings.asset' with importer (NativeFormatImporter)
+Imported 'GUID: e985fa179e36542459a4932b78f98455' -> (Import Result ID: 'cfec169a3b1f95558d179b93e6d7e9c2') in 0.002 seconds [static dependencies only]. Details - ImportResultOutputID=f3b052cefc3f1f72aa579f84f9ec500a DependenciesID=f2c1d5481936c48623f78aa57f0f4f61 StaticDependenciesID=ae003e764bf86349c70c985bed2944b7 
+Refreshing native plugins compatible for Editor in 7.09 ms, found 9 plugins.
+Asset Pipeline Refresh (id=6a1e4a5eb7a834221ac25f8f2f703433): Total: 0.021 seconds - Initiated by StopAssetImportingV2(NoUpdateAssetOptions)
+[OCRA Quest Diagnostics]
+XR device present: False
+XR loaded device: 
+XR render scale: 0.00
+Input devices found: 0
+UnityEngine.Debug:ExtractStackTraceNoAlloc (byte*,int,string)
+UnityEngine.StackTraceUtility:ExtractStackTrace () (at /Users/bokken/build/output/unity/unity/Runtime/Export/Scripting/StackTrace.cs:23)
+UnityEngine.DebugLogHandler:Internal_Log (UnityEngine.LogType,UnityEngine.LogOption,string,UnityEngine.Object)
+UnityEngine.DebugLogHandler:LogFormat (UnityEngine.LogType,UnityEngine.Object,string,object[])
+UnityEngine.Logger:Log (UnityEngine.LogType,object,UnityEngine.Object)
+UnityEngine.Debug:Log (object,UnityEngine.Object)
+OCRAQuestDeviceDiagnostics:LogXRStatus () (at Assets/OCRA/Scripts/OCRAQuestDeviceDiagnostics.cs:54)
+OCRAQuestDeviceDiagnostics:Update () (at Assets/OCRA/Scripts/OCRAQuestDeviceDiagnostics.cs:20)
+
+(Filename: Assets/OCRA/Scripts/OCRAQuestDeviceDiagnostics.cs Line: 54)
+
+[OCRA Quest Diagnostics]
+XR device present: False
+XR loaded device: 
+XR render scale: 0.00
+Input devices found: 0
+UnityEngine.Debug:ExtractStackTraceNoAlloc (byte*,int,string)
+UnityEngine.StackTraceUtility:ExtractStackTrace () (at /Users/bokken/build/output/unity/unity/Runtime/Export/Scripting/StackTrace.cs:23)
+UnityEngine.DebugLogHandler:Internal_Log (UnityEngine.LogType,UnityEngine.LogOption,string,UnityEngine.Object)
+UnityEngine.DebugLogHandler:LogFormat (UnityEngine.LogType,UnityEngine.Object,string,object[])
+UnityEngine.Logger:Log (UnityEngine.LogType,object,UnityEngine.Object)
+UnityEngine.Debug:Log (object,UnityEngine.Object)
+OCRAQuestDeviceDiagnostics:LogXRStatus () (at Assets/OCRA/Scripts/OCRAQuestDeviceDiagnostics.cs:54)
+OCRAQuestDeviceDiagnostics:Update () (at Assets/OCRA/Scripts/OCRAQuestDeviceDiagnostics.cs:20)
+
+(Filename: Assets/OCRA/Scripts/OCRAQuestDeviceDiagnostics.cs Line: 54)
+
+Thread 0x7105753000 may have been prematurely finalized
+Unloading 0 Unused Serialized files (Serialized files now loaded: 0)
+Loaded scene 'Temp/__Backupscenes/0.backup'
+	Deserialize:            32.186 ms
+	Integration:            61.737 ms
+	Integration of assets:  0.074 ms
+	Thread Wait Time:       0.004 ms
+	Total Operation Time:   94.002 ms
+Unloading 104 unused Assets / (1.4 MB). Loaded Objects now: 18912.
+Memory consumption went from 322.8 MB to 321.5 MB.
+Total: 35.286417 ms (FindLiveObjects: 3.624292 ms CreateObjectMapping: 0.507125 ms MarkObjects: 28.734916 ms  DeleteObjects: 0.281042 ms)
+
+[Licensing::Client] Successfully resolved entitlement details
+2026-11-25 17:12:08.147 Unity[7954:170152] NSEventModifierFlagFunction specified to -setKeyEquivalentModifierMask: for item <NSMenuItem: 0x77e41a9c20 SDF, ke='Command-F12'>, but is only supported for system-provided menu items; will not be used
+Asset Pipeline Refresh (id=312bddec3c9d249238b3b442fab343e5): Total: 0.136 seconds - Initiated by RefreshV2(AllowForceSynchronousImport)
+[Licensing::Client] Successfully resolved entitlement details
+MonoPathRemapper: Attempts to remap: 400049; Successful remaps: 7938
+Thread 0x711a13b000 may have been prematurely finalized
+Serialized file version minimum: 23, current 23
+[LAYOUT] About to save layout /Users/ishwaryasampath/Desktop/VR Unity/VRManuWarehouse/UserSettings/Layouts/default-6000.dwlt
+[LAYOUT] About to save layout /Users/ishwaryasampath/Library/Preferences/Unity/Editor-5.x/Layouts/current/default-6000.dwlt
+Thread 0x710739f000 may have been prematurely finalized
+Killing ADB server in 0.427912 seconds.
+Input System module state changed to: ShutdownInProgress.
+Input Polling Thread exited.
+Input System module state changed to: Shutdown.
+Thread 0x17468f000 may have been prematurely finalized
+Thread 0x17445f000 may have been prematurely finalized
+Thread 0x1747a7000 may have been prematurely finalized
+Thread 0x174577000 may have been prematurely finalized
+Thread 0x174603000 may have been prematurely finalized
+Thread 0x1744eb000 may have been prematurely finalized
+Thread 0x17471b000 may have been prematurely finalized
+[Physics::Module] Cleanup current backend.
+[Physics::Module] Id: 0xf2b8ea05
+[Licensing::IpcConnector] LicenseClient-ishwaryasampath-notifications channel disconnected successfully.
+[Licensing::IpcConnector] LicenseClient-ishwaryasampath channel disconnected successfully.
+Shut down UDS service system complete
+Thread 0x17f5c7000 may have been prematurely finalized
+Lingering sessions upon destruction of worker manager
+Unity Data Store service was successfully shut down
+UDS shutting down local client system
+AcceleratorClientConnectionCallback - disconnected - :0
+Cleanup mono
+CodeReloadManager destroyed
+debugger-agent: Unable to listen on 103
+VBCSCompilerPreWarmer: requested VBCSCompiler shutdown
+Checking for leaked weakptr:
+  Found no leaked weakptrs.
+[Package Manager] Server process was shutdown
+##utp:{"type":"MemoryLeaks","version":2,"phase":"Immediate","time":1795623200431,"processId":7954,"allocatedMemory":26834228,"memoryLabels":[{"Default":221465},{"Permanent":15672},{"Thread":1056776},{"Manager":25110},{"VertexData":8},{"Geometry":408},{"Texture":24},{"Shader":845728},{"Material":212},{"GfxDevice":65712},{"GfxThread":14080},{"Animation":968},{"FreeType":8},{"FontEngine":736},{"Physics":2002},{"Physics2D":16},{"Serialization":17568},{"Input":43216},{"JobScheduler":448},{"TextLib":33854},{"Mono":56},{"ScriptingNativeRuntime":155024},{"BaseObject":55080},{"Resource":1460},{"Renderer":2736},{"Transform":4693},{"File":25395},{"WebCam":32},{"Culling":32},{"Terrain":11346},{"Wind":24},{"String":9620668},{"StaticString":3808},{"Utility":2691200},{"PoolAlloc":1960},{"AI":80},{"TypeTree":4938850},{"ScriptManager":151872},{"CodeReload":448},{"RuntimeInitializeOnLoadManager":64},{"Sprites":102},{"SpriteAtlas":120},{"GI":7240},{"Director":8288},{"CloudService":18960},{"WebRequest":4482},{"VR":49858},{"SceneManager":616},{"Video":2112},{"LazyScriptCache":32},{"NativeArray":21528},{"Camera":545241},{"Secure":10105},{"SerializationCache":9704},{"APIUpdating":10320},{"VirtualTexturing":57504},{"StaticSafetyDebugInfo":278528},{"Baselib":16},{"Analytics":568},{"Hierarchy":1492},{"UIElements":40},{"CoreStats":14536},{"Identifiers":7152},{"Gui":3975180},{"EditorUtility":391444},{"VersionControl":8},{"Undo":939},{"AssetDatabase":1348080},{"AssetImporter":40},{"EditorGi":328},{"UnityConnect":41614},{"Upm":1788},{"UpmDiagnostics":8},{"AssetCompliance":96},{"DrivenProperties":72},{"HubClient":848},{"LocalIPC":214},{"ProfilerEditor":9738},{"CoreBusinessMetrics":3205},{"Windowing":416},{"Licensing":992},{"AssetReference":32},{"IPCStream":7003}]}

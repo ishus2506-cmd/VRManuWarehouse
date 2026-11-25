@@ -365,3 +365,46 @@ params: {}
 params: {}
 [2026-11-25T15:45:17.974Z][INFO] packages:get-all-packageinfo --> 200 (580 ms)
 [2026-11-25T15:45:18.190Z][INFO] project:list-packages --> 200 (752 ms)
+[2026-11-25T15:54:42.407Z][INFO] project:list-packages <-- Request received
+params: {}
+[2026-11-25T15:54:42.668Z][INFO] project:list-packages --> 200 (264 ms)
+[2026-11-25T15:54:43.058Z][INFO] config:project:get-registries <-- Request received
+params: {}
+[2026-11-25T15:54:43.062Z][INFO] config:project:get-registries --> 200 (4 ms)
+[2026-11-25T16:01:16.600Z][INFO] project:list-packages <-- Request received
+params: {}
+[2026-11-25T16:01:16.788Z][INFO] project:list-packages --> 200 (191 ms)
+[2026-11-25T16:01:17.220Z][INFO] config:project:get-registries <-- Request received
+params: {}
+[2026-11-25T16:01:17.224Z][INFO] config:project:get-registries --> 200 (4 ms)
+[2026-11-25T16:01:18.022Z][INFO] packages:get-all-packageinfo <-- Request received
+params: {}
+[2026-11-25T16:01:18.035Z][INFO] project:list-packages <-- Request received
+params: {}
+[2026-11-25T16:01:18.737Z][INFO] packages:get-all-packageinfo --> 200 (715 ms)
+[2026-11-25T16:01:18.980Z][INFO] project:list-packages --> 200 (945 ms)
+[2026-11-25T16:06:55.785Z][INFO] project:list-packages <-- Request received
+params: {}
+[2026-11-25T16:06:56.029Z][INFO] project:list-packages --> 200 (250 ms)
+[2026-11-25T16:06:56.303Z][INFO] config:project:get-registries <-- Request received
+params: {}
+[2026-11-25T16:06:56.307Z][INFO] config:project:get-registries --> 200 (4 ms)
+[2026-11-25T16:06:57.162Z][INFO] packages:get-all-packageinfo <-- Request received
+params: {}
+[2026-11-25T16:06:57.174Z][INFO] project:list-packages <-- Request received
+params: {}
+[2026-11-25T16:06:58.160Z][INFO] packages:get-all-packageinfo --> 200 (998 ms)
+[2026-11-25T16:06:58.351Z][INFO] project:list-packages --> 200 (1177 ms)
+[2026-11-25T16:08:26.001Z][INFO] project:list-packages <-- Request received
+params: {}
+[2026-11-25T16:08:26.212Z][INFO] project:list-packages --> 200 (213 ms)
+[2026-11-25T16:08:26.641Z][INFO] config:project:get-registries <-- Request received
+params: {}
+[2026-11-25T16:08:26.644Z][INFO] config:project:get-registries --> 200 (3 ms)
+[2026-11-25T16:11:51.810Z][INFO] project:list-packages <-- Request received
+params: {}
+[2026-11-25T16:11:52.021Z][INFO] project:list-packages --> 200 (215 ms)
+[2026-11-25T16:11:52.415Z][INFO] config:project:get-registries <-- Request received
+params: {}
+[2026-11-25T16:11:52.418Z][INFO] config:project:get-registries --> 200 (3 ms)
+[2026-11-25T16:13:20.345Z][INFO] Received shutdown request (SIGTERM), shutting down Unity Package Manager

@@ -12,3 +12,6 @@ compileSnippet complete
 
 Cmd: initializeCompiler
 
+Cmd: shutdown
+
+Quitting shader compiler process

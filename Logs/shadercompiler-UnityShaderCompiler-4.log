@@ -12,3 +12,4 @@ compileSnippet complete
 
 Cmd: initializeCompiler
 
+Cmd: shutdown
