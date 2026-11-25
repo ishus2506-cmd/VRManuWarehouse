@@ -5,16 +5,16 @@ m_ProjectFiles:
     m_ContentTrackingEnabled: 1
     m_ModificationDate:
       serializedVersion: 2
-      ticks: 639312072160000000
-    m_Hash: 381042891
+      ticks: 639312161242737169
+    m_Hash: 4160509033
   m_LockFileStatus:
     m_FilePath: /Users/ishwaryasampath/Desktop/VR Unity/VRManuWarehouse/Packages/packages-lock.json
     m_PathExists: 1
     m_ContentTrackingEnabled: 1
     m_ModificationDate:
       serializedVersion: 2
-      ticks: 639312108936616744
-    m_Hash: 1248021355
+      ticks: 639312161242802023
+    m_Hash: 1821213720
 m_EmbeddedPackageManifests:
   m_ManifestsStatus: {}
 m_LocalPackages:
@@ -22,747 +22,6 @@ m_LocalPackages:
 m_ProjectPath: /Users/ishwaryasampath/Desktop/VR Unity/VRManuWarehouse/Packages
 m_EditorVersion: 6000.6.5f1 (3ff58d469c8a)
 m_ResolvedPackages:
-- packageId: com.unity.xr.management@4.6.0
-  testable: 0
-  isDirectDependency: 1
-  isInstalled: 1
-  version: 4.6.0
-  source: 1
-  resolvedPath: /Users/ishwaryasampath/Desktop/VR Unity/VRManuWarehouse/Library/PackageCache/com.unity.xr.management@ca5b202bb583
-  assetPath: Packages/com.unity.xr.management
-  name: com.unity.xr.management
-  displayName: XR Plugin Management
-  author:
-    name: 
-    email: 
-    url: 
-  category: 
-  type: 
-  description: Package that provides simple management of XR plug-ins. Manages and offers help with loading, initialization, settings, and build support for XR plug-ins.
-  errors: []
-  versions:
-    all:
-    - 0.1.0-preview.8
-    - 0.1.0-preview.12
-    - 1.0.0-preview.2
-    - 2.0.0-preview.3
-    - 2.0.0-preview.6
-    - 2.0.0-preview.9
-    - 2.0.0-preview.10
-    - 2.0.0-preview.13
-    - 2.0.0-preview.21
-    - 2.0.0-preview.22
-    - 2.0.0-preview.24
-    - 2.0.0-preview.25
-    - 2.0.0-preview.26
-    - 3.0.1
-    - 3.0.2-preview.1
-    - 3.0.2-preview.2
-    - 3.0.3
-    - 3.0.4-preview.1
-    - 3.0.4-preview.3
-    - 3.0.4
-    - 3.0.5-preview.1
-    - 3.0.5
-    - 3.0.6-preview.2
-    - 3.0.6
-    - 3.1.0-preview.2
-    - 3.2.4
-    - 3.2.6
-    - 3.2.7
-    - 3.2.9
-    - 3.2.10
-    - 3.2.11-preview.1
-    - 3.2.12
-    - 3.2.13
-    - 3.2.15
-    - 3.2.16
-    - 3.2.17
-    - 4.0.0-exp.2
-    - 4.0.0-pre.2
-    - 4.0.0-pre.3
-    - 4.0.1
-    - 4.0.3
-    - 4.0.5
-    - 4.0.6
-    - 4.0.7
-    - 4.1.0-pre.1
-    - 4.1.0-pre.2
-    - 4.1.0
-    - 4.2.0
-    - 4.2.1
-    - 4.3.1
-    - 4.3.3
-    - 4.4.0
-    - 4.4.1
-    - 4.5.0
-    - 4.5.1
-    - 4.5.2
-    - 4.5.3
-    - 4.5.4
-    - 4.6.0
-    - 4.6.1
-    - 4.7.0
-    compatible:
-    - 4.7.0
-    recommended: 4.7.0
-    deprecated: []
-  dependencies:
-  - name: com.unity.modules.xr
-    version: 1.0.0
-  - name: com.unity.xr.core-utils
-    version: 2.2.1
-  - name: com.unity.modules.subsystems
-    version: 1.0.0
-  - name: com.unity.xr.legacyinputhelpers
-    version: 2.1.11
-  resolvedDependencies:
-  - name: com.unity.modules.xr
-    version: 1.0.0
-  - name: com.unity.modules.physics
-    version: 1.0.0
-  - name: com.unity.modules.jsonserialize
-    version: 1.0.0
-  - name: com.unity.modules.subsystems
-    version: 1.0.0
-  - name: com.unity.xr.core-utils
-    version: 2.6.0
-  - name: com.unity.xr.legacyinputhelpers
-    version: 3.0.1
-  keywords:
-  - xr
-  - sdk
-  - ar
-  - vr
-  - management
-  - build
-  - plugin
-  registry:
-    id: main
-    name: 
-    url: https://packages.unity.com
-    scopes: []
-    isDefault: 1
-    isUnityRegistry: 1
-    capabilities: 7
-    configSource: 0
-    compliance:
-      status: 0
-      violations: []
-  hideInEditor: 1
-  entitlements:
-    licensingModel: 1
-  isAssetStorePackage: 0
-  datePublishedTicks: 639118026636380000
-  documentationUrl: https://docs.unity3d.com/Packages/com.unity.xr.management@4.6/manual/index.html
-  hasRepository: 1
-  repository:
-    type: git
-    url: https://github.cds.internal.unity3d.com/unity/xr.sdk.management.git
-    revision: 7e09bb3111da77539cdd80eca684c3abdb059158
-    path: 
-  unityLifecycle:
-    version: 4.7.0
-    nextVersion: 
-    recommendedVersion: 
-    isDeprecated: 0
-    deprecationMessage: 
-    isDiscoverable: 1
-  isDeprecated: 0
-  deprecationMessage: 
-  git:
-    hash: 
-    revision: 
-  upmReserved: '{"changelog":"### Changed\n\n- Changed help box stlye for the XR Plug-in Management view for improved readability.\n- The following methods of `XRLoaderHelper` have been changed from `protected` to `public`:\n  - `StartSubsystem<T>`\n  - `StopSubsystem<T>`\n  - `DestroySubsystem<T>`\n  - `CreateSubsystem<T>`\n\n### Fixed\n\n- Fixed an issue where we now use a manual for loop instead of a foreach loop to avoid exceptions if the list of loaders is modified.\n- Fixed an issue to show the correct name for Mock HMD loader when the package is not installed. ([XRMB-152](https://issuetracker.unity3d.com/product/unity/issues/guid/XRMB-152))\n- Fixed an issue to show the correct name for OpenXR loader when the package is not installed. ([UUM-137703](https://issuetracker.unity3d.com/issues/xr-plug-in-management-inconsistant-openxr-wording))\n\n\n### Removed\n\n- Removed Oculus XR plugin from known packages due to Oculus XR plugin deprecation."}'
-  signature:
-    status: 1
-    reason: Signature is ok
-    attestation:
-      format: archive
-      publishingChannel: unity
-      entitlementKeys: []
-      ownerOrgName: 
-      ownerOrgId: 
-      publisherName: 
-      artifactType: 0
-    errorCode: 
-  assetStore:
-    productId: 
-  fingerprint: ca5b202bb58375be64a47832592e75b0d413dfb1
-  editorCompatibility:
-    compatibilityLevel: 1
-    minimumPackageVersion: 4.7.0
-    minimumUnityVersion: 2022.3
-  compliance:
-    status: 0
-    violation:
-      scopePatternExpression: 
-      message: 
-      readMoreLink: 
-- packageId: com.unity.xr.openxr@1.17.0-pre.2
-  testable: 0
-  isDirectDependency: 1
-  isInstalled: 1
-  version: 1.17.0-pre.2
-  source: 1
-  resolvedPath: /Users/ishwaryasampath/Desktop/VR Unity/VRManuWarehouse/Library/PackageCache/com.unity.xr.openxr@22defdbf51c4
-  assetPath: Packages/com.unity.xr.openxr
-  name: com.unity.xr.openxr
-  displayName: OpenXR Plugin
-  author:
-    name: 
-    email: 
-    url: 
-  category: 
-  type: 
-  description: OpenXR is an open, royalty-free standard developed by Khronos that aims to simplify AR/VR development by allowing developers to target a wide range of AR/VR devices. Use this plug-in to enable OpenXR in XR Plug-in Management.
-  errors: []
-  versions:
-    all:
-    - 0.1.1-preview.1
-    - 0.1.2-preview.2
-    - 1.0.0-pre.1
-    - 1.0.2
-    - 1.0.3
-    - 1.1.1
-    - 1.2.0
-    - 1.2.2
-    - 1.2.3
-    - 1.2.8
-    - 1.3.0
-    - 1.3.1
-    - 1.4.0
-    - 1.4.1
-    - 1.4.2
-    - 1.5.0-exp.1
-    - 1.5.0
-    - 1.5.1
-    - 1.5.3
-    - 1.6.0
-    - 1.7.0
-    - 1.8.0
-    - 1.8.1
-    - 1.8.2
-    - 1.9.1
-    - 1.10.0
-    - 1.11.0-exp.1
-    - 1.11.0
-    - 1.11.1-exp.1
-    - 1.12.0-exp.1
-    - 1.12.0
-    - 1.12.1
-    - 1.13.0
-    - 1.13.1
-    - 1.13.2
-    - 1.14.0
-    - 1.14.1
-    - 1.14.2
-    - 1.14.3
-    - 1.15.0-pre.1
-    - 1.15.0-pre.2
-    - 1.15.0
-    - 1.15.1
-    - 1.16.0-pre.1
-    - 1.16.0-pre.2
-    - 1.16.0
-    - 1.16.1
-    - 1.17.0-pre.1
-    - 1.17.0-pre.2
-    - 1.17.0
-    - 1.17.1
-    - 1.18.0-pre.1
-    - 1.18.0-pre.2
-    - 1.18.0
-    - 1.19.0-pre.1
-    - 1.19.0-pre.2
-    - 1.19.0
-    - 7.0.0-pre.1
-    compatible:
-    - 1.18.0
-    - 1.19.0-pre.1
-    - 1.19.0-pre.2
-    - 1.19.0
-    recommended: 1.18.0
-    deprecated: []
-  dependencies:
-  - name: com.unity.inputsystem
-    version: 1.6.3
-  - name: com.unity.xr.core-utils
-    version: 2.3.0
-  - name: com.unity.xr.management
-    version: 4.4.0
-  - name: com.unity.modules.androidjni
-    version: 1.0.0
-  - name: com.unity.xr.legacyinputhelpers
-    version: 2.1.2
-  resolvedDependencies:
-  - name: com.unity.inputsystem
-    version: 1.20.1
-  - name: com.unity.modules.uielements
-    version: 1.0.0
-  - name: com.unity.modules.ui
-    version: 1.0.0
-  - name: com.unity.modules.imgui
-    version: 1.0.0
-  - name: com.unity.modules.jsonserialize
-    version: 1.0.0
-  - name: com.unity.modules.hierarchycore
-    version: 1.0.0
-  - name: com.unity.modules.physics
-    version: 1.0.0
-  - name: com.unity.modules.animation
-    version: 1.0.0
-  - name: com.unity.xr.core-utils
-    version: 2.6.0
-  - name: com.unity.modules.xr
-    version: 1.0.0
-  - name: com.unity.modules.subsystems
-    version: 1.0.0
-  - name: com.unity.xr.management
-    version: 4.6.0
-  - name: com.unity.xr.legacyinputhelpers
-    version: 3.0.1
-  - name: com.unity.modules.androidjni
-    version: 1.0.0
-  keywords:
-  - openxr
-  - xr
-  - reality
-  - xreditorsubsystem
-  registry:
-    id: main
-    name: 
-    url: https://packages.unity.com
-    scopes: []
-    isDefault: 1
-    isUnityRegistry: 1
-    capabilities: 7
-    configSource: 0
-    compliance:
-      status: 0
-      violations: []
-  hideInEditor: 1
-  entitlements:
-    licensingModel: 1
-  isAssetStorePackage: 0
-  datePublishedTicks: 639088628326990000
-  documentationUrl: https://docs.unity3d.com/Packages/com.unity.xr.openxr@1.17/manual/index.html
-  hasRepository: 1
-  repository:
-    type: git
-    url: https://github.cds.internal.unity3d.com/unity/xr.sdk.openxr.git
-    revision: 05ba43e56f09640b8bd1d9a457b4ad5cbd7eaf87
-    path: 
-  unityLifecycle:
-    version: 1.18.0
-    nextVersion: 
-    recommendedVersion: 
-    isDeprecated: 0
-    deprecationMessage: 
-    isDiscoverable: 1
-  isDeprecated: 0
-  deprecationMessage: 
-  git:
-    hash: 
-    revision: 
-  upmReserved: '{"changelog":"### Added\n\n* Added the following members to the [OpenXR native API](xref:openxr-native-api):\n  * `OpenXRNativeApi.xrUnpersistSpatialEntityAsyncEXT(XrSpatialPersistenceContextEXT, XrUuid, out XrFutureEXT)`\n* Added support for the `XR_ANDROID_mouse_interaction` extension, enabling mouse and trackpad devices to provide 3D pointer ray interactions in Android XR applications.\n* Added support for `OpenXR API Layers`, providing a new `ApiLayersFeature`, a public api, and editor ui for users to leverage.\n* Added tooltips and documentation links to some OpenXR settings and features.\n* Added Quad Views option for Foveated Rendering.\n* Added `OpenXRLayerUtility.RemoveActiveLayer` so ILayerHandler implementations can remove composition layers from the native list of active layers that were cached this frame.\n* Added analytics to track usage of additive APIs.\n* Added validation rule to check that when the **Quad Views** option for **Foveated Rendering** is enabled, the OpenXR **Render Mode** is set to **Single Pass Instanced \\ Multi-view**.\n\n### Changed\n\n* Changed OpenXR loader version to 1.1.54.\n* Changed the device layout for the D-Pad Interaction feature from `DPad` to `XRDPad` to align with XR naming conventions. This fixes instances where control layouts would overwrite each other due to naming conflicts. Existing Input Action bindings to `<DPad>` need to update to use the new `<XRDPad>` path.\n* Changed the access level of `OpenXRInteractionFeature.OpenXRLoaderEnabledForSelectedBuildTarget` so that custom OpenXRInteractionFeature implementations can check whether a specific OpenXR loader is enabled.\n* Single Pass Instanced rendering uses two render passes with two render views each when Quad Views is enabled.\n* Moved the Foveated Rendering Api choice into the Foveated Rendering Feature Group.\n* Changed `XrVector3f` to add the `readonly` keyword to all instance methods, indicating that they don''t mutate the struct.\n* Changed the documented `Preferred Graphics API` for runtimes that support DirectX to prefer DX12 instead of DX11.\n\n### Removed\n\n* Removed OpenXR support for Universal Windows Platform.\n* Removed OpenXR support for Android x64 and Magic Leap 2.\n\n### Fixed\n\n* Fixed tracking origin to match the expected head position when an HMD recovers tracking or wakes up after the XR app starts. ([OXRB-520](https://issuetracker.unity3d.com/issues/valve-index-tracking-origin-is-incorrect-if-headset-isnt-tracking-on-startup-openxr-loader-plus-steamvr))\n* Fixed an issue that caused \"Could not create a device error\" when connecting a game pad device and XR is set up in the project.\n* Fixed interaction profile errors when adding OpenXR package after Meta Build Profile is switched to.\n* Fixed issues in samples where controllers would remain visible when tracking was lost.\n* Fixed a lifecycle bug for OpenXR Composition Layers. OpenXRLayerProvider now disposes itself and all registered ILayerHandler when the application is paused and when the OpenXR session ends.\n* Fixed an issue to use the correct versions of icons in light mode.\n* Fixed an issue where the Foveated Rendering Api choice gets overwritten by the MetaQuestFeature window.\n* Fixed unnecessary allocations in `OpenXRProjectionLayer`. ([UUM-135657](https://issuetracker.unity3d.com/product/unity/issues/guid/UUM-135657))\n* Fixed an issue for Oculus Foveation so it now checks if the `VK_EXT_fragment_density_map` extension is enumerable on the vulkan device before using the `XR_SWAPCHAIN_CREATE_FOVEATION_FRAGMENT_DENSITY_MAP_BIT_FB` extension.\n* Fixed an issue when importing OpenXR package so that it now checks for existing features on the \"OpenXR Package Settings\" asset on disk and in memory."}'
-  signature:
-    status: 1
-    reason: Signature is ok
-    attestation:
-      format: archive
-      publishingChannel: unity
-      entitlementKeys: []
-      ownerOrgName: 
-      ownerOrgId: 
-      publisherName: 
-      artifactType: 0
-    errorCode: 
-  assetStore:
-    productId: 
-  fingerprint: 22defdbf51c4572b5aaf6362b94bc3b27ec51471
-  editorCompatibility:
-    compatibilityLevel: 1
-    minimumPackageVersion: 1.18.0
-    minimumUnityVersion: 2022.3
-  compliance:
-    status: 0
-    violation:
-      scopePatternExpression: 
-      message: 
-      readMoreLink: 
-- packageId: com.unity.xr.hands@1.5.0-pre.1
-  testable: 0
-  isDirectDependency: 1
-  isInstalled: 1
-  version: 1.5.0-pre.1
-  source: 1
-  resolvedPath: /Users/ishwaryasampath/Desktop/VR Unity/VRManuWarehouse/Library/PackageCache/com.unity.xr.hands@60a66c6c20f3
-  assetPath: Packages/com.unity.xr.hands
-  name: com.unity.xr.hands
-  displayName: XR Hands
-  author:
-    name: 
-    email: 
-    url: 
-  category: 
-  type: assets
-  description: Surfaces the cross-platform subsystem API for hand-tracking. Implementations of providers will be found in the package for that platform.
-  errors: []
-  versions:
-    all:
-    - 1.0.0-pre.2
-    - 1.1.0-pre.2
-    - 1.1.0-pre.3
-    - 1.1.0
-    - 1.2.0
-    - 1.2.1
-    - 1.3.0
-    - 1.4.0-pre.1
-    - 1.4.0
-    - 1.4.1
-    - 1.4.3
-    - 1.5.0-pre.1
-    - 1.5.0-pre.3
-    - 1.5.0-pre.4
-    - 1.5.0
-    - 1.5.1
-    - 1.6.0-pre.1
-    - 1.6.0-pre.2
-    - 1.6.0-pre.3
-    - 1.6.0
-    - 1.6.1
-    - 1.6.2
-    - 1.6.3
-    - 1.7.0-pre.1
-    - 1.7.0-pre.2
-    - 1.7.0
-    - 1.7.1
-    - 1.7.2
-    - 1.7.3
-    - 1.8.0-pre.1
-    - 1.8.0
-    - 1.8.1
-    - 1.9.0-pre.1
-    - 1.9.0
-    - 1.10.0-pre.1
-    - 1.10.0-pre.2
-    - 1.10.0
-    - 7.0.0-pre.1
-    compatible:
-    - 1.9.0
-    - 1.10.0-pre.1
-    - 1.10.0-pre.2
-    - 1.10.0
-    recommended: 1.9.0
-    deprecated: []
-  dependencies:
-  - name: com.unity.modules.xr
-    version: 1.0.0
-  - name: com.unity.inputsystem
-    version: 1.3.0
-  - name: com.unity.mathematics
-    version: 1.2.6
-  - name: com.unity.xr.core-utils
-    version: 2.2.0
-  - name: com.unity.xr.management
-    version: 4.0.1
-  resolvedDependencies:
-  - name: com.unity.modules.xr
-    version: 1.0.0
-  - name: com.unity.modules.physics
-    version: 1.0.0
-  - name: com.unity.modules.jsonserialize
-    version: 1.0.0
-  - name: com.unity.modules.subsystems
-    version: 1.0.0
-  - name: com.unity.inputsystem
-    version: 1.20.1
-  - name: com.unity.modules.uielements
-    version: 1.0.0
-  - name: com.unity.modules.ui
-    version: 1.0.0
-  - name: com.unity.modules.imgui
-    version: 1.0.0
-  - name: com.unity.modules.hierarchycore
-    version: 1.0.0
-  - name: com.unity.modules.animation
-    version: 1.0.0
-  - name: com.unity.mathematics
-    version: 1.4.0
-  - name: com.unity.xr.core-utils
-    version: 2.6.0
-  - name: com.unity.xr.management
-    version: 4.6.0
-  - name: com.unity.xr.legacyinputhelpers
-    version: 3.0.1
-  keywords:
-  - xr
-  - vr
-  - virtual
-  - reality
-  - hand
-  - tracking
-  - hands
-  - subsystem
-  registry:
-    id: main
-    name: 
-    url: https://packages.unity.com
-    scopes: []
-    isDefault: 1
-    isUnityRegistry: 1
-    capabilities: 7
-    configSource: 0
-    compliance:
-      status: 0
-      violations: []
-  hideInEditor: 1
-  entitlements:
-    licensingModel: 1
-  isAssetStorePackage: 0
-  datePublishedTicks: 638448203680000000
-  documentationUrl: https://docs.unity3d.com/Packages/com.unity.xr.hands@1.5/manual/index.html
-  hasRepository: 1
-  repository:
-    type: git
-    url: https://github.cds.internal.unity3d.com/unity/com.unity.xr.hands.git
-    revision: 95b72333c059cd8048639e833facbee876cf11ae
-    path: 
-  unityLifecycle:
-    version: 1.9.0
-    nextVersion: 
-    recommendedVersion: 
-    isDeprecated: 0
-    deprecationMessage: 
-    isDiscoverable: 1
-  isDeprecated: 0
-  deprecationMessage: 
-  git:
-    hash: 
-    revision: 
-  upmReserved: '{"changelog":"### Added\n- Added `XRCommonHandGestures` and surfaced related data from the OpenXR Hand Interaction Profile extension."}'
-  signature:
-    status: 1
-    reason: Signature is ok
-    attestation:
-      format: 
-      publishingChannel: 
-      entitlementKeys: []
-      ownerOrgName: 
-      ownerOrgId: 
-      publisherName: 
-      artifactType: 0
-    errorCode: 
-  assetStore:
-    productId: 
-  fingerprint: 60a66c6c20f30a9309669e52c0da252f8aa0cf6c
-  editorCompatibility:
-    compatibilityLevel: 1
-    minimumPackageVersion: 1.9.0
-    minimumUnityVersion: 2021.3
-  compliance:
-    status: 0
-    violation:
-      scopePatternExpression: 
-      message: 
-      readMoreLink: 
-- packageId: com.unity.xr.meta-openxr@2.4.0
-  testable: 0
-  isDirectDependency: 1
-  isInstalled: 1
-  version: 2.4.0
-  source: 1
-  resolvedPath: /Users/ishwaryasampath/Desktop/VR Unity/VRManuWarehouse/Library/PackageCache/com.unity.xr.meta-openxr@8727a9e3eafa
-  assetPath: Packages/com.unity.xr.meta-openxr
-  name: com.unity.xr.meta-openxr
-  displayName: Unity OpenXR Meta
-  author:
-    name: 
-    email: 
-    url: 
-  category: 
-  type: 
-  description: Enables you to build mixed reality apps for Meta Quest devices by implementing support for Meta's OpenXR extensions.
-  errors: []
-  versions:
-    all:
-    - 0.1.1
-    - 0.1.2
-    - 0.2.1
-    - 1.0.0
-    - 1.0.1
-    - 1.0.2
-    - 1.0.3
-    - 1.0.4
-    - 2.0.0-pre.1
-    - 2.0.0
-    - 2.0.1
-    - 2.0.2
-    - 2.1.0-pre.1
-    - 2.1.0
-    - 2.1.1
-    - 2.2.0-pre.1
-    - 2.2.0
-    - 2.2.1
-    - 2.3.0-pre.2
-    - 2.3.0
-    - 2.3.1
-    - 2.3.2
-    - 2.4.0-pre.1
-    - 2.4.0
-    - 2.4.1
-    - 2.5.0-pre.1
-    - 2.5.0
-    - 2.5.1
-    - 2.6.0-pre.1
-    - 2.6.1
-    - 2.7.0
-    - 7.0.0-pre.1
-    compatible:
-    - 2.6.1
-    - 2.7.0
-    recommended: 2.7.0
-    deprecated: []
-  dependencies:
-  - name: com.unity.xr.openxr
-    version: 1.15.1
-  - name: com.unity.xr.core-utils
-    version: 2.5.1
-  - name: com.unity.xr.management
-    version: 4.4.0
-  - name: com.unity.xr.arfoundation
-    version: 6.4.0
-  - name: com.unity.xr.compositionlayers
-    version: 2.2.0
-  resolvedDependencies:
-  - name: com.unity.xr.openxr
-    version: 1.17.0-pre.2
-  - name: com.unity.inputsystem
-    version: 1.20.1
-  - name: com.unity.modules.uielements
-    version: 1.0.0
-  - name: com.unity.modules.ui
-    version: 1.0.0
-  - name: com.unity.modules.imgui
-    version: 1.0.0
-  - name: com.unity.modules.jsonserialize
-    version: 1.0.0
-  - name: com.unity.modules.hierarchycore
-    version: 1.0.0
-  - name: com.unity.modules.physics
-    version: 1.0.0
-  - name: com.unity.modules.animation
-    version: 1.0.0
-  - name: com.unity.xr.core-utils
-    version: 2.6.0
-  - name: com.unity.modules.xr
-    version: 1.0.0
-  - name: com.unity.modules.subsystems
-    version: 1.0.0
-  - name: com.unity.xr.management
-    version: 4.6.0
-  - name: com.unity.xr.legacyinputhelpers
-    version: 3.0.1
-  - name: com.unity.modules.androidjni
-    version: 1.0.0
-  - name: com.unity.xr.arfoundation
-    version: 6.6.2
-  - name: com.unity.ugui
-    version: 2.6.0
-  - name: com.unity.modules.audio
-    version: 1.0.0
-  - name: com.unity.modules.physics2d
-    version: 1.0.0
-  - name: com.unity.modules.physicscore2d
-    version: 1.0.0
-  - name: com.unity.mathematics
-    version: 1.4.0
-  - name: com.unity.editorcoroutines
-    version: 6.6.0
-  - name: com.unity.modules.particlesystem
-    version: 1.0.0
-  - name: com.unity.modules.unityanalytics
-    version: 1.0.0
-  - name: com.unity.modules.unitywebrequest
-    version: 1.0.0
-  - name: com.unity.xr.compositionlayers
-    version: 2.6.0
-  keywords:
-  - xreditorsubsystem
-  - openxr
-  - meta
-  - oculus
-  - xr
-  - vr
-  - mr
-  - virtual
-  - reality
-  - rift
-  - quest
-  - arfoundation
-  registry:
-    id: main
-    name: 
-    url: https://packages.unity.com
-    scopes: []
-    isDefault: 1
-    isUnityRegistry: 1
-    capabilities: 7
-    configSource: 0
-    compliance:
-      status: 0
-      violations: []
-  hideInEditor: 1
-  entitlements:
-    licensingModel: 1
-  isAssetStorePackage: 0
-  datePublishedTicks: 639010912673680000
-  documentationUrl: https://docs.unity3d.com/Packages/com.unity.xr.meta-openxr@2.4/manual/index.html
-  hasRepository: 1
-  repository:
-    type: git
-    url: https://github.cds.internal.unity3d.com/unity/xr.sdk.meta-openxr.git
-    revision: 387dc480f70f2133c1da03df10ede1cdde5901d2
-    path: 
-  unityLifecycle:
-    version: 2.6.1
-    nextVersion: 
-    recommendedVersion: 2.7.0
-    isDeprecated: 0
-    deprecationMessage: 
-    isDiscoverable: 1
-  isDeprecated: 0
-  deprecationMessage: 
-  git:
-    hash: 
-    revision: 
-  upmReserved: '{"changelog":"### Added\n\n- Added provider-specific [Raycast methods](xref:UnityEngine.XR.OpenXR.Features.Meta.MetaOpenXRRaycastSubsystem.Raycast(UnityEngine.XR.OpenXR.Features.Meta.EnvironmentRaycastHit,UnityEngine.Ray,UnityEngine.XR.ARSubsystems.TrackableType,Unity.Collections.Allocator)) for getting information about the [EnvironmentRaycastHitStatus](xref:UnityEngine.XR.OpenXR.Features.Meta.EnvironmentRaycastHitStatus) along with the XRRaycastHit.\n\n### Changed\n\n- Changed the minimum dependency version of the XR Composition Layers package from 2.1.1 to 2.2.0, which fixes a compile error in Unity 6.4 due to the removal of URP compatibility mode in that Editor version.\n- Changed AR Foundation dependency version from 6.4.0-pre.1 to 6.4.0.\n\n### Fixed\n\n- Fixed the `MetaOpenXRCameraSubsystem` so that it destroys and recreates the passthrough composition layer when the subsystem is stopped and started within the same frame."}'
-  signature:
-    status: 1
-    reason: Signature is ok
-    attestation:
-      format: archive
-      publishingChannel: unity
-      entitlementKeys: []
-      ownerOrgName: 
-      ownerOrgId: 
-      publisherName: 
-      artifactType: 0
-    errorCode: 
-  assetStore:
-    productId: 
-  fingerprint: 8727a9e3eafaaf69e99ec5ad0a2ed09b38cce3ba
-  editorCompatibility:
-    compatibilityLevel: 1
-    minimumPackageVersion: 2.6.1
-    minimumUnityVersion: 6000.0
-  compliance:
-    status: 0
-    violation:
-      scopePatternExpression: 
-      message: 
-      readMoreLink: 
 - packageId: com.unity.inputsystem@1.20.1
   testable: 0
   isDirectDependency: 1
@@ -941,58 +200,120 @@ m_ResolvedPackages:
       scopePatternExpression: 
       message: 
       readMoreLink: 
-- packageId: com.unity.modules.uielements@1.0.0
+- packageId: com.unity.xr.hands@1.5.0-pre.1
   testable: 0
-  isDirectDependency: 0
+  isDirectDependency: 1
   isInstalled: 1
-  version: 1.0.0
-  source: 2
-  resolvedPath: /Users/ishwaryasampath/Desktop/VR Unity/VRManuWarehouse/Library/PackageCache/com.unity.modules.uielements
-  assetPath: Packages/com.unity.modules.uielements
-  name: com.unity.modules.uielements
-  displayName: UIElements
+  version: 1.5.0-pre.1
+  source: 1
+  resolvedPath: /Users/ishwaryasampath/Desktop/VR Unity/VRManuWarehouse/Library/PackageCache/com.unity.xr.hands@60a66c6c20f3
+  assetPath: Packages/com.unity.xr.hands
+  name: com.unity.xr.hands
+  displayName: XR Hands
   author:
     name: 
     email: 
     url: 
   category: 
-  type: module
-  description: 'The UIElements module implements the UIElements retained mode UI framework. Scripting API: https://docs.unity3d.com/ScriptReference/UnityEngine.UIElementsModule.html'
+  type: assets
+  description: Surfaces the cross-platform subsystem API for hand-tracking. Implementations of providers will be found in the package for that platform.
   errors: []
   versions:
     all:
-    - 1.0.0
+    - 1.0.0-pre.2
+    - 1.1.0-pre.2
+    - 1.1.0-pre.3
+    - 1.1.0
+    - 1.2.0
+    - 1.2.1
+    - 1.3.0
+    - 1.4.0-pre.1
+    - 1.4.0
+    - 1.4.1
+    - 1.4.3
+    - 1.5.0-pre.1
+    - 1.5.0-pre.3
+    - 1.5.0-pre.4
+    - 1.5.0
+    - 1.5.1
+    - 1.6.0-pre.1
+    - 1.6.0-pre.2
+    - 1.6.0-pre.3
+    - 1.6.0
+    - 1.6.1
+    - 1.6.2
+    - 1.6.3
+    - 1.7.0-pre.1
+    - 1.7.0-pre.2
+    - 1.7.0
+    - 1.7.1
+    - 1.7.2
+    - 1.7.3
+    - 1.8.0-pre.1
+    - 1.8.0
+    - 1.8.1
+    - 1.9.0-pre.1
+    - 1.9.0
+    - 1.10.0-pre.1
+    - 1.10.0-pre.2
+    - 1.10.0
+    - 7.0.0-pre.1
     compatible:
-    - 1.0.0
-    recommended: 1.0.0
+    - 1.9.0
+    - 1.10.0-pre.1
+    - 1.10.0-pre.2
+    - 1.10.0
+    recommended: 1.9.0
     deprecated: []
   dependencies:
-  - name: com.unity.modules.ui
+  - name: com.unity.modules.xr
     version: 1.0.0
-  - name: com.unity.modules.imgui
-    version: 1.0.0
-  - name: com.unity.modules.jsonserialize
-    version: 1.0.0
-  - name: com.unity.modules.hierarchycore
-    version: 1.0.0
-  - name: com.unity.modules.physics
-    version: 1.0.0
-  - name: com.unity.modules.animation
-    version: 1.0.0
+  - name: com.unity.inputsystem
+    version: 1.3.0
+  - name: com.unity.mathematics
+    version: 1.2.6
+  - name: com.unity.xr.core-utils
+    version: 2.2.0
+  - name: com.unity.xr.management
+    version: 4.0.1
   resolvedDependencies:
+  - name: com.unity.modules.xr
+    version: 1.0.0
+  - name: com.unity.modules.physics
+    version: 1.0.0
+  - name: com.unity.modules.jsonserialize
+    version: 1.0.0
+  - name: com.unity.modules.subsystems
+    version: 1.0.0
+  - name: com.unity.inputsystem
+    version: 1.20.1
+  - name: com.unity.modules.uielements
+    version: 1.0.0
   - name: com.unity.modules.ui
     version: 1.0.0
   - name: com.unity.modules.imgui
     version: 1.0.0
-  - name: com.unity.modules.jsonserialize
-    version: 1.0.0
   - name: com.unity.modules.hierarchycore
-    version: 1.0.0
-  - name: com.unity.modules.physics
     version: 1.0.0
   - name: com.unity.modules.animation
     version: 1.0.0
-  keywords: []
+  - name: com.unity.mathematics
+    version: 1.4.0
+  - name: com.unity.xr.core-utils
+    version: 2.6.0
+  - name: com.unity.xr.management
+    version: 4.7.0
+  - name: com.unity.xr.legacyinputhelpers
+    version: 3.0.1
+  keywords:
+  - xr
+  - vr
+  - virtual
+  - reality
+  - hand
+  - tracking
+  - hands
+  - subsystem
   registry:
     id: main
     name: 
@@ -1007,18 +328,18 @@ m_ResolvedPackages:
       violations: []
   hideInEditor: 1
   entitlements:
-    licensingModel: 0
+    licensingModel: 1
   isAssetStorePackage: 0
-  datePublishedTicks: 0
-  documentationUrl: 
-  hasRepository: 0
+  datePublishedTicks: 638448203680000000
+  documentationUrl: https://docs.unity3d.com/Packages/com.unity.xr.hands@1.5/manual/index.html
+  hasRepository: 1
   repository:
-    type: 
-    url: 
-    revision: 
+    type: git
+    url: https://github.cds.internal.unity3d.com/unity/com.unity.xr.hands.git
+    revision: 95b72333c059cd8048639e833facbee876cf11ae
     path: 
   unityLifecycle:
-    version: 1.0.0
+    version: 1.9.0
     nextVersion: 
     recommendedVersion: 
     isDeprecated: 0
@@ -1029,10 +350,10 @@ m_ResolvedPackages:
   git:
     hash: 
     revision: 
-  upmReserved: 
+  upmReserved: '{"changelog":"### Added\n- Added `XRCommonHandGestures` and surfaced related data from the OpenXR Hand Interaction Profile extension."}'
   signature:
-    status: 0
-    reason: 
+    status: 1
+    reason: Signature is ok
     attestation:
       format: 
       publishingChannel: 
@@ -1044,11 +365,576 @@ m_ResolvedPackages:
     errorCode: 
   assetStore:
     productId: 
-  fingerprint: 
+  fingerprint: 60a66c6c20f30a9309669e52c0da252f8aa0cf6c
+  editorCompatibility:
+    compatibilityLevel: 1
+    minimumPackageVersion: 1.9.0
+    minimumUnityVersion: 2021.3
+  compliance:
+    status: 0
+    violation:
+      scopePatternExpression: 
+      message: 
+      readMoreLink: 
+- packageId: com.unity.xr.management@4.7.0
+  testable: 0
+  isDirectDependency: 1
+  isInstalled: 1
+  version: 4.7.0
+  source: 1
+  resolvedPath: /Users/ishwaryasampath/Desktop/VR Unity/VRManuWarehouse/Library/PackageCache/com.unity.xr.management@2ad85c7dd480
+  assetPath: Packages/com.unity.xr.management
+  name: com.unity.xr.management
+  displayName: XR Plugin Management
+  author:
+    name: 
+    email: 
+    url: 
+  category: 
+  type: 
+  description: Package that provides simple management of XR plug-ins. Manages and offers help with loading, initialization, settings, and build support for XR plug-ins.
+  errors: []
+  versions:
+    all:
+    - 0.1.0-preview.8
+    - 0.1.0-preview.12
+    - 1.0.0-preview.2
+    - 2.0.0-preview.3
+    - 2.0.0-preview.6
+    - 2.0.0-preview.9
+    - 2.0.0-preview.10
+    - 2.0.0-preview.13
+    - 2.0.0-preview.21
+    - 2.0.0-preview.22
+    - 2.0.0-preview.24
+    - 2.0.0-preview.25
+    - 2.0.0-preview.26
+    - 3.0.1
+    - 3.0.2-preview.1
+    - 3.0.2-preview.2
+    - 3.0.3
+    - 3.0.4-preview.1
+    - 3.0.4-preview.3
+    - 3.0.4
+    - 3.0.5-preview.1
+    - 3.0.5
+    - 3.0.6-preview.2
+    - 3.0.6
+    - 3.1.0-preview.2
+    - 3.2.4
+    - 3.2.6
+    - 3.2.7
+    - 3.2.9
+    - 3.2.10
+    - 3.2.11-preview.1
+    - 3.2.12
+    - 3.2.13
+    - 3.2.15
+    - 3.2.16
+    - 3.2.17
+    - 4.0.0-exp.2
+    - 4.0.0-pre.2
+    - 4.0.0-pre.3
+    - 4.0.1
+    - 4.0.3
+    - 4.0.5
+    - 4.0.6
+    - 4.0.7
+    - 4.1.0-pre.1
+    - 4.1.0-pre.2
+    - 4.1.0
+    - 4.2.0
+    - 4.2.1
+    - 4.3.1
+    - 4.3.3
+    - 4.4.0
+    - 4.4.1
+    - 4.5.0
+    - 4.5.1
+    - 4.5.2
+    - 4.5.3
+    - 4.5.4
+    - 4.6.0
+    - 4.6.1
+    - 4.7.0
+    compatible:
+    - 4.7.0
+    recommended: 4.7.0
+    deprecated: []
+  dependencies:
+  - name: com.unity.modules.xr
+    version: 1.0.0
+  - name: com.unity.xr.core-utils
+    version: 2.2.1
+  - name: com.unity.modules.subsystems
+    version: 1.0.0
+  - name: com.unity.xr.legacyinputhelpers
+    version: 2.1.11
+  resolvedDependencies:
+  - name: com.unity.modules.xr
+    version: 1.0.0
+  - name: com.unity.modules.physics
+    version: 1.0.0
+  - name: com.unity.modules.jsonserialize
+    version: 1.0.0
+  - name: com.unity.modules.subsystems
+    version: 1.0.0
+  - name: com.unity.xr.core-utils
+    version: 2.6.0
+  - name: com.unity.xr.legacyinputhelpers
+    version: 3.0.1
+  keywords:
+  - xr
+  - sdk
+  - ar
+  - vr
+  - management
+  - build
+  - plugin
+  registry:
+    id: main
+    name: 
+    url: https://packages.unity.com
+    scopes: []
+    isDefault: 1
+    isUnityRegistry: 1
+    capabilities: 7
+    configSource: 0
+    compliance:
+      status: 0
+      violations: []
+  hideInEditor: 1
+  entitlements:
+    licensingModel: 1
+  isAssetStorePackage: 0
+  datePublishedTicks: 639190609344700000
+  documentationUrl: https://docs.unity3d.com/Packages/com.unity.xr.management@4.7/manual/index.html
+  hasRepository: 1
+  repository:
+    type: git
+    url: https://github.cds.internal.unity3d.com/unity/xr.sdk.management.git
+    revision: 924815658ae35e3b28c9703786e0b9604811b135
+    path: 
+  unityLifecycle:
+    version: 4.7.0
+    nextVersion: 
+    recommendedVersion: 
+    isDeprecated: 0
+    deprecationMessage: 
+    isDiscoverable: 1
+  isDeprecated: 0
+  deprecationMessage: 
+  git:
+    hash: 
+    revision: 
+  upmReserved: '{"changelog":"### Deprecated\n\n- Deprecated and replaced the following APIs:\n  - `XRGeneralSettings.k_SettingsKey` with `XRGeneralSettings.settingsKey`\n  - `XRGeneralSettings.AssignedSettings` with `XRGeneralSettings.Manager`\n\n### Fixed\n\n- Fixed an issue so XR General Settings Per Build Target assets can now add build target settings from the inspector. The `BuildTargetProfile` and `XRGeneralSettings` serialized lists have been migrating to a new list that combines both values in a single struct.\n- Fixed static variables and delegates to reload to support Fast Enter Play Mode.\n- Fixed the merge behavior of [ManifestRequirement.OverrideElements](xref:Unity.XR.Management.AndroidManifest.Editor.ManifestRequirement.OverrideElements), as used by `IAndroidManifestRequirementProvider`:\n  - Elements with a `\"name\"` key only overwrite elements with a matching `\"name\"` key.\n  - Elements with conflicting true/false values for the `\"required\"` key resolve to `\"true\"`.\n  - Elements with conflicting values for the `\"version\"` key resolve to the highest provided version number.\n- Fixed usage of XRManagementAnalytics.s_Initialized outside of Editor."}'
+  signature:
+    status: 1
+    reason: Signature is ok
+    attestation:
+      format: archive
+      publishingChannel: unity
+      entitlementKeys: []
+      ownerOrgName: 
+      ownerOrgId: 
+      publisherName: 
+      artifactType: 0
+    errorCode: 
+  assetStore:
+    productId: 
+  fingerprint: 2ad85c7dd480d2c8bfb047d40fa76e0745f5128d
   editorCompatibility:
     compatibilityLevel: 0
-    minimumPackageVersion: 1.0.0
-    minimumUnityVersion: 
+    minimumPackageVersion: 4.7.0
+    minimumUnityVersion: 2022.3
+  compliance:
+    status: 0
+    violation:
+      scopePatternExpression: 
+      message: 
+      readMoreLink: 
+- packageId: com.unity.xr.meta-openxr@2.4.0
+  testable: 0
+  isDirectDependency: 1
+  isInstalled: 1
+  version: 2.4.0
+  source: 1
+  resolvedPath: /Users/ishwaryasampath/Desktop/VR Unity/VRManuWarehouse/Library/PackageCache/com.unity.xr.meta-openxr@8727a9e3eafa
+  assetPath: Packages/com.unity.xr.meta-openxr
+  name: com.unity.xr.meta-openxr
+  displayName: Unity OpenXR Meta
+  author:
+    name: 
+    email: 
+    url: 
+  category: 
+  type: 
+  description: Enables you to build mixed reality apps for Meta Quest devices by implementing support for Meta's OpenXR extensions.
+  errors: []
+  versions:
+    all:
+    - 0.1.1
+    - 0.1.2
+    - 0.2.1
+    - 1.0.0
+    - 1.0.1
+    - 1.0.2
+    - 1.0.3
+    - 1.0.4
+    - 2.0.0-pre.1
+    - 2.0.0
+    - 2.0.1
+    - 2.0.2
+    - 2.1.0-pre.1
+    - 2.1.0
+    - 2.1.1
+    - 2.2.0-pre.1
+    - 2.2.0
+    - 2.2.1
+    - 2.3.0-pre.2
+    - 2.3.0
+    - 2.3.1
+    - 2.3.2
+    - 2.4.0-pre.1
+    - 2.4.0
+    - 2.4.1
+    - 2.5.0-pre.1
+    - 2.5.0
+    - 2.5.1
+    - 2.6.0-pre.1
+    - 2.6.1
+    - 2.7.0
+    - 7.0.0-pre.1
+    compatible:
+    - 2.6.1
+    - 2.7.0
+    recommended: 2.7.0
+    deprecated: []
+  dependencies:
+  - name: com.unity.xr.openxr
+    version: 1.15.1
+  - name: com.unity.xr.core-utils
+    version: 2.5.1
+  - name: com.unity.xr.management
+    version: 4.4.0
+  - name: com.unity.xr.arfoundation
+    version: 6.4.0
+  - name: com.unity.xr.compositionlayers
+    version: 2.2.0
+  resolvedDependencies:
+  - name: com.unity.xr.openxr
+    version: 1.17.0-pre.2
+  - name: com.unity.inputsystem
+    version: 1.20.1
+  - name: com.unity.modules.uielements
+    version: 1.0.0
+  - name: com.unity.modules.ui
+    version: 1.0.0
+  - name: com.unity.modules.imgui
+    version: 1.0.0
+  - name: com.unity.modules.jsonserialize
+    version: 1.0.0
+  - name: com.unity.modules.hierarchycore
+    version: 1.0.0
+  - name: com.unity.modules.physics
+    version: 1.0.0
+  - name: com.unity.modules.animation
+    version: 1.0.0
+  - name: com.unity.xr.core-utils
+    version: 2.6.0
+  - name: com.unity.modules.xr
+    version: 1.0.0
+  - name: com.unity.modules.subsystems
+    version: 1.0.0
+  - name: com.unity.xr.management
+    version: 4.7.0
+  - name: com.unity.xr.legacyinputhelpers
+    version: 3.0.1
+  - name: com.unity.modules.androidjni
+    version: 1.0.0
+  - name: com.unity.xr.arfoundation
+    version: 6.6.2
+  - name: com.unity.ugui
+    version: 2.6.0
+  - name: com.unity.modules.audio
+    version: 1.0.0
+  - name: com.unity.modules.physics2d
+    version: 1.0.0
+  - name: com.unity.modules.physicscore2d
+    version: 1.0.0
+  - name: com.unity.mathematics
+    version: 1.4.0
+  - name: com.unity.editorcoroutines
+    version: 6.6.0
+  - name: com.unity.modules.particlesystem
+    version: 1.0.0
+  - name: com.unity.modules.unityanalytics
+    version: 1.0.0
+  - name: com.unity.modules.unitywebrequest
+    version: 1.0.0
+  - name: com.unity.xr.compositionlayers
+    version: 2.6.0
+  keywords:
+  - xreditorsubsystem
+  - openxr
+  - meta
+  - oculus
+  - xr
+  - vr
+  - mr
+  - virtual
+  - reality
+  - rift
+  - quest
+  - arfoundation
+  registry:
+    id: main
+    name: 
+    url: https://packages.unity.com
+    scopes: []
+    isDefault: 1
+    isUnityRegistry: 1
+    capabilities: 7
+    configSource: 0
+    compliance:
+      status: 0
+      violations: []
+  hideInEditor: 1
+  entitlements:
+    licensingModel: 1
+  isAssetStorePackage: 0
+  datePublishedTicks: 639010912673680000
+  documentationUrl: https://docs.unity3d.com/Packages/com.unity.xr.meta-openxr@2.4/manual/index.html
+  hasRepository: 1
+  repository:
+    type: git
+    url: https://github.cds.internal.unity3d.com/unity/xr.sdk.meta-openxr.git
+    revision: 387dc480f70f2133c1da03df10ede1cdde5901d2
+    path: 
+  unityLifecycle:
+    version: 2.6.1
+    nextVersion: 
+    recommendedVersion: 2.7.0
+    isDeprecated: 0
+    deprecationMessage: 
+    isDiscoverable: 1
+  isDeprecated: 0
+  deprecationMessage: 
+  git:
+    hash: 
+    revision: 
+  upmReserved: '{"changelog":"### Added\n\n- Added provider-specific [Raycast methods](xref:UnityEngine.XR.OpenXR.Features.Meta.MetaOpenXRRaycastSubsystem.Raycast(UnityEngine.XR.OpenXR.Features.Meta.EnvironmentRaycastHit,UnityEngine.Ray,UnityEngine.XR.ARSubsystems.TrackableType,Unity.Collections.Allocator)) for getting information about the [EnvironmentRaycastHitStatus](xref:UnityEngine.XR.OpenXR.Features.Meta.EnvironmentRaycastHitStatus) along with the XRRaycastHit.\n\n### Changed\n\n- Changed the minimum dependency version of the XR Composition Layers package from 2.1.1 to 2.2.0, which fixes a compile error in Unity 6.4 due to the removal of URP compatibility mode in that Editor version.\n- Changed AR Foundation dependency version from 6.4.0-pre.1 to 6.4.0.\n\n### Fixed\n\n- Fixed the `MetaOpenXRCameraSubsystem` so that it destroys and recreates the passthrough composition layer when the subsystem is stopped and started within the same frame."}'
+  signature:
+    status: 1
+    reason: Signature is ok
+    attestation:
+      format: archive
+      publishingChannel: unity
+      entitlementKeys: []
+      ownerOrgName: 
+      ownerOrgId: 
+      publisherName: 
+      artifactType: 0
+    errorCode: 
+  assetStore:
+    productId: 
+  fingerprint: 8727a9e3eafaaf69e99ec5ad0a2ed09b38cce3ba
+  editorCompatibility:
+    compatibilityLevel: 1
+    minimumPackageVersion: 2.6.1
+    minimumUnityVersion: 6000.0
+  compliance:
+    status: 0
+    violation:
+      scopePatternExpression: 
+      message: 
+      readMoreLink: 
+- packageId: com.unity.xr.openxr@1.17.0-pre.2
+  testable: 0
+  isDirectDependency: 1
+  isInstalled: 1
+  version: 1.17.0-pre.2
+  source: 1
+  resolvedPath: /Users/ishwaryasampath/Desktop/VR Unity/VRManuWarehouse/Library/PackageCache/com.unity.xr.openxr@22defdbf51c4
+  assetPath: Packages/com.unity.xr.openxr
+  name: com.unity.xr.openxr
+  displayName: OpenXR Plugin
+  author:
+    name: 
+    email: 
+    url: 
+  category: 
+  type: 
+  description: OpenXR is an open, royalty-free standard developed by Khronos that aims to simplify AR/VR development by allowing developers to target a wide range of AR/VR devices. Use this plug-in to enable OpenXR in XR Plug-in Management.
+  errors: []
+  versions:
+    all:
+    - 0.1.1-preview.1
+    - 0.1.2-preview.2
+    - 1.0.0-pre.1
+    - 1.0.2
+    - 1.0.3
+    - 1.1.1
+    - 1.2.0
+    - 1.2.2
+    - 1.2.3
+    - 1.2.8
+    - 1.3.0
+    - 1.3.1
+    - 1.4.0
+    - 1.4.1
+    - 1.4.2
+    - 1.5.0-exp.1
+    - 1.5.0
+    - 1.5.1
+    - 1.5.3
+    - 1.6.0
+    - 1.7.0
+    - 1.8.0
+    - 1.8.1
+    - 1.8.2
+    - 1.9.1
+    - 1.10.0
+    - 1.11.0-exp.1
+    - 1.11.0
+    - 1.11.1-exp.1
+    - 1.12.0-exp.1
+    - 1.12.0
+    - 1.12.1
+    - 1.13.0
+    - 1.13.1
+    - 1.13.2
+    - 1.14.0
+    - 1.14.1
+    - 1.14.2
+    - 1.14.3
+    - 1.15.0-pre.1
+    - 1.15.0-pre.2
+    - 1.15.0
+    - 1.15.1
+    - 1.16.0-pre.1
+    - 1.16.0-pre.2
+    - 1.16.0
+    - 1.16.1
+    - 1.17.0-pre.1
+    - 1.17.0-pre.2
+    - 1.17.0
+    - 1.17.1
+    - 1.18.0-pre.1
+    - 1.18.0-pre.2
+    - 1.18.0
+    - 1.19.0-pre.1
+    - 1.19.0-pre.2
+    - 1.19.0
+    - 7.0.0-pre.1
+    compatible:
+    - 1.18.0
+    - 1.19.0-pre.1
+    - 1.19.0-pre.2
+    - 1.19.0
+    recommended: 1.18.0
+    deprecated: []
+  dependencies:
+  - name: com.unity.inputsystem
+    version: 1.6.3
+  - name: com.unity.xr.core-utils
+    version: 2.3.0
+  - name: com.unity.xr.management
+    version: 4.4.0
+  - name: com.unity.modules.androidjni
+    version: 1.0.0
+  - name: com.unity.xr.legacyinputhelpers
+    version: 2.1.2
+  resolvedDependencies:
+  - name: com.unity.inputsystem
+    version: 1.20.1
+  - name: com.unity.modules.uielements
+    version: 1.0.0
+  - name: com.unity.modules.ui
+    version: 1.0.0
+  - name: com.unity.modules.imgui
+    version: 1.0.0
+  - name: com.unity.modules.jsonserialize
+    version: 1.0.0
+  - name: com.unity.modules.hierarchycore
+    version: 1.0.0
+  - name: com.unity.modules.physics
+    version: 1.0.0
+  - name: com.unity.modules.animation
+    version: 1.0.0
+  - name: com.unity.xr.core-utils
+    version: 2.6.0
+  - name: com.unity.modules.xr
+    version: 1.0.0
+  - name: com.unity.modules.subsystems
+    version: 1.0.0
+  - name: com.unity.xr.management
+    version: 4.7.0
+  - name: com.unity.xr.legacyinputhelpers
+    version: 3.0.1
+  - name: com.unity.modules.androidjni
+    version: 1.0.0
+  keywords:
+  - openxr
+  - xr
+  - reality
+  - xreditorsubsystem
+  registry:
+    id: main
+    name: 
+    url: https://packages.unity.com
+    scopes: []
+    isDefault: 1
+    isUnityRegistry: 1
+    capabilities: 7
+    configSource: 0
+    compliance:
+      status: 0
+      violations: []
+  hideInEditor: 1
+  entitlements:
+    licensingModel: 1
+  isAssetStorePackage: 0
+  datePublishedTicks: 639088628326990000
+  documentationUrl: https://docs.unity3d.com/Packages/com.unity.xr.openxr@1.17/manual/index.html
+  hasRepository: 1
+  repository:
+    type: git
+    url: https://github.cds.internal.unity3d.com/unity/xr.sdk.openxr.git
+    revision: 05ba43e56f09640b8bd1d9a457b4ad5cbd7eaf87
+    path: 
+  unityLifecycle:
+    version: 1.18.0
+    nextVersion: 
+    recommendedVersion: 
+    isDeprecated: 0
+    deprecationMessage: 
+    isDiscoverable: 1
+  isDeprecated: 0
+  deprecationMessage: 
+  git:
+    hash: 
+    revision: 
+  upmReserved: '{"changelog":"### Added\n\n* Added the following members to the [OpenXR native API](xref:openxr-native-api):\n  * `OpenXRNativeApi.xrUnpersistSpatialEntityAsyncEXT(XrSpatialPersistenceContextEXT, XrUuid, out XrFutureEXT)`\n* Added support for the `XR_ANDROID_mouse_interaction` extension, enabling mouse and trackpad devices to provide 3D pointer ray interactions in Android XR applications.\n* Added support for `OpenXR API Layers`, providing a new `ApiLayersFeature`, a public api, and editor ui for users to leverage.\n* Added tooltips and documentation links to some OpenXR settings and features.\n* Added Quad Views option for Foveated Rendering.\n* Added `OpenXRLayerUtility.RemoveActiveLayer` so ILayerHandler implementations can remove composition layers from the native list of active layers that were cached this frame.\n* Added analytics to track usage of additive APIs.\n* Added validation rule to check that when the **Quad Views** option for **Foveated Rendering** is enabled, the OpenXR **Render Mode** is set to **Single Pass Instanced \\ Multi-view**.\n\n### Changed\n\n* Changed OpenXR loader version to 1.1.54.\n* Changed the device layout for the D-Pad Interaction feature from `DPad` to `XRDPad` to align with XR naming conventions. This fixes instances where control layouts would overwrite each other due to naming conflicts. Existing Input Action bindings to `<DPad>` need to update to use the new `<XRDPad>` path.\n* Changed the access level of `OpenXRInteractionFeature.OpenXRLoaderEnabledForSelectedBuildTarget` so that custom OpenXRInteractionFeature implementations can check whether a specific OpenXR loader is enabled.\n* Single Pass Instanced rendering uses two render passes with two render views each when Quad Views is enabled.\n* Moved the Foveated Rendering Api choice into the Foveated Rendering Feature Group.\n* Changed `XrVector3f` to add the `readonly` keyword to all instance methods, indicating that they don''t mutate the struct.\n* Changed the documented `Preferred Graphics API` for runtimes that support DirectX to prefer DX12 instead of DX11.\n\n### Removed\n\n* Removed OpenXR support for Universal Windows Platform.\n* Removed OpenXR support for Android x64 and Magic Leap 2.\n\n### Fixed\n\n* Fixed tracking origin to match the expected head position when an HMD recovers tracking or wakes up after the XR app starts. ([OXRB-520](https://issuetracker.unity3d.com/issues/valve-index-tracking-origin-is-incorrect-if-headset-isnt-tracking-on-startup-openxr-loader-plus-steamvr))\n* Fixed an issue that caused \"Could not create a device error\" when connecting a game pad device and XR is set up in the project.\n* Fixed interaction profile errors when adding OpenXR package after Meta Build Profile is switched to.\n* Fixed issues in samples where controllers would remain visible when tracking was lost.\n* Fixed a lifecycle bug for OpenXR Composition Layers. OpenXRLayerProvider now disposes itself and all registered ILayerHandler when the application is paused and when the OpenXR session ends.\n* Fixed an issue to use the correct versions of icons in light mode.\n* Fixed an issue where the Foveated Rendering Api choice gets overwritten by the MetaQuestFeature window.\n* Fixed unnecessary allocations in `OpenXRProjectionLayer`. ([UUM-135657](https://issuetracker.unity3d.com/product/unity/issues/guid/UUM-135657))\n* Fixed an issue for Oculus Foveation so it now checks if the `VK_EXT_fragment_density_map` extension is enumerable on the vulkan device before using the `XR_SWAPCHAIN_CREATE_FOVEATION_FRAGMENT_DENSITY_MAP_BIT_FB` extension.\n* Fixed an issue when importing OpenXR package so that it now checks for existing features on the \"OpenXR Package Settings\" asset on disk and in memory."}'
+  signature:
+    status: 1
+    reason: Signature is ok
+    attestation:
+      format: archive
+      publishingChannel: unity
+      entitlementKeys: []
+      ownerOrgName: 
+      ownerOrgId: 
+      publisherName: 
+      artifactType: 0
+    errorCode: 
+  assetStore:
+    productId: 
+  fingerprint: 22defdbf51c4572b5aaf6362b94bc3b27ec51471
+  editorCompatibility:
+    compatibilityLevel: 1
+    minimumPackageVersion: 1.18.0
+    minimumUnityVersion: 2022.3
   compliance:
     status: 0
     violation:
@@ -1184,6 +1070,234 @@ m_ResolvedPackages:
     compatibilityLevel: 0
     minimumPackageVersion: 2.6.0
     minimumUnityVersion: 2022.3.0f1
+  compliance:
+    status: 0
+    violation:
+      scopePatternExpression: 
+      message: 
+      readMoreLink: 
+- packageId: com.unity.modules.androidjni@1.0.0
+  testable: 0
+  isDirectDependency: 0
+  isInstalled: 1
+  version: 1.0.0
+  source: 2
+  resolvedPath: /Users/ishwaryasampath/Desktop/VR Unity/VRManuWarehouse/Library/PackageCache/com.unity.modules.androidjni
+  assetPath: Packages/com.unity.modules.androidjni
+  name: com.unity.modules.androidjni
+  displayName: Android JNI
+  author:
+    name: 
+    email: 
+    url: 
+  category: 
+  type: module
+  description: 'AndroidJNI module allows you to call Java code. Scripting API: https://docs.unity3d.com/ScriptReference/UnityEngine.AndroidJNIModule.html'
+  errors: []
+  versions:
+    all:
+    - 1.0.0
+    compatible:
+    - 1.0.0
+    recommended: 1.0.0
+    deprecated: []
+  dependencies:
+  - name: com.unity.modules.jsonserialize
+    version: 1.0.0
+  resolvedDependencies:
+  - name: com.unity.modules.jsonserialize
+    version: 1.0.0
+  keywords: []
+  registry:
+    id: main
+    name: 
+    url: https://packages.unity.com
+    scopes: []
+    isDefault: 1
+    isUnityRegistry: 1
+    capabilities: 7
+    configSource: 0
+    compliance:
+      status: 0
+      violations: []
+  hideInEditor: 1
+  entitlements:
+    licensingModel: 0
+  isAssetStorePackage: 0
+  datePublishedTicks: 0
+  documentationUrl: 
+  hasRepository: 0
+  repository:
+    type: 
+    url: 
+    revision: 
+    path: 
+  unityLifecycle:
+    version: 1.0.0
+    nextVersion: 
+    recommendedVersion: 
+    isDeprecated: 0
+    deprecationMessage: 
+    isDiscoverable: 1
+  isDeprecated: 0
+  deprecationMessage: 
+  git:
+    hash: 
+    revision: 
+  upmReserved: 
+  signature:
+    status: 0
+    reason: 
+    attestation:
+      format: 
+      publishingChannel: 
+      entitlementKeys: []
+      ownerOrgName: 
+      ownerOrgId: 
+      publisherName: 
+      artifactType: 0
+    errorCode: 
+  assetStore:
+    productId: 
+  fingerprint: 
+  editorCompatibility:
+    compatibilityLevel: 0
+    minimumPackageVersion: 1.0.0
+    minimumUnityVersion: 
+  compliance:
+    status: 0
+    violation:
+      scopePatternExpression: 
+      message: 
+      readMoreLink: 
+- packageId: com.unity.xr.legacyinputhelpers@3.0.1
+  testable: 0
+  isDirectDependency: 0
+  isInstalled: 1
+  version: 3.0.1
+  source: 1
+  resolvedPath: /Users/ishwaryasampath/Desktop/VR Unity/VRManuWarehouse/Library/PackageCache/com.unity.xr.legacyinputhelpers@3f62d634f63b
+  assetPath: Packages/com.unity.xr.legacyinputhelpers
+  name: com.unity.xr.legacyinputhelpers
+  displayName: XR Legacy Input Helpers
+  author:
+    name: 
+    email: 
+    url: 
+  category: XR
+  type: 
+  description: This package includes the tracked pose driver for the legacy input system, the XR Bindings Seeding Tool and 3Dof Arm Model support for the Tracked Pose Driver. The Tracked Pose Driver is a behavior that enables GameObjects to track input devices, the XR Bindings Seeding Tool adds a menu item under the 'Assets' menu which populates the Input Asset with Unity's crossplatform Input Bindings
+  errors: []
+  versions:
+    all:
+    - 1.0.0
+    - 1.0.2
+    - 1.0.3
+    - 1.3.1
+    - 1.3.2
+    - 1.3.4
+    - 1.3.5
+    - 1.3.6
+    - 1.3.7
+    - 1.3.8
+    - 1.3.11
+    - 2.0.1
+    - 2.0.2
+    - 2.0.4
+    - 2.0.6
+    - 2.0.8
+    - 2.1.1
+    - 2.1.2
+    - 2.1.3
+    - 2.1.4
+    - 2.1.6
+    - 2.1.7
+    - 2.1.8
+    - 2.1.9
+    - 2.1.10
+    - 2.1.11
+    - 2.1.12
+    - 2.1.13
+    - 3.0.0
+    - 3.0.1
+    compatible:
+    - 3.0.1
+    recommended: 3.0.1
+    deprecated: []
+  dependencies:
+  - name: com.unity.modules.xr
+    version: 1.0.0
+  resolvedDependencies:
+  - name: com.unity.modules.xr
+    version: 1.0.0
+  - name: com.unity.modules.physics
+    version: 1.0.0
+  - name: com.unity.modules.jsonserialize
+    version: 1.0.0
+  - name: com.unity.modules.subsystems
+    version: 1.0.0
+  keywords:
+  - TPD
+  - Tracked Pose Driver
+  - XR
+  - Input
+  - Helpers
+  registry:
+    id: main
+    name: 
+    url: https://packages.unity.com
+    scopes: []
+    isDefault: 1
+    isUnityRegistry: 1
+    capabilities: 7
+    configSource: 0
+    compliance:
+      status: 0
+      violations: []
+  hideInEditor: 1
+  entitlements:
+    licensingModel: 1
+  isAssetStorePackage: 0
+  datePublishedTicks: 639080995303050000
+  documentationUrl: https://docs.unity3d.com/Packages/com.unity.xr.legacyinputhelpers@3.0/manual/index.html
+  hasRepository: 1
+  repository:
+    type: git
+    url: https://github.cds.internal.unity3d.com/unity/com.unity.xr.legacyinputhelpers.git
+    revision: d96bf6426ab6ddaf487bd661fcf7d47d5b39d7bd
+    path: 
+  unityLifecycle:
+    version: 3.0.1
+    nextVersion: 
+    recommendedVersion: 
+    isDeprecated: 0
+    deprecationMessage: 
+    isDiscoverable: 1
+  isDeprecated: 0
+  deprecationMessage: 
+  git:
+    hash: 
+    revision: 
+  upmReserved: '{"changelog":"### Fixed\n- Fixed static variable declarations to enable proper use of [Fast Enter Play Mode](https://docs.unity3d.com/Manual/domain-reloading.html)."}'
+  signature:
+    status: 1
+    reason: Signature is ok
+    attestation:
+      format: archive
+      publishingChannel: unity
+      entitlementKeys: []
+      ownerOrgName: 
+      ownerOrgId: 
+      publisherName: 
+      artifactType: 0
+    errorCode: 
+  assetStore:
+    productId: 
+  fingerprint: 3f62d634f63be463f9e1f7b0deea814a27526da4
+  editorCompatibility:
+    compatibilityLevel: 0
+    minimumPackageVersion: 3.0.1
+    minimumUnityVersion: 2022.3
   compliance:
     status: 0
     violation:
@@ -1444,7 +1558,7 @@ m_ResolvedPackages:
   - name: com.unity.modules.subsystems
     version: 1.0.0
   - name: com.unity.xr.management
-    version: 4.6.0
+    version: 4.7.0
   - name: com.unity.xr.legacyinputhelpers
     version: 3.0.1
   - name: com.unity.editorcoroutines
@@ -1598,7 +1712,7 @@ m_ResolvedPackages:
   - name: com.unity.modules.subsystems
     version: 1.0.0
   - name: com.unity.xr.management
-    version: 4.6.0
+    version: 4.7.0
   - name: com.unity.xr.legacyinputhelpers
     version: 3.0.1
   keywords:
@@ -1769,325 +1883,6 @@ m_ResolvedPackages:
       scopePatternExpression: 
       message: 
       readMoreLink: 
-- packageId: com.unity.mathematics@1.4.0
-  testable: 0
-  isDirectDependency: 0
-  isInstalled: 1
-  version: 1.4.0
-  source: 2
-  resolvedPath: /Users/ishwaryasampath/Desktop/VR Unity/VRManuWarehouse/Library/PackageCache/com.unity.mathematics@8306a64d0cd6
-  assetPath: Packages/com.unity.mathematics
-  name: com.unity.mathematics
-  displayName: Mathematics
-  author:
-    name: 
-    email: 
-    url: 
-  category: 
-  type: 
-  description: 'Note: The package is now empty and unnecessary, because it has been moved to a module. Formerly, it contained Unity''s C# SIMD math library providing vector types and math functions with a shader like syntax.'
-  errors: []
-  versions:
-    all:
-    - 1.4.0
-    compatible:
-    - 1.4.0
-    recommended: 1.4.0
-    deprecated: []
-  dependencies: []
-  resolvedDependencies: []
-  keywords:
-  - unity
-  registry:
-    id: main
-    name: 
-    url: https://packages.unity.com
-    scopes: []
-    isDefault: 1
-    isUnityRegistry: 1
-    capabilities: 7
-    configSource: 0
-    compliance:
-      status: 0
-      violations: []
-  hideInEditor: 1
-  entitlements:
-    licensingModel: 0
-  isAssetStorePackage: 0
-  datePublishedTicks: 0
-  documentationUrl: 
-  hasRepository: 0
-  repository:
-    type: 
-    url: 
-    revision: 
-    path: 
-  unityLifecycle:
-    version: 1.4.0
-    nextVersion: 
-    recommendedVersion: 
-    isDeprecated: 0
-    deprecationMessage: 
-    isDiscoverable: 1
-  isDeprecated: 0
-  deprecationMessage: 
-  git:
-    hash: 
-    revision: 
-  upmReserved: 
-  signature:
-    status: 0
-    reason: 
-    attestation:
-      format: 
-      publishingChannel: 
-      entitlementKeys: []
-      ownerOrgName: 
-      ownerOrgId: 
-      publisherName: 
-      artifactType: 0
-    errorCode: 
-  assetStore:
-    productId: 
-  fingerprint: 8306a64d0cd683e2e50ce0d909c1f82e70f75669
-  editorCompatibility:
-    compatibilityLevel: 0
-    minimumPackageVersion: 1.4.0
-    minimumUnityVersion: 
-  compliance:
-    status: 0
-    violation:
-      scopePatternExpression: 
-      message: 
-      readMoreLink: 
-- packageId: com.unity.modules.androidjni@1.0.0
-  testable: 0
-  isDirectDependency: 0
-  isInstalled: 1
-  version: 1.0.0
-  source: 2
-  resolvedPath: /Users/ishwaryasampath/Desktop/VR Unity/VRManuWarehouse/Library/PackageCache/com.unity.modules.androidjni
-  assetPath: Packages/com.unity.modules.androidjni
-  name: com.unity.modules.androidjni
-  displayName: Android JNI
-  author:
-    name: 
-    email: 
-    url: 
-  category: 
-  type: module
-  description: 'AndroidJNI module allows you to call Java code. Scripting API: https://docs.unity3d.com/ScriptReference/UnityEngine.AndroidJNIModule.html'
-  errors: []
-  versions:
-    all:
-    - 1.0.0
-    compatible:
-    - 1.0.0
-    recommended: 1.0.0
-    deprecated: []
-  dependencies:
-  - name: com.unity.modules.jsonserialize
-    version: 1.0.0
-  resolvedDependencies:
-  - name: com.unity.modules.jsonserialize
-    version: 1.0.0
-  keywords: []
-  registry:
-    id: main
-    name: 
-    url: https://packages.unity.com
-    scopes: []
-    isDefault: 1
-    isUnityRegistry: 1
-    capabilities: 7
-    configSource: 0
-    compliance:
-      status: 0
-      violations: []
-  hideInEditor: 1
-  entitlements:
-    licensingModel: 0
-  isAssetStorePackage: 0
-  datePublishedTicks: 0
-  documentationUrl: 
-  hasRepository: 0
-  repository:
-    type: 
-    url: 
-    revision: 
-    path: 
-  unityLifecycle:
-    version: 1.0.0
-    nextVersion: 
-    recommendedVersion: 
-    isDeprecated: 0
-    deprecationMessage: 
-    isDiscoverable: 1
-  isDeprecated: 0
-  deprecationMessage: 
-  git:
-    hash: 
-    revision: 
-  upmReserved: 
-  signature:
-    status: 0
-    reason: 
-    attestation:
-      format: 
-      publishingChannel: 
-      entitlementKeys: []
-      ownerOrgName: 
-      ownerOrgId: 
-      publisherName: 
-      artifactType: 0
-    errorCode: 
-  assetStore:
-    productId: 
-  fingerprint: 
-  editorCompatibility:
-    compatibilityLevel: 0
-    minimumPackageVersion: 1.0.0
-    minimumUnityVersion: 
-  compliance:
-    status: 0
-    violation:
-      scopePatternExpression: 
-      message: 
-      readMoreLink: 
-- packageId: com.unity.xr.legacyinputhelpers@3.0.1
-  testable: 0
-  isDirectDependency: 0
-  isInstalled: 1
-  version: 3.0.1
-  source: 1
-  resolvedPath: /Users/ishwaryasampath/Desktop/VR Unity/VRManuWarehouse/Library/PackageCache/com.unity.xr.legacyinputhelpers@3f62d634f63b
-  assetPath: Packages/com.unity.xr.legacyinputhelpers
-  name: com.unity.xr.legacyinputhelpers
-  displayName: XR Legacy Input Helpers
-  author:
-    name: 
-    email: 
-    url: 
-  category: XR
-  type: 
-  description: This package includes the tracked pose driver for the legacy input system, the XR Bindings Seeding Tool and 3Dof Arm Model support for the Tracked Pose Driver. The Tracked Pose Driver is a behavior that enables GameObjects to track input devices, the XR Bindings Seeding Tool adds a menu item under the 'Assets' menu which populates the Input Asset with Unity's crossplatform Input Bindings
-  errors: []
-  versions:
-    all:
-    - 1.0.0
-    - 1.0.2
-    - 1.0.3
-    - 1.3.1
-    - 1.3.2
-    - 1.3.4
-    - 1.3.5
-    - 1.3.6
-    - 1.3.7
-    - 1.3.8
-    - 1.3.11
-    - 2.0.1
-    - 2.0.2
-    - 2.0.4
-    - 2.0.6
-    - 2.0.8
-    - 2.1.1
-    - 2.1.2
-    - 2.1.3
-    - 2.1.4
-    - 2.1.6
-    - 2.1.7
-    - 2.1.8
-    - 2.1.9
-    - 2.1.10
-    - 2.1.11
-    - 2.1.12
-    - 2.1.13
-    - 3.0.0
-    - 3.0.1
-    compatible:
-    - 3.0.1
-    recommended: 3.0.1
-    deprecated: []
-  dependencies:
-  - name: com.unity.modules.xr
-    version: 1.0.0
-  resolvedDependencies:
-  - name: com.unity.modules.xr
-    version: 1.0.0
-  - name: com.unity.modules.physics
-    version: 1.0.0
-  - name: com.unity.modules.jsonserialize
-    version: 1.0.0
-  - name: com.unity.modules.subsystems
-    version: 1.0.0
-  keywords:
-  - TPD
-  - Tracked Pose Driver
-  - XR
-  - Input
-  - Helpers
-  registry:
-    id: main
-    name: 
-    url: https://packages.unity.com
-    scopes: []
-    isDefault: 1
-    isUnityRegistry: 1
-    capabilities: 7
-    configSource: 0
-    compliance:
-      status: 0
-      violations: []
-  hideInEditor: 1
-  entitlements:
-    licensingModel: 1
-  isAssetStorePackage: 0
-  datePublishedTicks: 639080995303050000
-  documentationUrl: https://docs.unity3d.com/Packages/com.unity.xr.legacyinputhelpers@3.0/manual/index.html
-  hasRepository: 1
-  repository:
-    type: git
-    url: https://github.cds.internal.unity3d.com/unity/com.unity.xr.legacyinputhelpers.git
-    revision: d96bf6426ab6ddaf487bd661fcf7d47d5b39d7bd
-    path: 
-  unityLifecycle:
-    version: 3.0.1
-    nextVersion: 
-    recommendedVersion: 
-    isDeprecated: 0
-    deprecationMessage: 
-    isDiscoverable: 1
-  isDeprecated: 0
-  deprecationMessage: 
-  git:
-    hash: 
-    revision: 
-  upmReserved: '{"changelog":"### Fixed\n- Fixed static variable declarations to enable proper use of [Fast Enter Play Mode](https://docs.unity3d.com/Manual/domain-reloading.html)."}'
-  signature:
-    status: 1
-    reason: Signature is ok
-    attestation:
-      format: archive
-      publishingChannel: unity
-      entitlementKeys: []
-      ownerOrgName: 
-      ownerOrgId: 
-      publisherName: 
-      artifactType: 0
-    errorCode: 
-  assetStore:
-    productId: 
-  fingerprint: 3f62d634f63be463f9e1f7b0deea814a27526da4
-  editorCompatibility:
-    compatibilityLevel: 0
-    minimumPackageVersion: 3.0.1
-    minimumUnityVersion: 2022.3
-  compliance:
-    status: 0
-    violation:
-      scopePatternExpression: 
-      message: 
-      readMoreLink: 
 - packageId: com.unity.modules.subsystems@1.0.0
   testable: 0
   isDirectDependency: 0
@@ -2182,34 +1977,35 @@ m_ResolvedPackages:
       scopePatternExpression: 
       message: 
       readMoreLink: 
-- packageId: com.unity.modules.ui@1.0.0
+- packageId: com.unity.mathematics@1.4.0
   testable: 0
   isDirectDependency: 0
   isInstalled: 1
-  version: 1.0.0
+  version: 1.4.0
   source: 2
-  resolvedPath: /Users/ishwaryasampath/Desktop/VR Unity/VRManuWarehouse/Library/PackageCache/com.unity.modules.ui
-  assetPath: Packages/com.unity.modules.ui
-  name: com.unity.modules.ui
-  displayName: UI
+  resolvedPath: /Users/ishwaryasampath/Desktop/VR Unity/VRManuWarehouse/Library/PackageCache/com.unity.mathematics@8306a64d0cd6
+  assetPath: Packages/com.unity.mathematics
+  name: com.unity.mathematics
+  displayName: Mathematics
   author:
     name: 
     email: 
     url: 
   category: 
-  type: module
-  description: 'The UI module implements basic components required for Unity''s UI system Scripting API: https://docs.unity3d.com/ScriptReference/UnityEngine.UIModule.html'
+  type: 
+  description: 'Note: The package is now empty and unnecessary, because it has been moved to a module. Formerly, it contained Unity''s C# SIMD math library providing vector types and math functions with a shader like syntax.'
   errors: []
   versions:
     all:
-    - 1.0.0
+    - 1.4.0
     compatible:
-    - 1.0.0
-    recommended: 1.0.0
+    - 1.4.0
+    recommended: 1.4.0
     deprecated: []
   dependencies: []
   resolvedDependencies: []
-  keywords: []
+  keywords:
+  - unity
   registry:
     id: main
     name: 
@@ -2235,7 +2031,7 @@ m_ResolvedPackages:
     revision: 
     path: 
   unityLifecycle:
-    version: 1.0.0
+    version: 1.4.0
     nextVersion: 
     recommendedVersion: 
     isDeprecated: 0
@@ -2261,10 +2057,10 @@ m_ResolvedPackages:
     errorCode: 
   assetStore:
     productId: 
-  fingerprint: 
+  fingerprint: 8306a64d0cd683e2e50ce0d909c1f82e70f75669
   editorCompatibility:
     compatibilityLevel: 0
-    minimumPackageVersion: 1.0.0
+    minimumPackageVersion: 1.4.0
     minimumUnityVersion: 
   compliance:
     status: 0
@@ -2272,23 +2068,23 @@ m_ResolvedPackages:
       scopePatternExpression: 
       message: 
       readMoreLink: 
-- packageId: com.unity.modules.imgui@1.0.0
+- packageId: com.unity.modules.uielements@1.0.0
   testable: 0
   isDirectDependency: 0
   isInstalled: 1
   version: 1.0.0
   source: 2
-  resolvedPath: /Users/ishwaryasampath/Desktop/VR Unity/VRManuWarehouse/Library/PackageCache/com.unity.modules.imgui
-  assetPath: Packages/com.unity.modules.imgui
-  name: com.unity.modules.imgui
-  displayName: IMGUI
+  resolvedPath: /Users/ishwaryasampath/Desktop/VR Unity/VRManuWarehouse/Library/PackageCache/com.unity.modules.uielements
+  assetPath: Packages/com.unity.modules.uielements
+  name: com.unity.modules.uielements
+  displayName: UIElements
   author:
     name: 
     email: 
     url: 
   category: 
   type: module
-  description: 'The IMGUI module provides Unity''s immediate mode GUI solution for creating in-game and editor user interfaces. Scripting API: https://docs.unity3d.com/ScriptReference/UnityEngine.IMGUIModule.html'
+  description: 'The UIElements module implements the UIElements retained mode UI framework. Scripting API: https://docs.unity3d.com/ScriptReference/UnityEngine.UIElementsModule.html'
   errors: []
   versions:
     all:
@@ -2297,8 +2093,32 @@ m_ResolvedPackages:
     - 1.0.0
     recommended: 1.0.0
     deprecated: []
-  dependencies: []
-  resolvedDependencies: []
+  dependencies:
+  - name: com.unity.modules.ui
+    version: 1.0.0
+  - name: com.unity.modules.imgui
+    version: 1.0.0
+  - name: com.unity.modules.jsonserialize
+    version: 1.0.0
+  - name: com.unity.modules.hierarchycore
+    version: 1.0.0
+  - name: com.unity.modules.physics
+    version: 1.0.0
+  - name: com.unity.modules.animation
+    version: 1.0.0
+  resolvedDependencies:
+  - name: com.unity.modules.ui
+    version: 1.0.0
+  - name: com.unity.modules.imgui
+    version: 1.0.0
+  - name: com.unity.modules.jsonserialize
+    version: 1.0.0
+  - name: com.unity.modules.hierarchycore
+    version: 1.0.0
+  - name: com.unity.modules.physics
+    version: 1.0.0
+  - name: com.unity.modules.animation
+    version: 1.0.0
   keywords: []
   registry:
     id: main
@@ -2379,276 +2199,6 @@ m_ResolvedPackages:
   category: 
   type: module
   description: 'The JSONSerialize module provides the JsonUtility class which lets you serialize Unity Objects to JSON format. Scripting API: https://docs.unity3d.com/ScriptReference/UnityEngine.JSONSerializeModule.html'
-  errors: []
-  versions:
-    all:
-    - 1.0.0
-    compatible:
-    - 1.0.0
-    recommended: 1.0.0
-    deprecated: []
-  dependencies: []
-  resolvedDependencies: []
-  keywords: []
-  registry:
-    id: main
-    name: 
-    url: https://packages.unity.com
-    scopes: []
-    isDefault: 1
-    isUnityRegistry: 1
-    capabilities: 7
-    configSource: 0
-    compliance:
-      status: 0
-      violations: []
-  hideInEditor: 1
-  entitlements:
-    licensingModel: 0
-  isAssetStorePackage: 0
-  datePublishedTicks: 0
-  documentationUrl: 
-  hasRepository: 0
-  repository:
-    type: 
-    url: 
-    revision: 
-    path: 
-  unityLifecycle:
-    version: 1.0.0
-    nextVersion: 
-    recommendedVersion: 
-    isDeprecated: 0
-    deprecationMessage: 
-    isDiscoverable: 1
-  isDeprecated: 0
-  deprecationMessage: 
-  git:
-    hash: 
-    revision: 
-  upmReserved: 
-  signature:
-    status: 0
-    reason: 
-    attestation:
-      format: 
-      publishingChannel: 
-      entitlementKeys: []
-      ownerOrgName: 
-      ownerOrgId: 
-      publisherName: 
-      artifactType: 0
-    errorCode: 
-  assetStore:
-    productId: 
-  fingerprint: 
-  editorCompatibility:
-    compatibilityLevel: 0
-    minimumPackageVersion: 1.0.0
-    minimumUnityVersion: 
-  compliance:
-    status: 0
-    violation:
-      scopePatternExpression: 
-      message: 
-      readMoreLink: 
-- packageId: com.unity.modules.hierarchycore@1.0.0
-  testable: 0
-  isDirectDependency: 0
-  isInstalled: 1
-  version: 1.0.0
-  source: 2
-  resolvedPath: /Users/ishwaryasampath/Desktop/VR Unity/VRManuWarehouse/Library/PackageCache/com.unity.modules.hierarchycore
-  assetPath: Packages/com.unity.modules.hierarchycore
-  name: com.unity.modules.hierarchycore
-  displayName: Hierarchy Core
-  author:
-    name: 
-    email: 
-    url: 
-  category: 
-  type: module
-  description: 'Module that contains a high-performance hierarchy container. Scripting API: https://docs.unity3d.com/ScriptReference/UnityEngine.HierarchyCoreModule.html'
-  errors: []
-  versions:
-    all:
-    - 1.0.0
-    compatible:
-    - 1.0.0
-    recommended: 1.0.0
-    deprecated: []
-  dependencies: []
-  resolvedDependencies: []
-  keywords: []
-  registry:
-    id: main
-    name: 
-    url: https://packages.unity.com
-    scopes: []
-    isDefault: 1
-    isUnityRegistry: 1
-    capabilities: 7
-    configSource: 0
-    compliance:
-      status: 0
-      violations: []
-  hideInEditor: 1
-  entitlements:
-    licensingModel: 0
-  isAssetStorePackage: 0
-  datePublishedTicks: 0
-  documentationUrl: 
-  hasRepository: 0
-  repository:
-    type: 
-    url: 
-    revision: 
-    path: 
-  unityLifecycle:
-    version: 1.0.0
-    nextVersion: 
-    recommendedVersion: 
-    isDeprecated: 0
-    deprecationMessage: 
-    isDiscoverable: 1
-  isDeprecated: 0
-  deprecationMessage: 
-  git:
-    hash: 
-    revision: 
-  upmReserved: 
-  signature:
-    status: 0
-    reason: 
-    attestation:
-      format: 
-      publishingChannel: 
-      entitlementKeys: []
-      ownerOrgName: 
-      ownerOrgId: 
-      publisherName: 
-      artifactType: 0
-    errorCode: 
-  assetStore:
-    productId: 
-  fingerprint: 
-  editorCompatibility:
-    compatibilityLevel: 0
-    minimumPackageVersion: 1.0.0
-    minimumUnityVersion: 
-  compliance:
-    status: 0
-    violation:
-      scopePatternExpression: 
-      message: 
-      readMoreLink: 
-- packageId: com.unity.modules.physics@1.0.0
-  testable: 0
-  isDirectDependency: 0
-  isInstalled: 1
-  version: 1.0.0
-  source: 2
-  resolvedPath: /Users/ishwaryasampath/Desktop/VR Unity/VRManuWarehouse/Library/PackageCache/com.unity.modules.physics
-  assetPath: Packages/com.unity.modules.physics
-  name: com.unity.modules.physics
-  displayName: Physics
-  author:
-    name: 
-    email: 
-    url: 
-  category: 
-  type: module
-  description: 'The Physics module implements 3D physics in Unity. Scripting API: https://docs.unity3d.com/ScriptReference/UnityEngine.PhysicsModule.html'
-  errors: []
-  versions:
-    all:
-    - 1.0.0
-    compatible:
-    - 1.0.0
-    recommended: 1.0.0
-    deprecated: []
-  dependencies: []
-  resolvedDependencies: []
-  keywords: []
-  registry:
-    id: main
-    name: 
-    url: https://packages.unity.com
-    scopes: []
-    isDefault: 1
-    isUnityRegistry: 1
-    capabilities: 7
-    configSource: 0
-    compliance:
-      status: 0
-      violations: []
-  hideInEditor: 1
-  entitlements:
-    licensingModel: 0
-  isAssetStorePackage: 0
-  datePublishedTicks: 0
-  documentationUrl: 
-  hasRepository: 0
-  repository:
-    type: 
-    url: 
-    revision: 
-    path: 
-  unityLifecycle:
-    version: 1.0.0
-    nextVersion: 
-    recommendedVersion: 
-    isDeprecated: 0
-    deprecationMessage: 
-    isDiscoverable: 1
-  isDeprecated: 0
-  deprecationMessage: 
-  git:
-    hash: 
-    revision: 
-  upmReserved: 
-  signature:
-    status: 0
-    reason: 
-    attestation:
-      format: 
-      publishingChannel: 
-      entitlementKeys: []
-      ownerOrgName: 
-      ownerOrgId: 
-      publisherName: 
-      artifactType: 0
-    errorCode: 
-  assetStore:
-    productId: 
-  fingerprint: 
-  editorCompatibility:
-    compatibilityLevel: 0
-    minimumPackageVersion: 1.0.0
-    minimumUnityVersion: 
-  compliance:
-    status: 0
-    violation:
-      scopePatternExpression: 
-      message: 
-      readMoreLink: 
-- packageId: com.unity.modules.animation@1.0.0
-  testable: 0
-  isDirectDependency: 0
-  isInstalled: 1
-  version: 1.0.0
-  source: 2
-  resolvedPath: /Users/ishwaryasampath/Desktop/VR Unity/VRManuWarehouse/Library/PackageCache/com.unity.modules.animation
-  assetPath: Packages/com.unity.modules.animation
-  name: com.unity.modules.animation
-  displayName: Animation
-  author:
-    name: 
-    email: 
-    url: 
-  category: 
-  type: module
-  description: 'The Animation module implements Unity''s animation system. Scripting API: https://docs.unity3d.com/ScriptReference/UnityEngine.AnimationModule.html'
   errors: []
   versions:
     all:
@@ -2836,6 +2386,96 @@ m_ResolvedPackages:
   editorCompatibility:
     compatibilityLevel: 0
     minimumPackageVersion: 2.6.0
+    minimumUnityVersion: 
+  compliance:
+    status: 0
+    violation:
+      scopePatternExpression: 
+      message: 
+      readMoreLink: 
+- packageId: com.unity.modules.ui@1.0.0
+  testable: 0
+  isDirectDependency: 0
+  isInstalled: 1
+  version: 1.0.0
+  source: 2
+  resolvedPath: /Users/ishwaryasampath/Desktop/VR Unity/VRManuWarehouse/Library/PackageCache/com.unity.modules.ui
+  assetPath: Packages/com.unity.modules.ui
+  name: com.unity.modules.ui
+  displayName: UI
+  author:
+    name: 
+    email: 
+    url: 
+  category: 
+  type: module
+  description: 'The UI module implements basic components required for Unity''s UI system Scripting API: https://docs.unity3d.com/ScriptReference/UnityEngine.UIModule.html'
+  errors: []
+  versions:
+    all:
+    - 1.0.0
+    compatible:
+    - 1.0.0
+    recommended: 1.0.0
+    deprecated: []
+  dependencies: []
+  resolvedDependencies: []
+  keywords: []
+  registry:
+    id: main
+    name: 
+    url: https://packages.unity.com
+    scopes: []
+    isDefault: 1
+    isUnityRegistry: 1
+    capabilities: 7
+    configSource: 0
+    compliance:
+      status: 0
+      violations: []
+  hideInEditor: 1
+  entitlements:
+    licensingModel: 0
+  isAssetStorePackage: 0
+  datePublishedTicks: 0
+  documentationUrl: 
+  hasRepository: 0
+  repository:
+    type: 
+    url: 
+    revision: 
+    path: 
+  unityLifecycle:
+    version: 1.0.0
+    nextVersion: 
+    recommendedVersion: 
+    isDeprecated: 0
+    deprecationMessage: 
+    isDiscoverable: 1
+  isDeprecated: 0
+  deprecationMessage: 
+  git:
+    hash: 
+    revision: 
+  upmReserved: 
+  signature:
+    status: 0
+    reason: 
+    attestation:
+      format: 
+      publishingChannel: 
+      entitlementKeys: []
+      ownerOrgName: 
+      ownerOrgId: 
+      publisherName: 
+      artifactType: 0
+    errorCode: 
+  assetStore:
+    productId: 
+  fingerprint: 
+  editorCompatibility:
+    compatibilityLevel: 0
+    minimumPackageVersion: 1.0.0
     minimumUnityVersion: 
   compliance:
     status: 0
@@ -3141,6 +2781,366 @@ m_ResolvedPackages:
   category: 
   type: module
   description: 'The UnityWebRequest module lets you communicate with http services. Scripting API: https://docs.unity3d.com/ScriptReference/UnityEngine.UnityWebRequestModule.html'
+  errors: []
+  versions:
+    all:
+    - 1.0.0
+    compatible:
+    - 1.0.0
+    recommended: 1.0.0
+    deprecated: []
+  dependencies: []
+  resolvedDependencies: []
+  keywords: []
+  registry:
+    id: main
+    name: 
+    url: https://packages.unity.com
+    scopes: []
+    isDefault: 1
+    isUnityRegistry: 1
+    capabilities: 7
+    configSource: 0
+    compliance:
+      status: 0
+      violations: []
+  hideInEditor: 1
+  entitlements:
+    licensingModel: 0
+  isAssetStorePackage: 0
+  datePublishedTicks: 0
+  documentationUrl: 
+  hasRepository: 0
+  repository:
+    type: 
+    url: 
+    revision: 
+    path: 
+  unityLifecycle:
+    version: 1.0.0
+    nextVersion: 
+    recommendedVersion: 
+    isDeprecated: 0
+    deprecationMessage: 
+    isDiscoverable: 1
+  isDeprecated: 0
+  deprecationMessage: 
+  git:
+    hash: 
+    revision: 
+  upmReserved: 
+  signature:
+    status: 0
+    reason: 
+    attestation:
+      format: 
+      publishingChannel: 
+      entitlementKeys: []
+      ownerOrgName: 
+      ownerOrgId: 
+      publisherName: 
+      artifactType: 0
+    errorCode: 
+  assetStore:
+    productId: 
+  fingerprint: 
+  editorCompatibility:
+    compatibilityLevel: 0
+    minimumPackageVersion: 1.0.0
+    minimumUnityVersion: 
+  compliance:
+    status: 0
+    violation:
+      scopePatternExpression: 
+      message: 
+      readMoreLink: 
+- packageId: com.unity.modules.physics@1.0.0
+  testable: 0
+  isDirectDependency: 0
+  isInstalled: 1
+  version: 1.0.0
+  source: 2
+  resolvedPath: /Users/ishwaryasampath/Desktop/VR Unity/VRManuWarehouse/Library/PackageCache/com.unity.modules.physics
+  assetPath: Packages/com.unity.modules.physics
+  name: com.unity.modules.physics
+  displayName: Physics
+  author:
+    name: 
+    email: 
+    url: 
+  category: 
+  type: module
+  description: 'The Physics module implements 3D physics in Unity. Scripting API: https://docs.unity3d.com/ScriptReference/UnityEngine.PhysicsModule.html'
+  errors: []
+  versions:
+    all:
+    - 1.0.0
+    compatible:
+    - 1.0.0
+    recommended: 1.0.0
+    deprecated: []
+  dependencies: []
+  resolvedDependencies: []
+  keywords: []
+  registry:
+    id: main
+    name: 
+    url: https://packages.unity.com
+    scopes: []
+    isDefault: 1
+    isUnityRegistry: 1
+    capabilities: 7
+    configSource: 0
+    compliance:
+      status: 0
+      violations: []
+  hideInEditor: 1
+  entitlements:
+    licensingModel: 0
+  isAssetStorePackage: 0
+  datePublishedTicks: 0
+  documentationUrl: 
+  hasRepository: 0
+  repository:
+    type: 
+    url: 
+    revision: 
+    path: 
+  unityLifecycle:
+    version: 1.0.0
+    nextVersion: 
+    recommendedVersion: 
+    isDeprecated: 0
+    deprecationMessage: 
+    isDiscoverable: 1
+  isDeprecated: 0
+  deprecationMessage: 
+  git:
+    hash: 
+    revision: 
+  upmReserved: 
+  signature:
+    status: 0
+    reason: 
+    attestation:
+      format: 
+      publishingChannel: 
+      entitlementKeys: []
+      ownerOrgName: 
+      ownerOrgId: 
+      publisherName: 
+      artifactType: 0
+    errorCode: 
+  assetStore:
+    productId: 
+  fingerprint: 
+  editorCompatibility:
+    compatibilityLevel: 0
+    minimumPackageVersion: 1.0.0
+    minimumUnityVersion: 
+  compliance:
+    status: 0
+    violation:
+      scopePatternExpression: 
+      message: 
+      readMoreLink: 
+- packageId: com.unity.modules.imgui@1.0.0
+  testable: 0
+  isDirectDependency: 0
+  isInstalled: 1
+  version: 1.0.0
+  source: 2
+  resolvedPath: /Users/ishwaryasampath/Desktop/VR Unity/VRManuWarehouse/Library/PackageCache/com.unity.modules.imgui
+  assetPath: Packages/com.unity.modules.imgui
+  name: com.unity.modules.imgui
+  displayName: IMGUI
+  author:
+    name: 
+    email: 
+    url: 
+  category: 
+  type: module
+  description: 'The IMGUI module provides Unity''s immediate mode GUI solution for creating in-game and editor user interfaces. Scripting API: https://docs.unity3d.com/ScriptReference/UnityEngine.IMGUIModule.html'
+  errors: []
+  versions:
+    all:
+    - 1.0.0
+    compatible:
+    - 1.0.0
+    recommended: 1.0.0
+    deprecated: []
+  dependencies: []
+  resolvedDependencies: []
+  keywords: []
+  registry:
+    id: main
+    name: 
+    url: https://packages.unity.com
+    scopes: []
+    isDefault: 1
+    isUnityRegistry: 1
+    capabilities: 7
+    configSource: 0
+    compliance:
+      status: 0
+      violations: []
+  hideInEditor: 1
+  entitlements:
+    licensingModel: 0
+  isAssetStorePackage: 0
+  datePublishedTicks: 0
+  documentationUrl: 
+  hasRepository: 0
+  repository:
+    type: 
+    url: 
+    revision: 
+    path: 
+  unityLifecycle:
+    version: 1.0.0
+    nextVersion: 
+    recommendedVersion: 
+    isDeprecated: 0
+    deprecationMessage: 
+    isDiscoverable: 1
+  isDeprecated: 0
+  deprecationMessage: 
+  git:
+    hash: 
+    revision: 
+  upmReserved: 
+  signature:
+    status: 0
+    reason: 
+    attestation:
+      format: 
+      publishingChannel: 
+      entitlementKeys: []
+      ownerOrgName: 
+      ownerOrgId: 
+      publisherName: 
+      artifactType: 0
+    errorCode: 
+  assetStore:
+    productId: 
+  fingerprint: 
+  editorCompatibility:
+    compatibilityLevel: 0
+    minimumPackageVersion: 1.0.0
+    minimumUnityVersion: 
+  compliance:
+    status: 0
+    violation:
+      scopePatternExpression: 
+      message: 
+      readMoreLink: 
+- packageId: com.unity.modules.hierarchycore@1.0.0
+  testable: 0
+  isDirectDependency: 0
+  isInstalled: 1
+  version: 1.0.0
+  source: 2
+  resolvedPath: /Users/ishwaryasampath/Desktop/VR Unity/VRManuWarehouse/Library/PackageCache/com.unity.modules.hierarchycore
+  assetPath: Packages/com.unity.modules.hierarchycore
+  name: com.unity.modules.hierarchycore
+  displayName: Hierarchy Core
+  author:
+    name: 
+    email: 
+    url: 
+  category: 
+  type: module
+  description: 'Module that contains a high-performance hierarchy container. Scripting API: https://docs.unity3d.com/ScriptReference/UnityEngine.HierarchyCoreModule.html'
+  errors: []
+  versions:
+    all:
+    - 1.0.0
+    compatible:
+    - 1.0.0
+    recommended: 1.0.0
+    deprecated: []
+  dependencies: []
+  resolvedDependencies: []
+  keywords: []
+  registry:
+    id: main
+    name: 
+    url: https://packages.unity.com
+    scopes: []
+    isDefault: 1
+    isUnityRegistry: 1
+    capabilities: 7
+    configSource: 0
+    compliance:
+      status: 0
+      violations: []
+  hideInEditor: 1
+  entitlements:
+    licensingModel: 0
+  isAssetStorePackage: 0
+  datePublishedTicks: 0
+  documentationUrl: 
+  hasRepository: 0
+  repository:
+    type: 
+    url: 
+    revision: 
+    path: 
+  unityLifecycle:
+    version: 1.0.0
+    nextVersion: 
+    recommendedVersion: 
+    isDeprecated: 0
+    deprecationMessage: 
+    isDiscoverable: 1
+  isDeprecated: 0
+  deprecationMessage: 
+  git:
+    hash: 
+    revision: 
+  upmReserved: 
+  signature:
+    status: 0
+    reason: 
+    attestation:
+      format: 
+      publishingChannel: 
+      entitlementKeys: []
+      ownerOrgName: 
+      ownerOrgId: 
+      publisherName: 
+      artifactType: 0
+    errorCode: 
+  assetStore:
+    productId: 
+  fingerprint: 
+  editorCompatibility:
+    compatibilityLevel: 0
+    minimumPackageVersion: 1.0.0
+    minimumUnityVersion: 
+  compliance:
+    status: 0
+    violation:
+      scopePatternExpression: 
+      message: 
+      readMoreLink: 
+- packageId: com.unity.modules.animation@1.0.0
+  testable: 0
+  isDirectDependency: 0
+  isInstalled: 1
+  version: 1.0.0
+  source: 2
+  resolvedPath: /Users/ishwaryasampath/Desktop/VR Unity/VRManuWarehouse/Library/PackageCache/com.unity.modules.animation
+  assetPath: Packages/com.unity.modules.animation
+  name: com.unity.modules.animation
+  displayName: Animation
+  author:
+    name: 
+    email: 
+    url: 
+  category: 
+  type: module
+  description: 'The Animation module implements Unity''s animation system. Scripting API: https://docs.unity3d.com/ScriptReference/UnityEngine.AnimationModule.html'
   errors: []
   versions:
     all:

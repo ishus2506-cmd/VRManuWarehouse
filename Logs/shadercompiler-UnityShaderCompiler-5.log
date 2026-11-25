@@ -10,3 +10,5 @@ RunExternalCompiler: end
 compileSnippet complete
  ok=1 outsize=5778
 
+Cmd: initializeCompiler
+

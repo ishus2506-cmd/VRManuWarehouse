@@ -468,6 +468,7 @@
 "Assets/OCRA/Scripts/OCRABox.cs"
 "Assets/OCRA/Scripts/OCRAExposureMonitor.cs"
 "Assets/OCRA/Scripts/OCRAHazardVolume.cs"
+"Assets/OCRA/Scripts/OCRAProductionLineController.cs"
 "Assets/OCRA/Scripts/QuestTrackingRig.cs"
 "Assets/OCRA/Scripts/SafetyZoneEvent.cs"
 "Assets/OCRA/Scripts/XRHandBoxGrab.cs"
