@@ -1,0 +1,9 @@
+Element,Value,Classification,Source/Notes
+Main hall footprint,36 m x 24 m,Engineering assumption,Not measured from video
+Structural clear height,7.6 m,Engineering assumption,Not measured from video
+Rack frame height,5.6 m,Engineering assumption,Not manufacturer data
+Packing bench height,0.90 m,Engineering assumption,Ergonomic starting value; verify against anthropometry and actual task
+Conveyor working height,0.78 m,Engineering assumption,Design starting value
+Test carton mass,5.0 kg,Experimental task setting,User-specified OCRA study load; not an OCRA threshold
+Test carton size,380 x 280 x 300 mm,Engineering assumption,Placeholder dimensions; measure actual package
+Pedestrian lane width,1.6 m,Engineering assumption,Verify against applicable site/occupancy rules
