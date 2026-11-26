@@ -92,10 +92,9 @@ public static class OCRAWarehouseBuilder
     {
         var g=new GameObject("SIGN_"+text.Replace(" ","_")); g.transform.SetParent(root,false);
         g.transform.localPosition=p; g.transform.localEulerAngles=euler;
-        var t=g.AddComponent<TextMesh>(); t.text=text; t.fontSize=24;
-        // TextMesh characterSize is world-space; previous values made labels oversized.
-        // Keep floor/wayfinding markings subtle and machine labels compact.
-        t.characterSize=Mathf.Clamp(size * 0.025f, 0.0035f, 0.007f);
+        var t=g.AddComponent<TextMesh>(); t.text=text; t.fontSize=36;
+        // TextMesh characterSize is in world units; keep all labels small and subordinate to the scene.
+        t.characterSize=Mathf.Clamp(size * 0.12f, 0.012f, 0.035f);
         t.anchor=TextAnchor.MiddleCenter; t.alignment=TextAlignment.Center; t.color=c;
     }
     static void BuildArchitecture()
@@ -318,12 +317,9 @@ public static class OCRAWarehouseBuilder
             new Vector3(.66f, .16f, .66f), darkSteel);
         Box("Xray HMI screen", new Vector3(12.25f, 1.55f, 7.05f),
             new Vector3(.28f, .32f, .035f), darkSteel);
-        // Status beacon is mounted on a short rigid bracket fixed to the tunnel roof.
-        Box("Xray tunnel status tower mounting plate", new Vector3(12.15f, 2.49f, 6.1f),
-            new Vector3(.28f, .08f, .22f), darkSteel);
-        Box("Xray tunnel status tower mast", new Vector3(12.15f, 2.62f, 6.1f),
-            new Vector3(.055f, .22f, .055f), darkSteel);
-        Cylinder("Xray tunnel red beacon", new Vector3(12.15f, 2.77f, 6.1f),
+        Box("Xray tunnel status tower base", new Vector3(12.15f, 2.48f, 6.1f),
+            new Vector3(.12f, .18f, .12f), darkSteel);
+        Cylinder("Xray tunnel red beacon", new Vector3(12.15f, 2.64f, 6.1f),
             new Vector3(.09f, .09f, .09f), red);
 
         // Barcode read arch and photoelectric sensors before sortation.
@@ -693,7 +689,7 @@ public static class OCRAWarehouseBuilder
         test.AddComponent<OCRABox>();
         Box("Carton grip label left",new Vector3(-1.35f,1.12f,-.153f),new Vector3(.12f,.08f,.006f),white,cell);
         Box("Carton grip label right",new Vector3(-1.35f,1.12f,.153f),new Vector3(.12f,.08f,.006f),white,cell);
-        // Keep the study identifier in the hierarchy only; do not render a large floating title over the workstation.
+        Label(name+"  /  5 kg HANDLING STUDY",origin+new Vector3(0,2.35f,.65f),new Vector3(0,0,0),.15f,Color.black);
     }
     static void Bench(string name, Vector3 p, Vector3 size)
     {
@@ -930,18 +926,13 @@ public static class OCRAWarehouseBuilder
         // Emergency stop stations and visual warning stacks.
         foreach(float x in new float[]{2.5f,8.5f,13.0f})
         {
-            Box("Emergency stop station pedestal",new Vector3(x,.55f,4.05f),new Vector3(.08f,1.10f,.08f),darkSteel);
-            Box("Emergency stop yellow backing",new Vector3(x,1.18f,4.05f),new Vector3(.38f,.38f,.08f),safetyYellow);
-            var eStopButton = Cylinder("Emergency stop mushroom red",new Vector3(x,1.22f,3.98f),new Vector3(.18f,.12f,.18f),red);
-            eStopButton.transform.localRotation=Quaternion.Euler(90,0,0);
+            Cylinder("Emergency stop mushroom red",new Vector3(x,1.2f,4.05f),new Vector3(.18f,.12f,.18f),red);
+            Box("Emergency stop yellow backing",new Vector3(x,1.05f,4.05f),new Vector3(.38f,.10f,.38f),safetyYellow);
             Label("E-STOP",new Vector3(x,1.48f,4.05f),new Vector3(0,0,0),.11f,Color.red);
-            // Floor-mounted signal tower: pedestal and full-height mast physically connect to slab.
-            Box("Stack light floor mounting plate",new Vector3(x,.06f,4.2f),new Vector3(.24f,.12f,.24f),darkSteel);
-            Box("Stack light pole",new Vector3(x,1.30f,4.2f),new Vector3(.07f,2.48f,.07f),darkSteel);
-            Box("Stack light head mounting bracket",new Vector3(x,2.53f,4.2f),new Vector3(.16f,.08f,.16f),darkSteel);
-            Cylinder("Stack light red",new Vector3(x,2.78f,4.2f),new Vector3(.12f,.12f,.12f),red);
-            Cylinder("Stack light amber",new Vector3(x,2.58f,4.2f),new Vector3(.12f,.12f,.12f),safetyYellow);
-            Cylinder("Stack light green",new Vector3(x,2.38f,4.2f),new Vector3(.12f,.12f,.12f),green);
+            Box("Stack light pole",new Vector3(x,2.35f,4.2f),new Vector3(.05f,.8f,.05f),darkSteel);
+            Cylinder("Stack light red",new Vector3(x,2.68f,4.2f),new Vector3(.12f,.12f,.12f),red);
+            Cylinder("Stack light amber",new Vector3(x,2.48f,4.2f),new Vector3(.12f,.12f,.12f),safetyYellow);
+            Cylinder("Stack light green",new Vector3(x,2.28f,4.2f),new Vector3(.12f,.12f,.12f),green);
         }
         // Hazard floor hatching around machinery; visually distinct from the pedestrian lane.
         for(int i=0;i<18;i++) Box("Yellow hazard hatch",new Vector3(-1+i*.75f,.07f,5.15f),new Vector3(.28f,.025f,.08f),safetyYellow);

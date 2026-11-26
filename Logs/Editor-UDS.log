@@ -1,3 +1,4 @@
+[Warning] Acquired exclusive lock but discovered existing shared memory pool, destroying and reinitialising
 Initialising UDS system complete:
   - System type: Client
   - Resource namespace: 0a944aae1cd3d0b5d31e4dac24800773
