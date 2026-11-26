@@ -19,13 +19,13 @@
       "source": "registry",
       "testable": false
     },
-    "com.unity.xr.hands@1.5.0-pre.1": {
+    "com.unity.xr.hands@1.9.0": {
       "name": "com.unity.xr.hands",
       "displayName": "XR Hands",
-      "resolvedPath": "/Users/ishwaryasampath/Desktop/VR Unity/VRManuWarehouse/Library/PackageCache/com.unity.xr.hands@60a66c6c20f3",
-      "fingerprint": "60a66c6c20f30a9309669e52c0da252f8aa0cf6c",
-      "editorCompatibility": "2021.3.0a1",
-      "version": "1.5.0-pre.1",
+      "resolvedPath": "/Users/ishwaryasampath/Desktop/VR Unity/VRManuWarehouse/Library/PackageCache/com.unity.xr.hands@aec06f9cdb0b",
+      "fingerprint": "aec06f9cdb0b7698ea1cb0b6c86c85f6b1b6ea3b",
+      "editorCompatibility": "6000.0.0a1",
+      "version": "1.9.0",
       "source": "registry",
       "testable": false
     },
@@ -39,24 +39,32 @@
       "source": "registry",
       "testable": false
     },
-    "com.unity.xr.meta-openxr@2.4.0": {
+    "com.unity.xr.meta-openxr@2.7.0": {
       "name": "com.unity.xr.meta-openxr",
       "displayName": "Unity OpenXR Meta",
-      "resolvedPath": "/Users/ishwaryasampath/Desktop/VR Unity/VRManuWarehouse/Library/PackageCache/com.unity.xr.meta-openxr@8727a9e3eafa",
-      "fingerprint": "8727a9e3eafaaf69e99ec5ad0a2ed09b38cce3ba",
+      "resolvedPath": "/Users/ishwaryasampath/Desktop/VR Unity/VRManuWarehouse/Library/PackageCache/com.unity.xr.meta-openxr@be94766ae5f9",
+      "fingerprint": "be94766ae5f973ac1eb3203d1504ce889ba04c27",
       "editorCompatibility": "6000.0.0a1",
-      "version": "2.4.0",
+      "version": "2.7.0",
       "source": "registry",
       "testable": false
     },
-    "com.unity.xr.openxr@1.17.0-pre.2": {
+    "com.unity.xr.openxr@1.18.0": {
       "name": "com.unity.xr.openxr",
       "displayName": "OpenXR Plugin",
-      "resolvedPath": "/Users/ishwaryasampath/Desktop/VR Unity/VRManuWarehouse/Library/PackageCache/com.unity.xr.openxr@22defdbf51c4",
-      "fingerprint": "22defdbf51c4572b5aaf6362b94bc3b27ec51471",
-      "editorCompatibility": "2022.3.0a1",
-      "version": "1.17.0-pre.2",
+      "resolvedPath": "/Users/ishwaryasampath/Desktop/VR Unity/VRManuWarehouse/Library/PackageCache/com.unity.xr.openxr@b5b77b4027be",
+      "fingerprint": "b5b77b4027bedfd34cf3503438ef08514754c437",
+      "editorCompatibility": "6000.0.0a1",
+      "version": "1.18.0",
       "source": "registry",
+      "testable": false
+    },
+    "com.unity.modules.xr@1.0.0": {
+      "name": "com.unity.modules.xr",
+      "displayName": "XR",
+      "resolvedPath": "/Users/ishwaryasampath/Desktop/VR Unity/VRManuWarehouse/Library/PackageCache/com.unity.modules.xr",
+      "version": "1.0.0",
+      "source": "builtin",
       "testable": false
     },
     "com.unity.xr.core-utils@2.6.0": {
@@ -107,19 +115,20 @@
       "source": "registry",
       "testable": false
     },
-    "com.unity.modules.xr@1.0.0": {
-      "name": "com.unity.modules.xr",
-      "displayName": "XR",
-      "resolvedPath": "/Users/ishwaryasampath/Desktop/VR Unity/VRManuWarehouse/Library/PackageCache/com.unity.modules.xr",
-      "version": "1.0.0",
-      "source": "builtin",
-      "testable": false
-    },
     "com.unity.modules.subsystems@1.0.0": {
       "name": "com.unity.modules.subsystems",
       "displayName": "Subsystems",
       "resolvedPath": "/Users/ishwaryasampath/Desktop/VR Unity/VRManuWarehouse/Library/PackageCache/com.unity.modules.subsystems",
       "version": "1.0.0",
+      "source": "builtin",
+      "testable": false
+    },
+    "com.unity.collections@6.6.0": {
+      "name": "com.unity.collections",
+      "displayName": "Collections",
+      "resolvedPath": "/Users/ishwaryasampath/Desktop/VR Unity/VRManuWarehouse/Library/PackageCache/com.unity.collections@10fff0607388",
+      "fingerprint": "10fff0607388aeb98b314cf1183d493c1e67b9ef",
+      "version": "6.6.0",
       "source": "builtin",
       "testable": false
     },
@@ -144,6 +153,14 @@
       "name": "com.unity.modules.jsonserialize",
       "displayName": "JSONSerialize",
       "resolvedPath": "/Users/ishwaryasampath/Desktop/VR Unity/VRManuWarehouse/Library/PackageCache/com.unity.modules.jsonserialize",
+      "version": "1.0.0",
+      "source": "builtin",
+      "testable": false
+    },
+    "com.unity.modules.physics@1.0.0": {
+      "name": "com.unity.modules.physics",
+      "displayName": "Physics",
+      "resolvedPath": "/Users/ishwaryasampath/Desktop/VR Unity/VRManuWarehouse/Library/PackageCache/com.unity.modules.physics",
       "version": "1.0.0",
       "source": "builtin",
       "testable": false
@@ -198,11 +215,40 @@
       "source": "builtin",
       "testable": false
     },
-    "com.unity.modules.physics@1.0.0": {
-      "name": "com.unity.modules.physics",
-      "displayName": "Physics",
-      "resolvedPath": "/Users/ishwaryasampath/Desktop/VR Unity/VRManuWarehouse/Library/PackageCache/com.unity.modules.physics",
-      "version": "1.0.0",
+    "com.unity.burst@2.0.0": {
+      "name": "com.unity.burst",
+      "displayName": "Burst",
+      "resolvedPath": "/Users/ishwaryasampath/Desktop/VR Unity/VRManuWarehouse/Library/PackageCache/com.unity.burst@626e66ab421b",
+      "fingerprint": "626e66ab421bf31cfa602bb20675290e2a514b01",
+      "version": "2.0.0",
+      "source": "builtin",
+      "testable": false
+    },
+    "com.unity.nuget.mono-cecil@1.11.6": {
+      "name": "com.unity.nuget.mono-cecil",
+      "displayName": "Mono Cecil",
+      "resolvedPath": "/Users/ishwaryasampath/Desktop/VR Unity/VRManuWarehouse/Library/PackageCache/com.unity.nuget.mono-cecil@ecb9724e46ff",
+      "fingerprint": "ecb9724e46fff855c46a4f37f0a3377a3cfffc06",
+      "editorCompatibility": "2019.4.0a1",
+      "version": "1.11.6",
+      "source": "registry",
+      "testable": false
+    },
+    "com.unity.test-framework@1.8.0": {
+      "name": "com.unity.test-framework",
+      "displayName": "Test Framework",
+      "resolvedPath": "/Users/ishwaryasampath/Desktop/VR Unity/VRManuWarehouse/Library/PackageCache/com.unity.test-framework@80f691d4262b",
+      "fingerprint": "80f691d4262b2aaf0b537d8eaac07de186b094b1",
+      "version": "1.8.0",
+      "source": "builtin",
+      "testable": false
+    },
+    "com.unity.test-framework.performance@6.6.0": {
+      "name": "com.unity.test-framework.performance",
+      "displayName": "Performance testing API",
+      "resolvedPath": "/Users/ishwaryasampath/Desktop/VR Unity/VRManuWarehouse/Library/PackageCache/com.unity.test-framework.performance@54c5bd86aedb",
+      "fingerprint": "54c5bd86aedbb8c4ad1df881afeb116ee57eea09",
+      "version": "6.6.0",
       "source": "builtin",
       "testable": false
     },
@@ -243,6 +289,15 @@
       "displayName": "Physics 2D",
       "resolvedPath": "/Users/ishwaryasampath/Desktop/VR Unity/VRManuWarehouse/Library/PackageCache/com.unity.modules.physics2d",
       "version": "1.0.0",
+      "source": "builtin",
+      "testable": false
+    },
+    "com.unity.ext.nunit@2.1.0": {
+      "name": "com.unity.ext.nunit",
+      "displayName": "Custom NUnit",
+      "resolvedPath": "/Users/ishwaryasampath/Desktop/VR Unity/VRManuWarehouse/Library/PackageCache/com.unity.ext.nunit@0198eae3b53e",
+      "fingerprint": "0198eae3b53e4b243332e89e4af7bd396715ad55",
+      "version": "2.1.0",
       "source": "builtin",
       "testable": false
     },

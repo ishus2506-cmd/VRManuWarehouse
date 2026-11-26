@@ -142,6 +142,7 @@
 -define:TEXTCORE_FONT_ENGINE_1_5_OR_NEWER
 -define:TEXTCORE_TEXT_ENGINE_1_5_OR_NEWER
 -define:TEXTCORE_FONT_ENGINE_1_6_OR_NEWER
+-define:LIFECYCLE_APIS_AVAILABLE
 -define:CSHARP_7_OR_LATER
 -define:CSHARP_7_3_OR_NEWER
 -r:"/Applications/Unity/Hub/Editor/6000.6.5f1/Unity.app/Contents/Resources/Scripting/BCLExtensions/TargetingPacks/netstandard2.1/ref/Microsoft.Bcl.AsyncInterfaces.dll"
@@ -427,8 +428,8 @@
 -analyzer:"/Applications/Unity/Hub/Editor/6000.6.5f1/Unity.app/Contents/Resources/BuildPipeline/Unity.SourceGenerators/Unity.UIToolkit.SourceGenerator.dll"
 -analyzer:"/Applications/Unity/Hub/Editor/6000.6.5f1/Unity.app/Contents/Resources/Scripting/BCLExtensions/TargetingPacks/netstandard2.1/analyzers/dotnet/roslyn4.0/cs/Microsoft.Extensions.Logging.Generators.dll"
 -analyzer:"/Applications/Unity/Hub/Editor/6000.6.5f1/Unity.app/Contents/Resources/Scripting/BCLExtensions/TargetingPacks/netstandard2.1/analyzers/dotnet/roslyn4.0/cs/System.Text.Json.SourceGeneration.dll"
-"Library/PackageCache/com.unity.xr.openxr@22defdbf51c4/Runtime/RuntimeDebugger/DebuggerState.cs"
-"Library/PackageCache/com.unity.xr.openxr@22defdbf51c4/Runtime/RuntimeDebugger/RuntimeDebuggerOpenXRFeature.cs"
+"Library/PackageCache/com.unity.xr.openxr@b5b77b4027be/Runtime/RuntimeDebugger/DebuggerState.cs"
+"Library/PackageCache/com.unity.xr.openxr@b5b77b4027be/Runtime/RuntimeDebugger/RuntimeDebuggerOpenXRFeature.cs"
 -langversion:9.0
 /deterministic
 /optimize+

@@ -6,7 +6,9 @@ Library/Bee/artifacts/mvdfrm/Unity.XR.CoreUtils.ref.dll_43C3F3D2DDA16B30.mvfrm
 Library/Bee/artifacts/mvdfrm/Unity.XR.Management.Editor.ref.dll_F30CD5F571FAE786.mvfrm
 Library/Bee/artifacts/mvdfrm/Unity.XR.Management.ref.dll_62CB68A5D089E6DB.mvfrm
 Library/Bee/artifacts/mvdfrm/Unity.XR.Simulation.ref.dll_21D440A5E7C3697F.mvfrm
+Library/Bee/artifacts/mvdfrm/UnityEditor.TestRunner.ref.dll_DE1D13444BAAFBE7.mvfrm
 Library/Bee/artifacts/mvdfrm/UnityEditor.UI.ref.dll_BD0E97F52A0DF729.mvfrm
+Library/Bee/artifacts/mvdfrm/UnityEngine.TestRunner.ref.dll_AA3B5DF2776E59D2.mvfrm
 Library/Bee/artifacts/mvdfrm/UnityEngine.UI.ref.dll_79746E5030301F94.mvfrm
 Library/Bee/artifacts/mvdfrm/Unity.Android.Gradle.dll_905015E2EB6D2877.mvfrm
 Library/Bee/artifacts/mvdfrm/Unity.Android.Types.dll_9EF55185C79BABB5.mvfrm
@@ -173,3 +175,4 @@ Library/Bee/artifacts/mvdfrm/UnityEngine.VirtualTexturingModule.dll_6E281C616495
 Library/Bee/artifacts/mvdfrm/UnityEngine.WindModule.dll_4AE649801CCF15DF.mvfrm
 Library/Bee/artifacts/mvdfrm/UnityEngine.XRModule.dll_4C55195B577BB7C1.mvfrm
 Library/Bee/artifacts/mvdfrm/UnityEngine.dll_120C80F60216383F.mvfrm
+Library/Bee/artifacts/mvdfrm/Unity.Collections.LowLevel.ILSupport.dll_EE544B55637299A5.mvfrm

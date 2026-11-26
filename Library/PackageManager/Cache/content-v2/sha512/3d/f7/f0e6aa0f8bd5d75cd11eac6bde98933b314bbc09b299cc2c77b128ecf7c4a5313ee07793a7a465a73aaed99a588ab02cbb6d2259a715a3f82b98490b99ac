@@ -1,1 +1,0 @@
-{"status":"Valid","reason":"Signature is ok","isLegacy":false,"attestation":{"version":1,"format":"archive","integrity":"sha256-Y+qfa7nOCdFVPMWLp+EXZ8cBrZ4cSUDmrp4XIxzc6cw=","packageName":"com.unity.xr.meta-openxr","packageVersion":"2.4.0","publishingChannel":"unity","entitlementKeys":[]}}

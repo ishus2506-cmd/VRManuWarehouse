@@ -1,3 +1,10 @@
+Library/Bee/artifacts/mvdfrm/Unity.Burst.ref.dll_A43E80D48102A6F4.mvfrm
+Library/Bee/artifacts/mvdfrm/Unity.Collections.Editor.ref.dll_94629FB7B2A83F68.mvfrm
+Library/Bee/artifacts/mvdfrm/Unity.Collections.Tests.CoreCLR.InternalJobNestedPrivate.ref.dll_F7703ED216827DB8.mvfrm
+Library/Bee/artifacts/mvdfrm/Unity.Collections.Tests.CoreCLR.PrivateJobNested.ref.dll_30F171C952B0592D.mvfrm
+Library/Bee/artifacts/mvdfrm/Unity.Collections.Tests.CoreCLR.ProtectedJobNested.ref.dll_063398E05395DA92.mvfrm
+Library/Bee/artifacts/mvdfrm/Unity.Collections.Tests.CoreCLR.PublicJobPrivateGeneric.ref.dll_1E443986404FFC22.mvfrm
+Library/Bee/artifacts/mvdfrm/Unity.Collections.ref.dll_CB2B1FA2A63FF8D9.mvfrm
 Library/Bee/artifacts/mvdfrm/Unity.EditorCoroutines.Editor.ref.dll_728C78151872B5E7.mvfrm
 Library/Bee/artifacts/mvdfrm/Unity.InputSystem.ForUI.Editor.ref.dll_D8E9CCF4FBC84675.mvfrm
 Library/Bee/artifacts/mvdfrm/Unity.InputSystem.ForUI.ref.dll_AAF6E30B590FA4FC.mvfrm
@@ -21,6 +28,8 @@ Library/Bee/artifacts/mvdfrm/Unity.XR.CompositionLayers.UIInteraction.ref.dll_8B
 Library/Bee/artifacts/mvdfrm/Unity.XR.CompositionLayers.ref.dll_7EBABA912734F34A.mvfrm
 Library/Bee/artifacts/mvdfrm/Unity.XR.CoreUtils.Editor.ref.dll_64E0B5FD94D55F81.mvfrm
 Library/Bee/artifacts/mvdfrm/Unity.XR.CoreUtils.ref.dll_43C3F3D2DDA16B30.mvfrm
+Library/Bee/artifacts/mvdfrm/Unity.XR.Hands.Analytics.Editor.ref.dll_BB6EA5B21017AE17.mvfrm
+Library/Bee/artifacts/mvdfrm/Unity.XR.Hands.Analytics.Hooks.Editor.ref.dll_2403186D03DE7735.mvfrm
 Library/Bee/artifacts/mvdfrm/Unity.XR.Hands.Editor.ref.dll_84CAB73474949E1F.mvfrm
 Library/Bee/artifacts/mvdfrm/Unity.XR.Hands.ref.dll_865B47FD28075AB2.mvfrm
 Library/Bee/artifacts/mvdfrm/Unity.XR.Management.Editor.ref.dll_F30CD5F571FAE786.mvfrm
@@ -29,6 +38,8 @@ Library/Bee/artifacts/mvdfrm/Unity.XR.MetaOpenXR.Editor.ref.dll_5FF33D6B764F7260
 Library/Bee/artifacts/mvdfrm/Unity.XR.MetaOpenXR.ref.dll_01A2FBDC8BC3F661.mvfrm
 Library/Bee/artifacts/mvdfrm/Unity.XR.OpenXR.Editor.ref.dll_6C396AD1597A1CC5.mvfrm
 Library/Bee/artifacts/mvdfrm/Unity.XR.OpenXR.Features.ConformanceAutomation.ref.dll_877B81E1388A9773.mvfrm
+Library/Bee/artifacts/mvdfrm/Unity.XR.OpenXR.Features.MetaHandMeshData.Editor.ref.dll_7F3F123665F99027.mvfrm
+Library/Bee/artifacts/mvdfrm/Unity.XR.OpenXR.Features.MetaHandMeshData.ref.dll_85C5341E69B8E82A.mvfrm
 Library/Bee/artifacts/mvdfrm/Unity.XR.OpenXR.Features.MetaQuestSupport.Editor.ref.dll_E0B65E0CFF093DC0.mvfrm
 Library/Bee/artifacts/mvdfrm/Unity.XR.OpenXR.Features.MetaQuestSupport.ref.dll_2FDD1D6A560CF501.mvfrm
 Library/Bee/artifacts/mvdfrm/Unity.XR.OpenXR.Features.OculusQuestSupport.Editor.ref.dll_925A62FDF6EBE69C.mvfrm
@@ -179,3 +190,4 @@ Library/Bee/artifacts/mvdfrm/UnityEngine.VFXModule.dll_A55EA864A9BF1A55.mvfrm
 Library/Bee/artifacts/mvdfrm/UnityEngine.VirtualTexturingModule.dll_6E281C6164950A94.mvfrm
 Library/Bee/artifacts/mvdfrm/UnityEngine.XRModule.dll_4C55195B577BB7C1.mvfrm
 Library/Bee/artifacts/mvdfrm/UnityEngine.dll_120C80F60216383F.mvfrm
+Library/Bee/artifacts/mvdfrm/Unity.Collections.LowLevel.ILSupport.dll_EE544B55637299A5.mvfrm
