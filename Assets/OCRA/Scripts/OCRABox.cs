@@ -20,8 +20,8 @@ public class OCRABox : MonoBehaviour
     Transform rightGripHand;
     Vector3 leftGripLocalOffset;
     Vector3 rightGripLocalOffset;
-    Vector3 singleGripLocalOffset;
-    Quaternion singleGripLocalRotation;
+    Quaternion leftGripLocalRotation;
+    Quaternion rightGripLocalRotation;
     Quaternion gripRotationOffset=Quaternion.identity;
 
     public bool HasTrackedHands { get { return leftGripHand!=null || rightGripHand!=null; } }
@@ -42,14 +42,14 @@ public class OCRABox : MonoBehaviour
         {
             leftGripHand=hand;
             leftGripLocalOffset=localOffset;
+            leftGripLocalRotation=Quaternion.Inverse(hand.rotation)*transform.rotation;
         }
         else
         {
             rightGripHand=hand;
             rightGripLocalOffset=localOffset;
+            rightGripLocalRotation=Quaternion.Inverse(hand.rotation)*transform.rotation;
         }
-        singleGripLocalOffset=localOffset;
-        singleGripLocalRotation=Quaternion.Inverse(hand.rotation)*transform.rotation;
         return true;
     }
 
@@ -87,9 +87,16 @@ public class OCRABox : MonoBehaviour
         }
         else
         {
-            Transform hand=leftGripHand!=null ? leftGripHand : rightGripHand;
-            targetPosition=hand.TransformPoint(singleGripLocalOffset);
-            targetRotation=hand.rotation*singleGripLocalRotation*gripRotationOffset;
+            if(leftGripHand!=null)
+            {
+                targetRotation=leftGripHand.rotation*leftGripLocalRotation*gripRotationOffset;
+                targetPosition=leftGripHand.position-targetRotation*leftGripLocalOffset;
+            }
+            else
+            {
+                targetRotation=rightGripHand.rotation*rightGripLocalRotation*gripRotationOffset;
+                targetPosition=rightGripHand.position-targetRotation*rightGripLocalOffset;
+            }
         }
 
         body.MovePosition(targetPosition);
