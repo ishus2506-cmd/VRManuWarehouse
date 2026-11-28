@@ -55,6 +55,7 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
     bool cartonPathBlocked;
     Transform leftArm, rightArm, leftUpperArm, rightUpperArm, leftElbow, rightElbow, leftGlove, rightGlove;
     bool cartonOrientedForPacking;
+    bool visualQualityInspectionRecorded;
     bool caseClosedAndTaped;
     string taskPrompt = "Walk to the source tote and press E to lift the carton";
     Transform leftFinger1, leftFinger2, leftFinger3, rightFinger1, rightFinger2, rightFinger3;
@@ -269,15 +270,30 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
             if (!cartonOrientedForPacking) StartCoroutine(OrientCartonForPacking());
             return;
         }
-        if (heldBox != null && k.fKey.wasPressedThisFrame)
+        if(heldBox!=null && k.qKey.wasPressedThisFrame)
         {
-            if (!caseClosedAndTaped)
+            if(cartonOrientedForPacking && !visualQualityInspectionRecorded)
             {
-                caseClosedAndTaped = true;
+                visualQualityInspectionRecorded=true;
+                heldBox.manualInspectionRecorded=true;
+                workCycleRecorder?.RegisterPhase("MANUAL_VISUAL_QUALITY_INSPECTION");
+                taskPrompt="Manual visual / go-no-go check recorded — press F to close and tape";
+                Debug.Log("[OCRA Task] Manual package/component condition check recorded. Barcode identification remains an automated line function.",this);
+            }
+            return;
+        }
+        if(heldBox!=null && k.fKey.wasPressedThisFrame)
+        {
+            if(!visualQualityInspectionRecorded)
+                taskPrompt="Press Q to perform the manual visual / go-no-go check first";
+            else if(!caseClosedAndTaped)
+            {
+                caseClosedAndTaped=true;
+                heldBox.manualCaseClosed=true;
                 heldBox.CloseCartonFlaps();
                 workCycleRecorder?.RegisterPhase("MANUAL_CASE_CLOSURE_AND_TAPE");
-                taskPrompt = "Carton flaps closed and taped — press E to place";
-                Debug.Log("[OCRA Task] Manual case closure/taping recorded. Barcode identification remains an automated line function.", this);
+                taskPrompt="Carton flaps closing and taped — wait, then press E to place";
+                Debug.Log("[OCRA Task] Manual case closure/taping recorded. Barcode identification remains an automated line function.",this);
             }
             return;
         }
@@ -290,10 +306,14 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
             taskPrompt = "Press R to orient the carton for packing";
             Debug.Log("[OCRA Task] Complete carton orientation before closing and placing.", this);
         }
-        else if (!caseClosedAndTaped)
+        else if(!visualQualityInspectionRecorded)
         {
-            taskPrompt = "Press F to close the carton flaps and apply tape";
-            Debug.Log("[OCRA Task] Complete the manual case-closing/taping action before placement.", this);
+            taskPrompt="Press Q to perform the manual visual / go-no-go check";
+        }
+        else if(!caseClosedAndTaped)
+        {
+            taskPrompt="Press F to close the carton flaps and apply tape";
+            Debug.Log("[OCRA Task] Complete manual case closure/taping before placement.",this);
         }
         else if (!heldBox.FlapsClosed)
         {
@@ -313,7 +333,8 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         }
         actionBusy = true;
         cartonOrientedForPacking = false;
-        caseClosedAndTaped = false;
+        visualQualityInspectionRecorded=false;
+        caseClosedAndTaped=false;
         taskPrompt = "Lift the carton to waist height; press R to orient for packing";
         workCycleRecorder?.RegisterPickStart(candidate);
         // Hands approach the two side faces; the source tote has a clear front access
@@ -328,7 +349,10 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
             heldBody.angularVelocity = Vector3.zero;
             heldBody.isKinematic = true;
         }
-        heldBox.held = true;
+        heldBox.held=true;
+        heldBox.manualOrientationRecorded=false;
+        heldBox.manualInspectionRecorded=false;
+        heldBox.manualCaseClosed=false;
         actionRecorder?.BeginPick(heldBox);
 
         Vector3 startPos = heldBox.transform.position;
@@ -371,8 +395,9 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         heldBox.transform.rotation = to;
         SetHandsForCarry();
         cartonOrientedForPacking = true;
+        heldBox.manualOrientationRecorded=true;
         workCycleRecorder?.RegisterPhase("CARTON_ORIENTED_FOR_MANUAL_PACKING");
-        taskPrompt = "Oriented for packing — press F to close flaps and tape";
+        taskPrompt="Oriented for packing — press Q for manual visual / go-no-go check";
         actionBusy = false;
     }
 
@@ -421,9 +446,10 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         workCycleRecorder?.RegisterPlaceComplete(placed);
         heldBox = null;
         heldBody = null;
-        cartonOrientedForPacking = false;
-        caseClosedAndTaped = false;
-        taskPrompt = "Cycle complete — return to the source tote for the next carton";
+        cartonOrientedForPacking=false;
+        visualQualityInspectionRecorded=false;
+        caseClosedAndTaped=false;
+        taskPrompt="Cycle complete — return to the source tote for the next carton";
         yield return ReturnHandsToRest(.24f);
         actionBusy = false;
     }
@@ -884,7 +910,7 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         if (!enabled || (XRSettings.isDeviceActive)) return;
         GUI.Box(new Rect(12, Screen.height - 166, 390, 154), "OCRA — MANUAL PACKING / ORDER CONSOLIDATION");
         GUI.Label(new Rect(24, Screen.height - 136, 366, 20), "WASD: walk   Mouse: look   C: crouch   Shift: slow");
-        GUI.Label(new Rect(24, Screen.height - 114, 366, 20), "E: lift/place   R: orient carton   F: close flaps + tape");
+        GUI.Label(new Rect(24,Screen.height-114,366,20),"E: lift/place   R: orient   Q: visual check   F: fold + tape");
         GUI.Label(new Rect(24, Screen.height - 92, 366, 20), "F5 start  F6 stop  F7 spawn PASS  F8 spawn REJECT");
         GUI.Label(new Rect(24, Screen.height - 70, 366, 20), "F9 emergency stop  F10 reset   TAB unlock mouse");
         GUI.Label(new Rect(24, Screen.height - 44, 366, 36), taskPrompt);
