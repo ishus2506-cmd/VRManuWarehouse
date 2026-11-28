@@ -945,7 +945,7 @@ public static class OCRAWarehouseBuilder
         // Main pedestrian aisle sits between the south wall and south portal-column row.
         // Direct access spurs lead to the two manual cells via dedicated barrier gates.
         Box("MAIN_GREEN_PEDESTRIAN_SPINE",new Vector3(0,.018f,-13.55f),new Vector3(39,.018f,1.6f),green);
-        for(int x=-19;x<=25;x+=2)
+        for(int x=-19;x<=19;x+=2)
         {
             Box("Walkway edge marking",new Vector3(x,.034f,-12.75f),new Vector3(1.1f,.012f,.035f),white);
             Box("Walkway edge marking",new Vector3(x,.034f,-14.35f),new Vector3(1.1f,.012f,.035f),white);
