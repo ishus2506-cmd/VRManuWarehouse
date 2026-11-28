@@ -34,7 +34,7 @@ public static class OCRA_2026_ScopeRepair
         }
 
         if (!EditorUtility.DisplayDialog("Apply OCRA scope repair",
-            "Repairs the east-side palletiser/rack envelope, worker lane, existing worker/carton collision setup, and process marker board. The existing forklift-free material flow, conveyors, worker rig, tracking and recorder objects are preserved. Save a Git backup first.",
+            "Repairs the warehouse layout, worker lane, collision setup and process boards. It also enables the commissioning conveyor: rollers animate while running, cartons travel on the line, and START/STOP remains available by mouse. Save a Git backup first.",
             "Apply repair", "Cancel")) return;
 
         Undo.IncrementCurrentGroup();
@@ -72,6 +72,7 @@ public static class OCRA_2026_ScopeRepair
         FixPlayerAndTestCartonPhysics(factory);
         ReplaceMainPedestrianSpine(factory);
         BuildProcessWayfinding(factory);
+        ConfigureProductionLine(factory);
         OpenOperatorAccessGate(factory);
         RemoveLegacyProcessText(factory);
         AddCollisionAuditComponents(factory);
@@ -82,7 +83,7 @@ public static class OCRA_2026_ScopeRepair
         Undo.CollapseUndoOperations(undoGroup);
 
         EditorUtility.DisplayDialog("OCRA 2026 repair applied",
-            "The repair pass has been saved. Review the top-down scene and test the desktop and Quest worker paths in Play mode. No Unity compilation, headset or lab motion-capture validation is claimed.",
+            "The repair pass has been saved. The commissioning line is set to run on Play; use its START / STOP panel, and hold right mouse to look with the desktop worker. Review the scene and test the desktop and Quest paths. No Unity compilation, headset or lab motion-capture validation is claimed.",
             "OK");
     }
 
@@ -568,11 +569,8 @@ public static class OCRA_2026_ScopeRepair
 
     static void BuildProcessWayfinding(GameObject factory)
     {
-        // These rectangular boards are process-wayfinding panels, not ISO 7010 safety signs.
-        // They use simple warehouse pictograms and directional chevrons so the sequence
-        // is understood visually. Actual mandatory, warning, safe-condition and fire signs
-        // must use registered ISO 7010 artwork and ISO 3864 design rules; custom process
-        // pictograms must never be substituted for certified safety signs.
+        // Plain-language workflow wayfinding. These are process boards, not certified
+        // safety signs; mandatory / warning / emergency signage remains separate.
         float boardZ = 14.78f;
         Vector3[] centres = {
             new Vector3(-17.0f,2.05f,boardZ),
@@ -583,72 +581,50 @@ public static class OCRA_2026_ScopeRepair
             new Vector3(13.0f,2.05f,boardZ),
             new Vector3(18.0f,2.05f,boardZ)
         };
-        for (int i=0;i<centres.Length;i++)
+        string[] headings = {
+            "GOODS RECEIVING",
+            "BUFFER STORAGE",
+            "SKU PICK",
+            "RING SCAN",
+            "PACK & SEAL",
+            "QUALITY CHECK / SORT",
+            "OUTBOUND DISPATCH"
+        };
+        string[] instructions = {
+            "INBOUND MATERIAL",
+            "STAGE PALLETS AND TOTES",
+            "SELECT ONE LIGHT SKU",
+            "CONFIRM SKU AGAINST ORDER",
+            "PLACE, CLOSE AND LABEL",
+            "ACCEPT OR REJECT",
+            "TRANSFER TO OUTFEED"
+        };
+
+        for (int i = 0; i < centres.Length; i++)
         {
-            ProcessPanel("Process marker " + (i+1), centres[i], i);
-            if (i < centres.Length-1)
-                ProcessArrow("Process marker direction " + (i+1), centres[i]+new Vector3(2.65f,-.10f,0f));
+            ProcessPanel("Process marker " + (i + 1), centres[i], i + 1, headings[i], instructions[i]);
+            if (i < centres.Length - 1)
+                ProcessArrow("Process marker direction " + (i + 1),
+                    centres[i] + new Vector3(2.65f, -.10f, 0f));
         }
+
         // Only aisle A remains a storage rack after the right-hand row is cleared for the robot cell.
         RackAisleMarker(new Vector3(-15.0f,1.15f,5.15f), "A");
     }
 
-    static void ProcessPanel(string name, Vector3 c, int type)
+    static void ProcessPanel(string name, Vector3 c, int step, string heading, string instruction)
     {
         Cube(name + " backing", c, new Vector3(4.5f,1.35f,.10f), dark);
-        Material status = type == 5 ? processGreen : type == 3 ? processAmber : processBlue;
-        Cube(name + " status field", c+new Vector3(-1.78f,0f,-.065f), new Vector3(.72f,.72f,.035f), status);
-        // The worker-facing sequence is expressed entirely as physical pictograms and
-        // direction chevrons; no prose stage labels or step numbers are placed on the board.
-        ProcessGlyph(name, c+new Vector3(-1.78f,0f,-.09f), type);
-        foreach (float x in new float[] { c.x-1.55f, c.x+1.55f })
-            Cube(name + " wall bracket", new Vector3(x,c.y,14.88f), new Vector3(.08f,.12f,.28f), dark);
-    }
+        Cube(name + " number field", c + new Vector3(-1.60f,0f,-.065f),
+            new Vector3(.86f,1.02f,.035f), processBlue);
+        Text(name + " step number", c + new Vector3(-1.60f,0f,-.105f),
+            step.ToString("00"), .30f);
+        Text(name + " heading", c + new Vector3(.42f,.16f,-.105f), heading, .235f);
+        Text(name + " instruction", c + new Vector3(.42f,-.28f,-.105f), instruction, .125f);
 
-    static void ProcessGlyph(string name, Vector3 c, int type)
-    {
-        if (type == 0) // pallet / receiving
-        {
-            Cube(name+" pallet base", c+new Vector3(0,-.18f,-.04f), new Vector3(.38f,.06f,.24f), laneWhite);
-            for (int i=-1;i<=1;i++)
-                Cube(name+" pallet carton", c+new Vector3(i*.12f,.02f,-.04f), new Vector3(.10f,.32f,.16f), laneWhite);
-        }
-        else if (type == 1) // rack storage
-        {
-            Cube(name+" rack uprights", c, new Vector3(.06f,.42f,.05f), laneWhite);
-            Cube(name+" rack shelf", c+new Vector3(0,-.08f,0), new Vector3(.42f,.05f,.05f), laneWhite);
-        }
-        else if (type == 2) // tote / goods-to-person pick
-        {
-            Cube(name+" tote", c, new Vector3(.34f,.22f,.24f), laneWhite);
-            Cube(name+" picked carton", c+new Vector3(0,.18f,-.02f), new Vector3(.17f,.13f,.16f), laneWhite);
-            Cube(name+" hand cue", c+new Vector3(.24f,.10f,0), new Vector3(.08f,.08f,.04f), laneWhite);
-        }
-        else if (type == 3) // scan tunnel
-        {
-            Cube(name+" scan arch left", c+new Vector3(-.17f,0,0), new Vector3(.055f,.42f,.055f), laneWhite);
-            Cube(name+" scan arch right", c+new Vector3(.17f,0,0), new Vector3(.055f,.42f,.055f), laneWhite);
-            Cube(name+" scan arch beam", c+new Vector3(0,.20f,0), new Vector3(.39f,.05f,.055f), laneWhite);
-        }
-        else if (type == 4) // carton close/seal
-        {
-            Cube(name+" box", c, new Vector3(.32f,.25f,.24f), laneWhite);
-            Cube(name+" seal tape", c+new Vector3(0,.14f,-.03f), new Vector3(.055f,.02f,.28f), processAmber);
-        }
-        else if (type == 5) // pass / reject sort
-        {
-            Cube(name+" pass square", c+new Vector3(-.12f,0f,0f), new Vector3(.25f,.25f,.04f), laneWhite);
-            Cube(name+" pass tick stem", c+new Vector3(-.15f,-.005f,-.04f), new Vector3(.045f,.14f,.04f), processGreen);
-            Cube(name+" pass tick arm", c+new Vector3(-.06f,.025f,-.04f), new Vector3(.12f,.045f,.04f), processGreen);
-            Cube(name+" reject square", c+new Vector3(.18f,0f,0f), new Vector3(.25f,.25f,.04f), processRed);
-            Cube(name+" reject cross one", c+new Vector3(.18f,0f,-.04f), new Vector3(.045f,.19f,.04f), laneWhite).transform.rotation = Quaternion.Euler(0,0,45);
-            Cube(name+" reject cross two", c+new Vector3(.18f,0f,-.04f), new Vector3(.045f,.19f,.04f), laneWhite).transform.rotation = Quaternion.Euler(0,0,-45);
-        }
-        else // outbound pallet
-        {
-            Cube(name+" pallet base", c+new Vector3(0,-.18f,-.04f), new Vector3(.40f,.06f,.24f), laneWhite);
-            Cube(name+" outbound load", c+new Vector3(0,.03f,-.04f), new Vector3(.28f,.34f,.20f), laneWhite);
-        }
+        foreach (float x in new float[] { c.x - 1.55f, c.x + 1.55f })
+            Cube(name + " wall bracket", new Vector3(x,c.y,14.88f),
+                new Vector3(.08f,.12f,.28f), dark);
     }
 
     static void ProcessArrow(string name, Vector3 p)
@@ -716,6 +692,25 @@ public static class OCRA_2026_ScopeRepair
                 }
             }
         }
+    }
+
+    static void ConfigureProductionLine(GameObject factory)
+    {
+        OCRAProductionLineController line = factory.GetComponentInChildren<OCRAProductionLineController>(true);
+        if (line == null)
+        {
+            GameObject lineObject = new GameObject("OCRA_PRODUCTION_LINE_CONTROLLER");
+            Undo.RegisterCreatedObjectUndo(lineObject, "Create OCRA production line controller");
+            lineObject.transform.SetParent(factory.transform, false);
+            line = Undo.AddComponent<OCRAProductionLineController>(lineObject);
+        }
+
+        Undo.RecordObject(line, "Configure conveyor commissioning controls");
+        line.autoRunOnPlay = true;
+        line.rollerDegreesPerSecond = 420f;
+        line.conveyorSpeed = Mathf.Max(.35f, line.conveyorSpeed);
+        line.spawnInterval = Mathf.Max(2.5f, line.spawnInterval);
+        EditorUtility.SetDirty(line);
     }
 
     static void AddCollisionAuditComponents(GameObject factory)
