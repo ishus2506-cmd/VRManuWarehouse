@@ -136,6 +136,10 @@ public class OCRABox : MonoBehaviour
             {
                 if(hit==null || hit.isTrigger) continue;
                 if(hit.transform==transform || hit.transform.IsChildOf(transform)) continue;
+                // The carton starts inside the reusable tote. Its base and retaining
+                // cheeks are allowed during the first lift samples; other fixtures
+                // (bench, machine, rack, guard, conveyor frame) still block movement.
+                if(hit.name.StartsWith("Infeed tote") || hit.name.StartsWith("Outfeed tote")) continue;
                 return false;
             }
         }
