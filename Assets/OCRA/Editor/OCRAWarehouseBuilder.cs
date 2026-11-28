@@ -1104,6 +1104,9 @@ public static class OCRAWarehouseBuilder
         controller.xrayPoint = new Vector3(11f, 1.02f, 6.1f);
         controller.rejectPoint = new Vector3(15.7f, .255f, 7.55f);
         controller.acceptedPoint = new Vector3(19.0f, 1.02f, 6.1f);
+        var workerRig=GameObject.Find("XR_ORIGIN_QUEST_FIRST_PERSON");
+        var worker=workerRig!=null ? workerRig.GetComponent<OCRAFirstPersonWorkerController>() : null;
+        if(worker!=null) worker.productionLine=controller;
     }
 
     static void BuildQuestStation()
@@ -1120,9 +1123,33 @@ public static class OCRAWarehouseBuilder
         AddTrackedGloveVisual(left,true);
         AddTrackedGloveVisual(right,false);
         var tracking=rig.AddComponent<QuestTrackingRig>(); tracking.head=cam.transform; tracking.leftHand=left.transform; tracking.rightHand=right.transform;
-        var task=new GameObject("OCRA_ACTION_RECORDER"); task.transform.SetParent(root,false); var recorder=task.AddComponent<OCRAActionRecorder>();
-        var gl=left.AddComponent<XRHandBoxGrab>(); gl.handNode=UnityEngine.XR.XRNode.LeftHand; gl.handVisual=left.transform; gl.recorder=recorder;
-        var gr=right.AddComponent<XRHandBoxGrab>(); gr.handNode=UnityEngine.XR.XRNode.RightHand; gr.handVisual=right.transform; gr.recorder=recorder;
+        var task=new GameObject("OCRA_ACTION_RECORDER");
+        task.transform.SetParent(root,false);
+        var recorder=task.AddComponent<OCRAActionRecorder>();
+        var cycleRecorder=task.AddComponent<OCRAWorkCycleRecorder>();
+        recorder.leftHand=left.transform;
+        recorder.rightHand=right.transform;
+        recorder.head=cam.transform;
+
+        // The desktop rehearsal controller is always present. It yields when Quest
+        // XR is active, leaving the tracked HMD and controller hands in charge.
+        var worker=rig.AddComponent<OCRAFirstPersonWorkerController>();
+        worker.workerCamera=cam.GetComponent<Camera>();
+        worker.leftTrackedHand=left.transform;
+        worker.rightTrackedHand=right.transform;
+        worker.actionRecorder=recorder;
+        worker.workCycleRecorder=cycleRecorder;
+
+        var gl=left.AddComponent<XRHandBoxGrab>();
+        gl.handNode=UnityEngine.XR.XRNode.LeftHand;
+        gl.handVisual=left.transform;
+        gl.recorder=recorder;
+        gl.workCycleRecorder=cycleRecorder;
+        var gr=right.AddComponent<XRHandBoxGrab>();
+        gr.handNode=UnityEngine.XR.XRNode.RightHand;
+        gr.handVisual=right.transform;
+        gr.recorder=recorder;
+        gr.workCycleRecorder=cycleRecorder;
         var exposure = root.Find("OCRA_EXPOSURE_MONITOR").GetComponent<OCRAExposureMonitor>();
         exposure.headOrUpperTrunkProxy = cam.transform;
         exposure.leftHand = left.transform; exposure.rightHand = right.transform;
