@@ -73,6 +73,7 @@ public sealed class XRHandBoxGrab : MonoBehaviour
         if (held != null && secondary && !wasSecondaryPressed && cartonOriented && !caseClosed)
         {
             caseClosed = true;
+            held.CloseCartonFlaps();
             workCycleRecorder?.RegisterPhase("MANUAL_CASE_CLOSURE_AND_TAPE");
         }
 
