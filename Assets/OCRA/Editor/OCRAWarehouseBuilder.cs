@@ -989,9 +989,9 @@ public static class OCRAWarehouseBuilder
         // Source and destination reference markers align with the actual tote centres.
         foreach(float x in new float[]{4f,10f})
         {
-            FloorMarkingFloorMarkingCylinder("OCRA SOURCE position marker",new Vector3(x-1.55f,.006f,.48f),
+            FloorMarkingCylinder("OCRA SOURCE position marker",new Vector3(x-1.55f,.006f,.48f),
                 new Vector3(.22f,.006f,.22f),green);
-            FloorMarkingFloorMarkingCylinder("OCRA PLACE position marker",new Vector3(x+1.55f,.006f,.48f),
+            FloorMarkingCylinder("OCRA PLACE position marker",new Vector3(x+1.55f,.006f,.48f),
                 new Vector3(.22f,.006f,.22f),safetyOrange);
         }
 
