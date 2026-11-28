@@ -211,13 +211,17 @@ public static class OCRAWarehouseBuilder
         ConveyorRun("Transfer conveyor",new Vector3(-3,.78f,-2.5f),new Vector3(0,0,5.5f),1.0f);
         ConveyorRun("Pack feed conveyor",new Vector3(-3,.78f,3),new Vector3(12,0,0),1.0f);
         // Cell discharge spurs connect the actual outfeed tote positions to the feed line.
-        ConveyorRun("Packing cell A takeaway spur",new Vector3(5.55f,.78f,1.50f),new Vector3(0,0,1.50f),.72f);
-        ConveyorRun("Packing cell B takeaway spur",new Vector3(11.55f,.78f,1.50f),new Vector3(0,0,1.50f),.72f);
-        ConveyorRun("Packing cell B return merge",new Vector3(11.55f,.78f,3.0f),new Vector3(-2.55f,0,0),.72f);
-        BuildBallTransferUnit("Packing cell A takeaway transfer",new Vector3(5.55f,.78f,3.0f),.72f);
-        BuildBallTransferUnit("Packing cell B takeaway transfer",new Vector3(11.55f,.78f,3.0f),.72f);
+        // Cell A transfers directly to the near edge of the main pack-feed belt.
+        ConveyorRun("Packing cell A takeaway spur",new Vector3(5.55f,.78f,1.39f),new Vector3(0,0,1.11f),.72f);
+        // Cell B reaches the same line via a short perpendicular return section.
+        ConveyorRun("Packing cell B takeaway spur",new Vector3(11.55f,.78f,1.39f),new Vector3(0,0,1.11f),.72f);
+        ConveyorRun("Packing cell B return merge",new Vector3(11.55f,.78f,2.5f),new Vector3(-2.55f,0,0),.72f);
+        // Ball-transfer units occupy the defined 90-degree handoff datums.
+        BuildBallTransferUnit("Packing cell A takeaway transfer",new Vector3(5.55f,.78f,2.5f),.72f);
+        BuildBallTransferUnit("Packing cell B takeaway transfer",new Vector3(11.55f,.78f,2.5f),.72f);
+        BuildBallTransferUnit("Packing cell B merge transfer",new Vector3(9f,.78f,2.5f),.72f);
         BuildBallTransferUnit("Inbound 90 degree ball transfer",new Vector3(-3,.78f,-2.5f),1.0f);
-        BuildBallTransferUnit("Pack-feed 90 degree ball transfer",new Vector3(9,.78f,3),1.0f);
+        BuildBallTransferUnit("Pack-feed to merge transfer",new Vector3(9,.78f,3.5f),1.0f);
         // The conveyor itself is the WIP buffer; remove the former row of eight
         // solid totes that obstructed the belt and moving carton path.
         PackingStation("PACK_CELL_A",new Vector3(4.0f,0,1.0f));
@@ -246,12 +250,15 @@ public static class OCRAWarehouseBuilder
 
         // The vertical merge passes through the open sealer portal, then turns east
         // through X-ray/barcode inspection and a guarded side aperture into palletising.
-        ConveyorRun("Packing merge conveyor", new Vector3(9.0f, .78f, 3.0f),
-            new Vector3(0, 0, 3.1f), 1.0f);
-        ConveyorRun("Inspection and sortation mainline", new Vector3(9.0f, .78f, 6.1f),
-            new Vector3(7.0f, 0, 0), 1.0f);
-        ConveyorRun("Accepted cartons into palletiser cell", new Vector3(16.0f, .78f, 6.1f),
-            new Vector3(3.0f, 0, 0), .92f);
+        ConveyorRun("Packing merge conveyor",new Vector3(9.0f,.78f,3.5f),
+            new Vector3(0,0,2.6f),1.0f);
+        // Inspection line terminates at a defined pass/reject diverter table. The
+        // accepted route starts beyond the diverter; the reject spur leaves diagonally.
+        ConveyorRun("Inspection and sortation mainline",new Vector3(9.0f,.78f,6.1f),
+            new Vector3(5.5f,0,0),1.0f);
+        BuildBallTransferUnit("Inspection pass reject diverter transfer",new Vector3(14.5f,.78f,6.1f),1.0f);
+        ConveyorRun("Accepted cartons into palletiser cell",new Vector3(14.5f,.78f,6.1f),
+            new Vector3(4.5f,0,0),.92f);
         BuildPalletiserSideTransferGuard();
 
         // Inline X-ray inspection tunnel: OPEN portal around the existing conveyor.
@@ -359,8 +366,8 @@ public static class OCRAWarehouseBuilder
             new Vector3(.16f, .12f, .16f), red);
 
         // Reject spur and reject bin: non-conforming packages do not continue to palletizing.
-        ConveyorRun("Reject spur conveyor", new Vector3(14.5f, .78f, 6.1f),
-            new Vector3(1.0f, 0, 1.4f), .72f);
+        ConveyorRun("Reject spur conveyor",new Vector3(14.5f,.78f,6.1f),
+            new Vector3(1.0f,0,1.4f),.72f);
         // Open reject tote at the spur discharge; the carton can drop into the bin.
         // Reject tote is contained entirely outside the palletiser fence (x<16 m).
         // The 720 mm reject spur enters the open top with clearance to the tote walls.
@@ -676,7 +683,8 @@ public static class OCRAWarehouseBuilder
         // palletiser transfer has guarded service-side drives outside this opening.
         // Do not generate generic side motors where they would intrude into those envelopes.
         bool integratedDrive=name=="Packing merge conveyor" ||
-                             name=="Accepted cartons into palletiser cell";
+                             name=="Accepted cartons into palletiser cell" ||
+                             name=="Packing cell B return merge";
         if(length>1.8f && !integratedDrive)
         {
             Vector3 drive=centre-direction*(length*.28f)+sideAxis*(width*.82f)+Vector3.down*.30f;
@@ -1116,7 +1124,7 @@ public static class OCRAWarehouseBuilder
         AddFloorDirectionArrow("Pack feed process direction marking",new Vector3(1f,0,4.12f),Vector3.right,.62f,.28f,white);
         AddFloorDirectionArrow("Cell A takeaway direction marking",new Vector3(6.15f,0,.70f),Vector3.forward,.54f,.24f,white);
         AddFloorDirectionArrow("Cell B takeaway direction marking",new Vector3(12.15f,0,.70f),Vector3.forward,.54f,.24f,white);
-        AddFloorDirectionArrow("Sealer merge direction marking",new Vector3(9.82f,0,4.55f),Vector3.forward,.62f,.28f,white);
+        AddFloorDirectionArrow("Sealer merge direction marking",new Vector3(9.82f,0,4.8f),Vector3.forward,.62f,.28f,white);
         AddFloorDirectionArrow("Inspection line direction marking",new Vector3(12.4f,0,7.12f),Vector3.right,.62f,.28f,white);
         AddFloorDirectionArrow("Reject spur direction marking",new Vector3(15.53f,0,6.42f),new Vector3(1f,0f,1.4f),.48f,.22f,safetyYellow);
         AddFloorDirectionArrow("Palletiser infeed direction marking",new Vector3(17.45f,0,7.18f),Vector3.right,.62f,.28f,white);
