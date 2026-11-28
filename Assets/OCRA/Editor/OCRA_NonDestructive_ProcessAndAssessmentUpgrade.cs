@@ -103,27 +103,11 @@ public static class OCRA_NonDestructive_ProcessAndAssessmentUpgrade
         FloorArrow("Flow link packing to inspection", new Vector3(9.0f,.055f,4.45f), Vector3.forward, .85f, green);
     }
 
-    static void Sign(string title, Vector3 center, string subtitle)
-    {
-        Cube("Sequence sign post", center + Vector3.down*.72f, new Vector3(.07f,1.44f,.07f), dark);
-        Cube("Sequence sign board", center, new Vector3(2.7f,.62f,.10f), dark);
-        Text(title, center + new Vector3(0,.10f,-.058f), .105f, Color.white);
-        Text(subtitle, center + new Vector3(0,-.14f,-.058f), .070f, new Color(.88f,.90f,.88f));
-    }
+    // Do not add process sign boards: sequence is conveyed by the physical line.
+    static void Sign(string title, Vector3 center, string subtitle) { }
 
-    static void Text(string value, Vector3 pos, float size, Color color)
-    {
-        GameObject go = new GameObject("OCRA sequence sign text");
-        go.transform.SetParent(root, false);
-        go.transform.position = pos;
-        TextMesh tm = go.AddComponent<TextMesh>();
-        tm.text = value;
-        tm.fontSize = 42;
-        tm.characterSize = size;
-        tm.anchor = TextAnchor.MiddleCenter;
-        tm.alignment = TextAlignment.Center;
-        tm.color = color;
-    }
+    // Text is intentionally not used anywhere in the warehouse scene.
+    static void Text(string value, Vector3 pos, float size, Color color) { }
 
     static void FloorArrow(string name, Vector3 pos, Vector3 direction, float length, Material mat)
     {
