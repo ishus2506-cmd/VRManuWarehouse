@@ -13,6 +13,7 @@ public class OCRAProductionLineController : MonoBehaviour
     [Min(0.05f)] public float conveyorSpeed = 0.65f;
     [Min(0.1f)] public float cartonLength = 0.42f;
     [Min(0.1f)] public float spawnInterval = 2.5f;
+    [Min(1f)] public float rollerDegreesPerSecond = 420f;
     public bool autoRunOnPlay = false;
 
     [Header("Conveyor datum")]
@@ -29,6 +30,12 @@ public class OCRAProductionLineController : MonoBehaviour
     public int rejectedCount;
     public int inTransitCount;
 
+    class ConveyorRoller
+    {
+        public Transform transform;
+        public Quaternion baseLocalRotation;
+    }
+
     class Carton
     {
         public GameObject go;
@@ -39,6 +46,8 @@ public class OCRAProductionLineController : MonoBehaviour
     }
 
     readonly List<Carton> cartons = new List<Carton>();
+    readonly List<ConveyorRoller> conveyorRollers = new List<ConveyorRoller>();
+    float rollerPhase;
     Material cartonMaterial;
     Material passMaterial;
     Material rejectMaterial;
@@ -50,7 +59,8 @@ public class OCRAProductionLineController : MonoBehaviour
         cartonMaterial = MakeMaterial("Runtime corrugated carton", new Color(0.55f, 0.34f, 0.18f));
         passMaterial = MakeMaterial("Runtime accepted status", new Color(0.10f, 0.55f, 0.20f));
         rejectMaterial = MakeMaterial("Runtime rejected status", new Color(0.78f, 0.08f, 0.06f));
-        lineRunning = autoRunOnPlay;
+        CacheConveyorRollers();
+        lineRunning = autoRunOnPlay && !emergencyStopped;
         nextAutoSpawn = Time.time + spawnInterval;
     }
 
@@ -61,9 +71,53 @@ public class OCRAProductionLineController : MonoBehaviour
         Material m = new Material(shader); m.name = n; m.color = c; return m;
     }
 
+    void CacheConveyorRollers()
+    {
+        conveyorRollers.Clear();
+        GameObject factory = GameObject.Find("FACTORY_01_PRODUCTION_AND_PACKING");
+        Transform searchRoot = factory != null ? factory.transform : transform.root;
+
+        foreach (Transform candidate in searchRoot.GetComponentsInChildren<Transform>(true))
+        {
+            if (candidate == null || !candidate.gameObject.activeInHierarchy) continue;
+            string objectName = candidate.name.ToLowerInvariant();
+            // Bearings and decorative guards stay static; only actual steel rollers
+            // and powered end drums rotate around their own axles.
+            if (!objectName.Contains("steel roller") && !objectName.Contains("end drum"))
+                continue;
+
+            conveyorRollers.Add(new ConveyorRoller
+            {
+                transform = candidate,
+                baseLocalRotation = candidate.localRotation
+            });
+        }
+
+        if (conveyorRollers.Count == 0)
+            Debug.LogWarning("[OCRA Line] No conveyor steel rollers or end drums were found to animate.", this);
+        else
+            Debug.Log("[OCRA Line] Conveyor animation connected to " + conveyorRollers.Count + " rollers / drums.", this);
+    }
+
+    void AnimateConveyorRollers()
+    {
+        rollerPhase = Mathf.Repeat(rollerPhase + rollerDegreesPerSecond * Time.deltaTime, 360f);
+        Quaternion spin = Quaternion.AngleAxis(rollerPhase, Vector3.up);
+        for (int i = 0; i < conveyorRollers.Count; i++)
+        {
+            ConveyorRoller roller = conveyorRollers[i];
+            if (roller.transform == null) continue;
+            roller.transform.localRotation = roller.baseLocalRotation * spin;
+        }
+    }
+
     void Update()
     {
-        if (lineRunning && !emergencyStopped && Time.time >= nextAutoSpawn)
+        bool running = lineRunning && !emergencyStopped;
+        if (running)
+            AnimateConveyorRollers();
+
+        if (running && Time.time >= nextAutoSpawn)
         {
             SpawnCarton(false);
             nextAutoSpawn = Time.time + spawnInterval;
