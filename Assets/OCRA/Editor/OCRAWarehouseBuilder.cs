@@ -181,7 +181,7 @@ public static class OCRAWarehouseBuilder
         for(int row=0;row<2;row++) for(int col=0;col<3;col++)
         {
             float x=-17+col*3.2f, z=-10+row*3.1f;
-            PalletLoad("Inbound pallet load",new Vector3(x,.08f,z),1.2f,1.0f,1.35f,3,2);
+            PalletLoad("Inbound pallet load",new Vector3(x,0f,z),1.2f,1.0f,1.35f,3,2);
             FloorMarkingBox("Inbound pallet location border",new Vector3(x,.006f,z),new Vector3(1.45f,.008f,1.25f),safetyYellow);
         }
         // Manual sample/exception inspection bench. Barcode reading is handled by
@@ -335,18 +335,20 @@ public static class OCRAWarehouseBuilder
             new Vector3(.09f, .09f, .09f), red);
 
         // Barcode read arch and photoelectric sensors before sortation.
-        Box("Barcode reader arch left", new Vector3(13.1f, 1.75f, 6.1f),
-            new Vector3(.07f, 1.2f, .07f), darkSteel);
-        Box("Barcode reader arch right", new Vector3(14.1f, 1.75f, 6.1f),
-            new Vector3(.07f, 1.2f, .07f), darkSteel);
-        Box("Barcode reader crossbar", new Vector3(13.6f, 2.34f, 6.1f),
-            new Vector3(1.05f, .07f, .07f), darkSteel);
-        Box("Barcode scan head", new Vector3(13.6f, 2.22f, 6.1f),
-            new Vector3(.22f, .14f, .18f), red);
-        Box("Photoeye sensor left", new Vector3(13.0f, .98f, 5.55f),
-            new Vector3(.08f, .12f, .08f), safetyYellow);
-        Box("Photoeye sensor right", new Vector3(14.2f, .98f, 5.55f),
-            new Vector3(.08f, .12f, .08f), safetyYellow);
+        // Barcode reader is a proper portal across the conveyor width: its uprights
+        // sit outside the 1.0 m belt, with a transverse header and scan head above.
+        Box("Barcode reader arch left",new Vector3(13.6f,1.75f,5.55f),
+            new Vector3(.07f,1.2f,.07f),darkSteel);
+        Box("Barcode reader arch right",new Vector3(13.6f,1.75f,6.65f),
+            new Vector3(.07f,1.2f,.07f),darkSteel);
+        Box("Barcode reader crossbar",new Vector3(13.6f,2.34f,6.1f),
+            new Vector3(.07f,.07f,1.18f),darkSteel);
+        Box("Barcode scan head",new Vector3(13.6f,2.22f,6.1f),
+            new Vector3(.22f,.14f,.18f),red);
+        Box("Photoeye infeed left",new Vector3(13.0f,.98f,5.55f),new Vector3(.08f,.12f,.08f),safetyYellow);
+        Box("Photoeye infeed right",new Vector3(13.0f,.98f,6.65f),new Vector3(.08f,.12f,.08f),safetyYellow);
+        Box("Photoeye outfeed left",new Vector3(14.2f,.98f,5.55f),new Vector3(.08f,.12f,.08f),safetyYellow);
+        Box("Photoeye outfeed right",new Vector3(14.2f,.98f,6.65f),new Vector3(.08f,.12f,.08f),safetyYellow);
         Box("Xray infeed pinch guard", new Vector3(10.0f, .90f, 5.56f),
             new Vector3(.55f, .16f, .08f), safetyYellow);
         Box("Xray outfeed pinch guard", new Vector3(12.0f, .90f, 5.56f),
@@ -464,8 +466,8 @@ public static class OCRAWarehouseBuilder
         // Belt is 1.35 m wide; the mesh tunnel provides 1.65 m clear internal width.
         // Its 1.55 m clear height allows pallet loads to pass while preventing hand access.
         float transferX = 20.0f;
-        float tunnelZCenter = 4.0f;
-        float tunnelZLength = 2.2f;
+        float tunnelZCenter=3.5f;
+        float tunnelZLength=1.2f;
         float tunnelSideX = .84f; // 1.68 m clear width around the 1.35 m roller conveyor.
         foreach (int side in new int[] { -1, 1 })
         {
@@ -543,8 +545,8 @@ public static class OCRAWarehouseBuilder
         Cylinder("Palletizer turntable",new Vector3(20,.545f,5.1f),
             new Vector3(2.0f,.30f,2.0f),darkSteel);
         // Pallet outfeed now crosses the fence at 90 degrees through the guarded tunnel.
-        ConveyorRun("Finished pallet outfeed rollers",new Vector3(20,.78f,5.1f),
-            new Vector3(0,0,-4.5f),1.35f);
+        ConveyorRun("Finished pallet outfeed rollers",new Vector3(20,.78f,4.1f),
+            new Vector3(0,0,-3.5f),1.35f);
         ConveyorRun("Finished pallet outfeed to staging",new Vector3(20,.78f,.6f),
             new Vector3(0,0,-9.1f),1.35f);
 
@@ -568,7 +570,12 @@ public static class OCRAWarehouseBuilder
             Cylinder("Palletizer stack light segment", (Vector3)item, new Vector3(.12f, .12f, .12f), red);
 
         // Physical floor marking defines the robot exclusion zone and operator access route.
-        ZoneBoundary("ROBOT CELL EXCLUSION", new Vector3(20, .025f, 7.5f), 8.5f, 7.5f, safetyYellow);
+        // Robot-cell boundary is interrupted only where the guarded pallet outfeed crosses it.
+        FloorMarkingBox("ROBOT CELL EXCLUSION front west",new Vector3(17.375f,.006f,3.75f),new Vector3(3.25f,.006f,.045f),safetyYellow);
+        FloorMarkingBox("ROBOT CELL EXCLUSION front east",new Vector3(22.625f,.006f,3.75f),new Vector3(3.25f,.006f,.045f),safetyYellow);
+        FloorMarkingBox("ROBOT CELL EXCLUSION rear",new Vector3(20f,.006f,11.25f),new Vector3(8.5f,.006f,.045f),safetyYellow);
+        FloorMarkingBox("ROBOT CELL EXCLUSION west",new Vector3(15.75f,.006f,7.5f),new Vector3(.045f,.006f,7.5f),safetyYellow);
+        FloorMarkingBox("ROBOT CELL EXCLUSION east",new Vector3(24.25f,.006f,7.5f),new Vector3(.045f,.006f,7.5f),safetyYellow);
     }
 
     static void ConveyorRun(string name, Vector3 start, Vector3 delta, float width)
