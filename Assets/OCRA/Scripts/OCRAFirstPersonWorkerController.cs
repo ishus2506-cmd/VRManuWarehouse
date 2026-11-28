@@ -33,7 +33,7 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
     [Header("Manual handling")]
     public float pickReach = 1.15f;
     public float pickConeDegrees = 65f;
-    public Vector3 carryOffset = new Vector3(0f, -0.27f, 0.58f);
+    public Vector3 carryOffset = new Vector3(0f,-0.42f,0.58f);
     public float reachDuration = 0.38f;
     public float liftDuration = 0.52f;
     public float placeForwardDistance = 0.82f;
@@ -632,7 +632,7 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
             if(other==null || other==box) continue;
             if(other.transform.localPosition.x>1.2f) stackCount++;
         }
-        position = cell.TransformPoint(new Vector3(1.55f, .83f + stackCount*.29f, 0f));
+        position = cell.TransformPoint(new Vector3(1.55f,.985f+stackCount*.29f,0f));
         rotation = Quaternion.Euler(0f, cell.eulerAngles.y, 0f);
         return true;
     }
