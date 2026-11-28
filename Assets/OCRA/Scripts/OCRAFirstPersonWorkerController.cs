@@ -295,6 +295,10 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
             taskPrompt = "Press F to close the carton flaps and apply tape";
             Debug.Log("[OCRA Task] Complete the manual case-closing/taping action before placement.", this);
         }
+        else if (!heldBox.FlapsClosed)
+        {
+            taskPrompt = "Finish closing the carton flaps before placing";
+        }
         else
             StartCoroutine(PlaceSequence());
     }
@@ -458,8 +462,7 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         Vector3 delta=to-from;
         float distance=delta.magnitude;
         if(distance<.001f) return true;
-        Bounds bounds=GetBoxBounds(heldBox);
-        Vector3 halfExtents=bounds.extents*.94f;
+        Vector3 halfExtents=GetBoxLocalHalfExtents(heldBox,.06f);
         Physics.SyncTransforms();
         RaycastHit[] hits=Physics.BoxCastAll(from,halfExtents,delta/distance,rotation,distance,
             Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore);
@@ -482,6 +485,7 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
     {
         if(heldBox!=null)
         {
+            workCycleRecorder?.CancelCurrentCycle(reason);
             heldBox.held=false;
             if(heldBody!=null)
             {
@@ -584,6 +588,14 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         return new Bounds(box.transform.position,new Vector3(.36f,.28f,.30f));
     }
 
+    Vector3 GetBoxLocalHalfExtents(OCRABox box,float inset=.0f)
+    {
+        BoxCollider boxCollider=box.GetComponent<BoxCollider>();
+        if(boxCollider==null) return GetBoxBounds(box).extents*(1f-inset);
+        Vector3 scaled=Vector3.Scale(boxCollider.size,box.transform.lossyScale);
+        return new Vector3(Mathf.Abs(scaled.x),Mathf.Abs(scaled.y),Mathf.Abs(scaled.z))*.5f*(1f-inset);
+    }
+
     bool TryGetDestinationPose(OCRABox box, out Vector3 position, out Quaternion rotation)
     {
         position = Vector3.zero;
@@ -607,8 +619,8 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
 
     bool IsPlacementClear(OCRABox box, Vector3 position, Quaternion rotation)
     {
-        Bounds bounds = GetBoxBounds(box);
-        Collider[] overlaps = Physics.OverlapBox(position, bounds.extents * .94f, rotation,
+        Vector3 halfExtents=GetBoxLocalHalfExtents(box,.06f);
+        Collider[] overlaps = Physics.OverlapBox(position,halfExtents,rotation,
             Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
         foreach (Collider hit in overlaps)
         {
@@ -654,10 +666,17 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
 
     void UpdateHeldBox()
     {
-        if (heldBox == null || actionBusy) return;
-        heldBox.transform.SetPositionAndRotation(
-            workerCamera.transform.TransformPoint(carryOffset),
-            Quaternion.Euler(0f, heldBox.transform.eulerAngles.y, 0f));
+        if(heldBox==null || actionBusy) return;
+        Vector3 target=workerCamera.transform.TransformPoint(carryOffset);
+        Quaternion targetRotation=Quaternion.Euler(0f,heldBox.transform.eulerAngles.y,0f);
+        Vector3 current=heldBox.transform.position;
+        if(!CanSweepHeldCarton(current,target,targetRotation))
+        {
+            taskPrompt="Carton movement is obstructed — clear the path before walking";
+            horizontalVelocity=Vector3.zero;
+            return;
+        }
+        heldBox.transform.SetPositionAndRotation(target,targetRotation);
         SetHandsForCarry();
     }
 
