@@ -75,6 +75,16 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         playerTrigger = GetComponent<CapsuleCollider>();
         rigBody = GetComponent<Rigidbody>();
 
+        // The warehouse scene was saved with FreezeRotationX/Y/Z (112). That prevents
+        // the worker root from yawing. Keep it upright, but explicitly allow Y rotation.
+        if (rigBody != null)
+        {
+            rigBody.constraints =
+                (rigBody.constraints & ~RigidbodyConstraints.FreezeRotationY) |
+                RigidbodyConstraints.FreezeRotationX |
+                RigidbodyConstraints.FreezeRotationZ;
+        }
+
         cameraHeight = standingCameraHeight;
         var lp = workerCamera.transform.localPosition; lp.y = standingCameraHeight; workerCamera.transform.localPosition = lp;
         CreateDesktopArms();
@@ -90,58 +100,68 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
             SetXRProxyVisibility(xrActive);
             xrWasActive = xrActive;
         }
-        if (xrActive)
-        {
-            // The real HMD/controller pose and existing XRHandBoxGrab own the XR session.
-            SetDesktopArmsVisible(false);
-            return;
-        }
-        SetDesktopArmsVisible(true);
+        // Do not disable desktop locomotion merely because a Quest is connected.
+        // Root movement/yaw remain available from keyboard/mouse; XR still owns head
+        // and hand poses and the XR grab path when an HMD is active.
+        SetDesktopArmsVisible(!xrActive);
         HandleMouseLook();
         HandleMovement();
-        HandleTaskInput();
-        UpdateHeldBox();
-        UpdateArms();
+
+        if (!xrActive)
+        {
+            HandleTaskInput();
+            UpdateHeldBox();
+            UpdateArms();
+        }
     }
 
-    // Desktop look is deliberately separated from left-click equipment interaction.
-    // Hold the right mouse button and move the mouse to turn/look; arrow keys provide
-    // a keyboard-only yaw alternative. The cursor is released whenever look is not held.
+    [Header("Worker orientation")]
+    public float keyboardTurnSpeed = 135f;
+
+    // WASD remains translation. Left/right arrow keys rotate the worker body;
+    // hold the right mouse button and drag for continuous mouse look. Left-click
+    // stays free for the equipment controls.
     void HandleMouseLook()
     {
-        var mouse = Mouse.current;
-        var keyboard = Keyboard.current;
+        Mouse mouse = Mouse.current;
+        Keyboard keyboard = Keyboard.current;
+        float yawDelta = 0f;
 
         if (keyboard != null && keyboard.escapeKey.wasPressedThisFrame)
-        {
             Cursor.lockState = CursorLockMode.None;
-            return;
-        }
 
         if (mouse != null && mouse.rightButton.isPressed)
         {
             if (Cursor.lockState != CursorLockMode.Locked)
                 Cursor.lockState = CursorLockMode.Locked;
 
-            Vector2 delta = mouse.delta.ReadValue() * mouseSensitivity;
-            transform.Rotate(0f, delta.x, 0f, Space.World);
-            pitch = Mathf.Clamp(pitch - delta.y, -78f, 78f);
+            Vector2 delta = mouse.delta.ReadValue();
+            yawDelta += delta.x * mouseSensitivity;
+            pitch = Mathf.Clamp(pitch - delta.y * mouseSensitivity, -78f, 78f);
             workerCamera.transform.localRotation = Quaternion.Euler(pitch, 0f, 0f);
         }
-        else
+        else if (Cursor.lockState == CursorLockMode.Locked)
         {
-            if (Cursor.lockState == CursorLockMode.Locked)
-                Cursor.lockState = CursorLockMode.None;
-
-            if (keyboard != null)
-            {
-                float yaw = 0f;
-                if (keyboard.leftArrowKey.isPressed) yaw -= 90f;
-                if (keyboard.rightArrowKey.isPressed) yaw += 90f;
-                if (Mathf.Abs(yaw) > 0.001f)
-                    transform.Rotate(0f, yaw * Time.deltaTime, 0f, Space.World);
-            }
+            Cursor.lockState = CursorLockMode.None;
         }
+
+        if (keyboard != null)
+        {
+            if (keyboard.leftArrowKey.isPressed) yawDelta -= keyboardTurnSpeed * Time.deltaTime;
+            if (keyboard.rightArrowKey.isPressed) yawDelta += keyboardTurnSpeed * Time.deltaTime;
+        }
+
+        if (Mathf.Abs(yawDelta) > 0.0001f)
+            RotateWorkerYaw(yawDelta);
+    }
+
+    void RotateWorkerYaw(float degrees)
+    {
+        Quaternion target = Quaternion.Euler(0f, transform.eulerAngles.y + degrees, 0f);
+        if (rigBody != null && rigBody.isKinematic)
+            rigBody.MoveRotation(target);
+        else
+            transform.rotation = target;
     }
 
     void OnDisable()
