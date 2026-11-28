@@ -1,9 +1,15 @@
 Element,Value,Classification,Source/Notes
-Main hall footprint,36 m x 24 m,Engineering assumption,Not measured from video
-Structural clear height,7.6 m,Engineering assumption,Not measured from video
-Rack frame height,5.6 m,Engineering assumption,Not manufacturer data
-Packing bench height,0.90 m,Engineering assumption,Ergonomic starting value; verify against anthropometry and actual task
-Conveyor working height,0.78 m,Engineering assumption,Design starting value
-Test carton mass,5.0 kg,Experimental task setting,User-specified OCRA study load; not an OCRA threshold
-Test carton size,380 x 280 x 300 mm,Engineering assumption,Placeholder dimensions; measure actual package
-Pedestrian lane width,1.6 m,Engineering assumption,Verify against applicable site/occupancy rules
+Main hall footprint,42 m x 30 m,Engineering model envelope,Matches the serialized Unity slab; not measured from a named factory
+Structural clear height,9.0 m,Engineering model envelope,Matches the builder wall height; not surveyed site data
+Portal frame bay spacing,6.0 m,Engineering assumption,Builder column pitch
+Palletiser cell east boundary after repair,x = 20.25 m,Repair target,Inside the hall east internal face; retain clearance to the wall
+Rack frame height,5.4 m,Engineering assumption,Matches builder upright height; not manufacturer data
+Packing bench top height,0.98 m,Engineering model value,Builder bench centre 0.92 m plus half-thickness 0.06 m
+Conveyor belt top height,0.845 m,Engineering model value,Builder belt centre 0.78 m plus half-thickness 0.065 m
+Open tote outer dimensions,780 x 500 x 780 mm,Engineering assumption,Derived from the builder tote primitive; open-bin walls/floor added by repair pass
+SKU batch size,12 items per source tote,Experimental task setting,Modelled repeat batch for repetitive pick-place event capture
+Test SKU mass,0.5 kg,Experimental task setting,Light goods-to-person pick unit; modelling choice and not a sourced product mass
+Test SKU dimensions,160 x 100 x 120 mm,Engineering task setting,Repair-pass test unit size; placeholder dimensions pending selection of a real SKU
+Maximum manual handling unit mass,5.0 kg,User-defined study constraint,Must not be exceeded by a picked unit; not an OCRA pass/fail threshold
+Pedestrian aisle clear width,1.35 m,Engineering layout setting,New aisle marking clear of the south portal-column row; verify against applicable site rules
+Source/destination tote lift platform top,0.81 m,Engineering layout setting,Platform centre 0.76 m plus half-thickness 0.05 m

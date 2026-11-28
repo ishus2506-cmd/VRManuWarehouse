@@ -20,6 +20,16 @@ public static class OCRA_Restore_Layout_After_Repair
             EditorUtility.DisplayDialog("Restore layout", "Open the existing OCRA warehouse scene first. No changes made.", "OK");
             return;
         }
+        // This legacy recovery action resets the gate and wall cabinets to the old
+        // builder coordinates. Do not let it silently undo the newer 2026 repair pass.
+        if (GameObject.Find("OCRA_2026_SCOPE_REPAIR") != null)
+        {
+            EditorUtility.DisplayDialog("Restore blocked",
+                "The OCRA 2026 scope repair is active. This legacy restore would undo its worker gate and wall-mounted cabinet corrections. No changes were made.",
+                "OK");
+            return;
+        }
+
         if (!EditorUtility.DisplayDialog("Undo the last repair geometry",
             "This removes the bad diagonal/added conveyor geometry, restores the original packing merge and pack outfeed, rebuilds the deleted palletiser left-side mesh, restores the original green access gate and cabinet positions, and removes the storage rack row placed inside the palletiser cage. It does not touch the worker, XR rig, route, recorder, controller, X-ray machine, or original conveyor objects.",
             "Restore original layout", "Cancel")) return;
