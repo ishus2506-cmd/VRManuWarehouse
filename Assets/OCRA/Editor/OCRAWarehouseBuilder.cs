@@ -679,26 +679,73 @@ public static class OCRAWarehouseBuilder
 
     static void PackingStation(string name, Vector3 origin)
     {
-        Transform cell=new GameObject(name).transform; cell.SetParent(root,false); cell.localPosition=origin;
+        Transform cell=new GameObject(name).transform;
+        cell.SetParent(root,false);
+        cell.localPosition=origin;
+
         Box("Height-adjustable packing bench top",new Vector3(0,.92f,0),new Vector3(2.2f,.12f,1.1f),stainless,cell);
         for(int x=-1;x<=1;x+=2) for(int z=-1;z<=1;z+=2)
             Box("Bench leg",new Vector3(x*.92f,.45f,z*.42f),new Vector3(.08f,.9f,.08f),darkSteel,cell);
         Box("Anti-fatigue mat",new Vector3(0,.025f,-1.05f),new Vector3(2.4f,.04f,1.0f),darkSteel,cell);
+
+        // Defined manual packing work: component checking, carton blank handling,
+        // flap folding and hand-tape application. Identification remains automatic.
         Box("Packing parts tray left",new Vector3(-.72f,1.12f,.05f),new Vector3(.42f,.25f,.45f),plastic,cell);
         Box("Packing dunnage tray right",new Vector3(.72f,1.12f,.05f),new Vector3(.42f,.25f,.45f),plastic,cell);
-        Box("Tape dispenser",new Vector3(.82f,1.18f,-.25f),new Vector3(.28f,.24f,.3f),red,cell);
-        Box("Barcode terminal",new Vector3(-.82f,1.35f,-.3f),new Vector3(.30f,.42f,.12f),darkSteel,cell);
+        Box("Hand tape dispenser",new Vector3(.82f,1.18f,-.25f),new Vector3(.28f,.24f,.3f),red,cell);
+        Box("Manual component go-no-go inspection fixture",new Vector3(-.82f,1.12f,-.3f),new Vector3(.30f,.16f,.22f),darkSteel,cell);
+        Box("Flat-pack carton blank stack",new Vector3(-.30f,1.03f,.22f),new Vector3(.48f,.10f,.36f),carton,cell);
+        Box("Carton flap-folding gauge",new Vector3(.30f,1.02f,.18f),new Vector3(.30f,.08f,.28f),stainless,cell);
         Box("Task light arm",new Vector3(0,1.8f,.48f),new Vector3(1.7f,.06f,.06f),steel,cell);
         Box("LED task luminaire",new Vector3(0,1.75f,.48f),new Vector3(.65f,.06f,.28f),white,cell);
-        // Infeed tote at waist-level reach distance; dedicated repeatable 5 kg study carton.
-        Box("Infeed tote",new Vector3(-1.35f,.78f,0),new Vector3(.78f,.5f,.78f),plastic,cell);
-        Box("Outfeed tote",new Vector3(1.35f,.78f,0),new Vector3(.78f,.5f,.78f),plastic,cell);
-        var test=Box("5KG_OCRA_TEST_CARTON",new Vector3(-1.35f,1.12f,0),new Vector3(.36f,.28f,.30f),carton,cell);
-        var rb=test.AddComponent<Rigidbody>(); rb.mass=5f; rb.interpolation=RigidbodyInterpolation.Interpolate;
+
+        // The same open tote geometry is used at source and destination. The base rests
+        // on the adjustable lift platform; the carton sits on the base without clipping.
+        BuildOpenTote("Infeed tote",new Vector3(-1.35f,.65f,0f),plastic,cell);
+        BuildOpenTote("Outfeed tote",new Vector3(1.35f,.65f,0f),plastic,cell);
+        var test=Box("5KG_OCRA_TEST_CARTON",new Vector3(-1.35f,.83f,0),new Vector3(.36f,.28f,.30f),carton,cell);
+        var rb=test.AddComponent<Rigidbody>();
+        rb.mass=5f;
+        rb.interpolation=RigidbodyInterpolation.Interpolate;
         test.AddComponent<OCRABox>();
-        Box("Carton grip label left",new Vector3(-1.35f,1.12f,-.153f),new Vector3(.12f,.08f,.006f),white,cell);
-        Box("Carton grip label right",new Vector3(-1.35f,1.12f,.153f),new Vector3(.12f,.08f,.006f),white,cell);
+        Box("Carton grip label left",new Vector3(-1.35f,.83f,-.153f),new Vector3(.12f,.08f,.006f),white,cell);
+        Box("Carton grip label right",new Vector3(-1.35f,.83f,.153f),new Vector3(.12f,.08f,.006f),white,cell);
         Label(name+"  /  5 kg HANDLING STUDY",origin+new Vector3(0,2.35f,.65f),new Vector3(0,0,0),.15f,Color.black);
+    }
+
+    static void BuildOpenTote(string name,Vector3 centre,Material toteMaterial,Transform parent)
+    {
+        // Internal opening is 680 x 680 mm and the source carton is 380 x 280 mm.
+        // The bottom face is at y=.69 m, matching the top of the lift table platform.
+        Box(name+" base",centre,new Vector3(.78f,.08f,.78f),toteMaterial,parent);
+        float wallY=centre.y+.28f;
+        Box(name+" front wall",new Vector3(centre.x,wallY,centre.z-.365f),new Vector3(.78f,.56f,.05f),toteMaterial,parent);
+        Box(name+" rear wall",new Vector3(centre.x,wallY,centre.z+.365f),new Vector3(.78f,.56f,.05f),toteMaterial,parent);
+        Box(name+" left wall",new Vector3(centre.x-.365f,wallY,centre.z),new Vector3(.05f,.56f,.68f),toteMaterial,parent);
+        Box(name+" right wall",new Vector3(centre.x+.365f,wallY,centre.z),new Vector3(.05f,.56f,.68f),toteMaterial,parent);
+    }
+
+    static void BuildOpenPortalSealer(Vector3 origin)
+    {
+        float x=origin.x,z=origin.z;
+        // Powered rollers pass through the centre aperture. Cabinets sit outside the
+        // 1.0 m product width; the overhead bridge maintains about 1.2 m clear height.
+        foreach(int side in new int[]{-1,1})
+            Box("Automatic carton taper / sealer side cabinet",new Vector3(x+side*.68f,1.42f,z),
+                new Vector3(.24f,1.16f,1.80f),blue);
+        Box("Automatic carton taper / sealer overhead bridge",new Vector3(x,2.12f,z),
+            new Vector3(1.55f,.24f,1.92f),blue);
+        foreach(int side in new int[]{-1,1})
+        foreach(int end in new int[]{-1,1})
+        {
+            Vector3 p=new Vector3(x+side*.68f,.4225f,z+end*.68f);
+            Box("Carton sealer floor support leg",p,new Vector3(.10f,.845f,.10f),darkSteel);
+            Box("Carton sealer anchor foot",new Vector3(p.x,.045f,p.z),new Vector3(.22f,.07f,.22f),steel);
+        }
+        Box("Sealer automatic vision and tape head",new Vector3(x-.88f,1.42f,z),
+            new Vector3(.16f,.28f,.22f),stainless);
+        Box("Sealer infeed sensor",new Vector3(x,1.94f,z-.92f),new Vector3(1.15f,.08f,.06f),darkSteel);
+        Box("Sealer outfeed sensor",new Vector3(x,1.94f,z+.92f),new Vector3(1.15f,.08f,.06f),darkSteel);
     }
     static void Bench(string name, Vector3 p, Vector3 size)
     {
