@@ -7,9 +7,18 @@ Darwin version:          27.0.0
 Architecture:            arm64
 Running under Rosetta:   NO
 Available memory:        8192 MB
-Date:                    2026-11-28T12:43:39Z
+Date:                    2026-11-28T14:42:01Z
 [Licensing::Module] Trying to connect to existing licensing client channel...
-[Licensing::IpcConnector] Successfully connected to: "LicenseClient-ishwaryasampath" at "2026-11-28T12:43:39.923751Z"
+[Licensing::IpcConnector] Successfully connected to: "LicenseClient-ishwaryasampath" at "2026-11-28T14:42:01.795433Z"
+Initialising UDS system complete:
+  - System type: Client
+  - Resource namespace: 0a944aae1cd3d0b5d31e4dac24800773
+  - Shared memory size: 1073741824
+  - Command buffer id: 1052672
+  - Command buffer size: 8192
+  - Hashmap size: 4194304
+  - Service connected: true
+  - Service working directory: Library/DataStore/
 
 COMMAND LINE ARGUMENTS:
 /Applications/Unity/Hub/Editor/6000.6.5f1/Unity.app/Contents/MacOS/Unity
@@ -23,9 +32,9 @@ AssetImportWorkerHW0
 -logFile
 Logs/AssetImportWorkerHW0.log
 -srvPort
-49546
+49935
 -parentPid
-6588
+9031
 -analyticsCloudUserId
 anonymous
 -analyticsLocalProjectId
@@ -88,7 +97,7 @@ Successfully changed project path to: /Users/ishwaryasampath/Desktop/VR Unity/VR
     "memorysetup-job-temp-allocator-reduction-small-platforms=262144"
 Player connection [8485404544]  Target information:
 
-Player connection [8485404544]  * "[IP] 10.175.28.81 [Port] 0 [Flags] 2 [Guid] 2588685122 [EditorId] 2588685122 [Version] 1048832 [Id] OSXEditor(0,Ishwaryas-MacBook-Air.local) [Debug] 1 [PackageName] OSXEditor [ProjectName] Editor" 
+Player connection [8485404544]  * "[IP] 10.175.28.81 [Port] 0 [Flags] 2 [Guid] 3555169871 [EditorId] 3555169871 [Version] 1048832 [Id] OSXEditor(0,Ishwaryas-MacBook-Air.local) [Debug] 1 [PackageName] OSXEditor [ProjectName] Editor" 
 
 Player connection [8485404544] Host joined multi-casting on [225.0.0.222:54997]...
 Player connection [8485404544] Host joined alternative multi-casting on [225.0.0.222:34997]...
@@ -97,16 +106,7 @@ Input System module state changed to: Initialized.
 [Physics::Module] Initialized fallback backend.
 [Physics::Module] Id: 0xdecafbad
 Library Redirect Path: Library/
-Initialising UDS system complete:
-  - System type: Client
-  - Resource namespace: 0a944aae1cd3d0b5d31e4dac24800773
-  - Shared memory size: 1073741824
-  - Command buffer id: 1052672
-  - Command buffer size: 8192
-  - Hashmap size: 4194304
-  - Service connected: true
-  - Service working directory: Library/DataStore/
-Refreshing native plugins compatible for Editor in 6.10 ms, found 10 plugins.
+Refreshing native plugins compatible for Editor in 5.89 ms, found 10 plugins.
 [Physics::Module] Selected backend (deferred post-plugins).
 [Physics::Module] Name: PhysX
 [Physics::Module] Id: 0xf2b8ea05
@@ -130,21 +130,21 @@ MSL Version: 3.0
 Has Float MSAA: 1
 Has Float Filtering: 1
 ReadWrite Texture Tier: 2
-[Licensing::Client] Handshaking with LicensingClient:
-  Version:                 1.18.3+d7ffd15
-  Session Id:              55c38324757b46a39fc534dc92bb8b4b
-  Correlation Id:          f02ca04c0d7c18dcbbbac7d61aadff21
-  External correlation Id: 5308638915902310890
-  Machine Id:              MsX2/96H+JbPZPVxVJSCrrQTtLk=
-[Licensing::Module] Successfully connected to LicensingClient on channel: "LicenseClient-ishwaryasampath" (connect: 0.00s, validation: 0.00s, handshake: 0.92s)
-[Licensing::IpcConnector] Successfully connected to: "LicenseClient-ishwaryasampath-notifications" at "2026-11-28T12:43:40.846397Z"
-[Licensing::Module] Licensing Background thread has ended after 0.92s
 Initialize mono
 Mono path[0] = '/Applications/Unity/Hub/Editor/6000.6.5f1/Unity.app/Contents/Resources/Scripting/Managed'
 Mono path[1] = '/Applications/Unity/Hub/Editor/6000.6.5f1/Unity.app/Contents/Resources/Scripting/BCLExtensions/runtime/netstandard2.1'
 Mono path[2] = '/Applications/Unity/Hub/Editor/6000.6.5f1/Unity.app/Contents/Resources/Scripting/MonoBleedingEdge/lib/mono/unityjit-macos'
 Mono config path = '/Applications/Unity/Hub/Editor/6000.6.5f1/Unity.app/Contents/Resources/Scripting/MonoBleedingEdge/etc'
-Using monoOptions --debugger-agent=transport=dt_socket,embedding=1,server=y,suspend=n,address=127.0.0.1:56618
+Using monoOptions --debugger-agent=transport=dt_socket,embedding=1,server=y,suspend=n,address=127.0.0.1:56062
+[Licensing::Client] Handshaking with LicensingClient:
+  Version:                 1.18.3+d7ffd15
+  Session Id:              5649cd3459504ad98918fd8f85c8b245
+  Correlation Id:          f02ca04c0d7c18dcbbbac7d61aadff21
+  External correlation Id: 8914424132535301173
+  Machine Id:              MsX2/96H+JbPZPVxVJSCrrQTtLk=
+[Licensing::Module] Successfully connected to LicensingClient on channel: "LicenseClient-ishwaryasampath" (connect: 0.00s, validation: 0.00s, handshake: 0.76s)
+[Licensing::IpcConnector] Successfully connected to: "LicenseClient-ishwaryasampath-notifications" at "2026-11-28T14:42:02.553455Z"
+[Licensing::Module] Licensing Background thread has ended after 0.76s
 CodeReloadManager initialized
 Begin MonoManager ReloadAssembly
 Registering precompiled unity dll's ...
@@ -158,7 +158,7 @@ Register platform support module: /Applications/Unity/Hub/Editor/6000.6.5f1/Play
   Type: Assigned
   Expiration: Unlimited
 Register platform support module: /Applications/Unity/Hub/Editor/6000.6.5f1/PlaybackEngines/AndroidPlayer/UnityEditor.Android.Extensions.dll
-Registered in 0.003066 seconds.
+Registered in 0.002819 seconds.
 Native extension for Android target not found
 Native extension for WindowsStandalone target not found
 Native extension for OSXStandalone target not found
@@ -169,23 +169,23 @@ Package Manager log level set to [2]
 [Package Manager] Cannot connect to Unity Package Manager local server
 ScheduleIndexationOnStartup MainProcess:False IndexOnStartup:True
 Scripting: successfully reloaded assembly
-- Finished resetting the current domain, in  0.975 seconds
-Domain Reload Profiling: 1529ms
-	BeginReloadAssembly (103ms)
+- Finished resetting the current domain, in  0.936 seconds
+Domain Reload Profiling: 1514ms
+	BeginReloadAssembly (130ms)
 	RebuildCommonClasses (6ms)
-	RebuildNativeTypeToScriptingClass (21ms)
-	initialDomainReloadingComplete (58ms)
-	LoadAllAssembliesAndSetupDomain (364ms)
-		LoadAssemblies (103ms)
-		TypeCache.Refresh (258ms)
-			TypeCache.ScanAssembly (238ms)
+	RebuildNativeTypeToScriptingClass (24ms)
+	initialDomainReloadingComplete (64ms)
+	LoadAllAssembliesAndSetupDomain (353ms)
+		LoadAssemblies (129ms)
+		TypeCache.Refresh (257ms)
+			TypeCache.ScanAssembly (237ms)
 		AnalyzeDomain (1ms)
-	FinalizeReload (977ms)
+	FinalizeReload (937ms)
 		SetupLoadedEditorAssemblies (0ms)
-			InitializePlatformSupportModulesInManaged (47ms)
-			BeforeProcessingInitializeOnLoad (114ms)
-			ProcessInitializeOnLoadAttributes (107ms)
-			ProcessInitializeOnLoadMethodAttributes (566ms)
+			InitializePlatformSupportModulesInManaged (43ms)
+			BeforeProcessingInitializeOnLoad (96ms)
+			ProcessInitializeOnLoadAttributes (87ms)
+			ProcessInitializeOnLoadMethodAttributes (606ms)
 Initializing Unity extensions:
 [Licensing::Client] Successfully resolved entitlement details
 [CoreBusinessMetrics] Unexpected thread when updating session info.
@@ -194,7 +194,7 @@ Initializing Unity extensions:
 Worker process is ready to serve import requests
 Import Worker Mode flag is 0x00
 Begin MonoManager ReloadAssembly
-Refreshing native plugins compatible for Editor in 9.28 ms, found 10 plugins.
+Refreshing native plugins compatible for Editor in 9.84 ms, found 10 plugins.
 Native extension for Android target not found
 Native extension for WindowsStandalone target not found
 Native extension for OSXStandalone target not found
@@ -210,26 +210,27 @@ Scripting: successfully reloaded assembly
 [Package Manager] Failed to launch server process. Reason: Unity was launched with the -noUpm command-line argument
 [Package Manager] Unable to send message (not connected to server process).
 [Package Manager] Cannot connect to Unity Package Manager local server
-- Finished resetting the current domain, in  1.260 seconds
-Domain Reload Profiling: 1971ms
-	BeginReloadAssembly (256ms)
-		DisableScriptedObjects (13ms)
-		CreateAndSetChildDomain (27ms)
+- Finished resetting the current domain, in  1.227 seconds
+Domain Reload Profiling: 1906ms
+	BeginReloadAssembly (191ms)
+		DisableScriptedObjects (7ms)
+		CreateAndSetChildDomain (23ms)
 	RebuildCommonClasses (10ms)
 	RebuildNativeTypeToScriptingClass (24ms)
 	initialDomainReloadingComplete (43ms)
-	LoadAllAssembliesAndSetupDomain (377ms)
-		LoadAssemblies (237ms)
-		TypeCache.Refresh (76ms)
-			TypeCache.ScanAssembly (62ms)
-		AnalyzeDomain (29ms)
-			BuildScriptInfoCaches (25ms)
-	FinalizeReload (1261ms)
+	LoadAllAssembliesAndSetupDomain (410ms)
+		LoadAssemblies (233ms)
+		TypeCache.Refresh (85ms)
+			TypeCache.ScanAssembly (70ms)
+		AnalyzeDomain (32ms)
+			BuildScriptInfoCaches (28ms)
+			ResolveRequiredComponents (3ms)
+	FinalizeReload (1228ms)
 		SetupLoadedEditorAssemblies (0ms)
 			InitializePlatformSupportModulesInManaged (15ms)
-			BeforeProcessingInitializeOnLoad (163ms)
-			ProcessInitializeOnLoadAttributes (724ms)
-			ProcessInitializeOnLoadMethodAttributes (147ms)
+			BeforeProcessingInitializeOnLoad (125ms)
+			ProcessInitializeOnLoadAttributes (718ms)
+			ProcessInitializeOnLoadMethodAttributes (130ms)
 		AwakeInstancesAfterBackupRestoration (10ms)
 AcceleratorClientConnectionCallback - disconnected - :0
 WARNING: Shader Unsupported: 'Hidden/Simulation/URP/Synthetic' - All subshaders removed
@@ -252,27 +253,409 @@ WARNING: Shader Did you use #pragma only_renderers and omit this platform?
 WARNING: Shader If subshaders removal was intentional, you may have forgotten turning Fallback off?
 Launching external process: /Applications/Unity/Hub/Editor/6000.6.5f1/Unity.app/Contents/Helpers/UnityShaderCompiler
 Launched and connected shader compiler UnityShaderCompiler after 0.02 seconds
-Refreshing native plugins compatible for Editor in 4.03 ms, found 10 plugins.
+Refreshing native plugins compatible for Editor in 4.59 ms, found 10 plugins.
 Unloading 6 Unused Serialized files (Serialized files now loaded: 0)
-Unloading 3051 unused Assets / (3.0 MB). Loaded Objects now: 3858.
-Memory consumption went from 121.3 MB to 118.3 MB.
-Total: 20.271500 ms (FindLiveObjects: 0.509625 ms CreateObjectMapping: 0.134209 ms MarkObjects: 18.088750 ms  DeleteObjects: 1.374875 ms)
+Unloading 3052 unused Assets / (2.4 MB). Loaded Objects now: 3859.
+Memory consumption went from 121.3 MB to 118.9 MB.
+Total: 20.577291 ms (FindLiveObjects: 0.474875 ms CreateObjectMapping: 0.130708 ms MarkObjects: 18.355583 ms  DeleteObjects: 1.448750 ms)
 
 ========================================================================
 Received Import Request.
-  Time of request: 2026-11-28T12:43:45.367901Z
-  Time since last request: 23861.8031642499991 seconds.
-  importAddress: GUID: a45741f72e4544b97bf67d712408d806 - Path: Assets/OCRA/Scenes/OCRA_Manufacturing_Warehouse copy.unity - Importer: ScriptedImporter/UnityEditor.QuickSearchModule:UnityEditor.Search:ASIAI0B
-Importing 'GUID: a45741f72e4544b97bf67d712408d806 - Path: Assets/OCRA/Scenes/OCRA_Manufacturing_Warehouse copy.unity - Importer: ScriptedImporter/UnityEditor.QuickSearchModule:UnityEditor.Search:ASIAI0B' with importer (ScriptedImporter : UnityEditor.QuickSearchModule:UnityEditor.Search:ASIAI0B)
-Imported 'GUID: a45741f72e4544b97bf67d712408d806' -> (Import Result ID: 'f079704205a715ad70c947c91217499d') in 0.222 seconds [static and dynamic dependencies]. Details - ImportResultOutputID=abf047153a21403d0c1d66da9c48dbbb DependenciesID=9e9b48e4052b255fe47bd9ba44a3285c StaticDependenciesID=c337f3129ddd60a55677798727bdec06 
+  Time of request: 2026-11-28T14:42:06.718029Z
+  Time since last request: 30963.28784795799947 seconds.
+  importAddress: GUID: 43dcd4c37060049e38e476b19fe1bcca - Path: Assets/OCRA/Dimension_Register.csv - Importer: ScriptedImporter/UnityEditor.QuickSearchModule:UnityEditor.Search:ASIAI0B
+Importing 'GUID: 43dcd4c37060049e38e476b19fe1bcca - Path: Assets/OCRA/Dimension_Register.csv - Importer: ScriptedImporter/UnityEditor.QuickSearchModule:UnityEditor.Search:ASIAI0B' with importer (ScriptedImporter : UnityEditor.QuickSearchModule:UnityEditor.Search:ASIAI0B)
+Imported 'GUID: 43dcd4c37060049e38e476b19fe1bcca' -> (Import Result ID: '219f4d8ac799a7d5e97cd0637fb7a7a0') in 0.117 seconds [static and dynamic dependencies]. Details - ImportResultOutputID=89503261e7a3d3425ee590aaafcb5d6b DependenciesID=822a8dc2e9c092ba8ec3a015d437e224 StaticDependenciesID=073fd4d1cb72c3c38ae5f6c5c9d50e4f 
 Number of updated asset objects reloaded before import = 0
 Number of asset objects unloaded after import = 1
 ========================================================================
 Received Import Request.
-  Time of request: 2026-11-28T12:43:52.140353Z
-  Time since last request: 6.547105042 seconds.
-  importAddress: GUID: a45741f72e4544b97bf67d712408d806 - Path: Assets/OCRA/Scenes/OCRA_Manufacturing_Warehouse copy.unity - Importer: PreviewImporter
-Importing 'GUID: a45741f72e4544b97bf67d712408d806 - Path: Assets/OCRA/Scenes/OCRA_Manufacturing_Warehouse copy.unity - Importer: PreviewImporter' with importer (PreviewImporter)
-Imported 'GUID: a45741f72e4544b97bf67d712408d806' -> (Import Result ID: 'cdff917377eebfdb87d8e68a51e48628') in 0.007 seconds [static and dynamic dependencies]. Details - ImportResultOutputID=6cfabfff216be67ad571c56f7924995a DependenciesID=9b39bfe51be2ff9ea2c9f9d67a55cdae StaticDependenciesID=fca4474eb13559dd401fbf791d8f55ae 
+  Time of request: 2026-11-28T14:42:06.841672Z
+  Time since last request: 0.004205208 seconds.
+  importAddress: GUID: 171b5b97ba84a4d1b803f28e2332e3d6 - Path: Assets/OCRA/Scripts/QuestTrackingRig.cs - Importer: ScriptedImporter/UnityEditor.QuickSearchModule:UnityEditor.Search:ASIAI0B
+Importing 'GUID: 171b5b97ba84a4d1b803f28e2332e3d6 - Path: Assets/OCRA/Scripts/QuestTrackingRig.cs - Importer: ScriptedImporter/UnityEditor.QuickSearchModule:UnityEditor.Search:ASIAI0B' with importer (ScriptedImporter : UnityEditor.QuickSearchModule:UnityEditor.Search:ASIAI0B)
+Imported 'GUID: 171b5b97ba84a4d1b803f28e2332e3d6' -> (Import Result ID: '45ba54404176c5a949f8e9e1cbae68ab') in 0.036 seconds [static and dynamic dependencies]. Details - ImportResultOutputID=c2fe7ae668403ff87daae71c468f946c DependenciesID=d192f97f33c9600c45df616ea5691ee9 StaticDependenciesID=9a22a6970c8b0f959d716445cb15fca0 
 Number of updated asset objects reloaded before import = 0
 Number of asset objects unloaded after import = 0
+========================================================================
+Received Import Request.
+  Time of request: 2026-11-28T14:42:06.879197Z
+  Time since last request: 0.000929 seconds.
+  importAddress: GUID: d6a1f7c8b43c4ff1a2149d8e2b3c4d5e - Path: Assets/OCRA/Editor/OCRA_2026_ScopeRepair.cs - Importer: ScriptedImporter/UnityEditor.QuickSearchModule:UnityEditor.Search:ASIAI0B
+Importing 'GUID: d6a1f7c8b43c4ff1a2149d8e2b3c4d5e - Path: Assets/OCRA/Editor/OCRA_2026_ScopeRepair.cs - Importer: ScriptedImporter/UnityEditor.QuickSearchModule:UnityEditor.Search:ASIAI0B' with importer (ScriptedImporter : UnityEditor.QuickSearchModule:UnityEditor.Search:ASIAI0B)
+Imported 'GUID: d6a1f7c8b43c4ff1a2149d8e2b3c4d5e' -> (Import Result ID: 'de47371fef9bcc1fc224887e04901a48') in 0.003 seconds [static and dynamic dependencies]. Details - ImportResultOutputID=1b148dd94a0c0a0c877186bdaf5e0085 DependenciesID=00b30546696e6b974b13e0a0a7f966b4 StaticDependenciesID=fd9cbbcafc212be3cc6b1684d981c761 
+Number of updated asset objects reloaded before import = 0
+Number of asset objects unloaded after import = 0
+========================================================================
+Received Import Request.
+  Time of request: 2026-11-28T14:42:06.884584Z
+  Time since last request: 0.001963583 seconds.
+  importAddress: GUID: 6e5f6db5a2b54c2e9a4a5b3d6f8c1021 - Path: Assets/OCRA/Scripts/OCRAWorkCycleRecorder.cs - Importer: ScriptedImporter/UnityEditor.QuickSearchModule:UnityEditor.Search:ASIAI0B
+Importing 'GUID: 6e5f6db5a2b54c2e9a4a5b3d6f8c1021 - Path: Assets/OCRA/Scripts/OCRAWorkCycleRecorder.cs - Importer: ScriptedImporter/UnityEditor.QuickSearchModule:UnityEditor.Search:ASIAI0B' with importer (ScriptedImporter : UnityEditor.QuickSearchModule:UnityEditor.Search:ASIAI0B)
+Imported 'GUID: 6e5f6db5a2b54c2e9a4a5b3d6f8c1021' -> (Import Result ID: '1eb4e7ae869c499c4a6af99291e9cad5') in 0.002 seconds [static and dynamic dependencies]. Details - ImportResultOutputID=6c2ba89091220f3e91bfe131484050e8 DependenciesID=c11181ea86203cdb61050a3ce561b1b2 StaticDependenciesID=244824ae20011a481abba2b60481a54b 
+Number of updated asset objects reloaded before import = 0
+Number of asset objects unloaded after import = 0
+========================================================================
+Received Import Request.
+  Time of request: 2026-11-28T14:42:06.888629Z
+  Time since last request: 0.000971834 seconds.
+  importAddress: GUID: 0dfa04672e17144a1b42e92a3b1db400 - Path: Assets/OCRA/Scripts/XRHandBoxGrab.cs - Importer: ScriptedImporter/UnityEditor.QuickSearchModule:UnityEditor.Search:ASIAI0B
+Importing 'GUID: 0dfa04672e17144a1b42e92a3b1db400 - Path: Assets/OCRA/Scripts/XRHandBoxGrab.cs - Importer: ScriptedImporter/UnityEditor.QuickSearchModule:UnityEditor.Search:ASIAI0B' with importer (ScriptedImporter : UnityEditor.QuickSearchModule:UnityEditor.Search:ASIAI0B)
+Imported 'GUID: 0dfa04672e17144a1b42e92a3b1db400' -> (Import Result ID: '9fbde43d8c90d3027160ce3c9fae8e31') in 0.002 seconds [static and dynamic dependencies]. Details - ImportResultOutputID=9ce83d7b240fed839e33380042b20c3f DependenciesID=445b055f26a4254359afec47f1e79684 StaticDependenciesID=f213d790968c5329070de09f5f919f3a 
+Number of updated asset objects reloaded before import = 0
+Number of asset objects unloaded after import = 0
+========================================================================
+Received Import Request.
+  Time of request: 2026-11-28T14:42:06.893627Z
+  Time since last request: 0.001595875 seconds.
+  importAddress: GUID: adaa773c2df894af49993757c6c7c52f - Path: Assets/OCRA/Scripts/OCRAFirstPersonWorkerController.cs - Importer: ScriptedImporter/UnityEditor.QuickSearchModule:UnityEditor.Search:ASIAI0B
+Importing 'GUID: adaa773c2df894af49993757c6c7c52f - Path: Assets/OCRA/Scripts/OCRAFirstPersonWorkerController.cs - Importer: ScriptedImporter/UnityEditor.QuickSearchModule:UnityEditor.Search:ASIAI0B' with importer (ScriptedImporter : UnityEditor.QuickSearchModule:UnityEditor.Search:ASIAI0B)
+Imported 'GUID: adaa773c2df894af49993757c6c7c52f' -> (Import Result ID: 'c5e3d4fff0eb7d7780fbc0a7eb336ffa') in 0.003 seconds [static and dynamic dependencies]. Details - ImportResultOutputID=f9b3ff2e94397e42d363230a30324a92 DependenciesID=eac12c00c1d604bdd2e427a5647293d7 StaticDependenciesID=a4216e183502d1b2d1fefdcd699f769c 
+Number of updated asset objects reloaded before import = 0
+Number of asset objects unloaded after import = 0
+========================================================================
+Received Import Request.
+  Time of request: 2026-11-28T14:42:06.898578Z
+  Time since last request: 0.001662166 seconds.
+  importAddress: GUID: 574b8ca1b092d419b974fe693ca3382b - Path: Assets/OCRA/Scripts/OCRABox.cs - Importer: ScriptedImporter/UnityEditor.QuickSearchModule:UnityEditor.Search:ASIAI0B
+Importing 'GUID: 574b8ca1b092d419b974fe693ca3382b - Path: Assets/OCRA/Scripts/OCRABox.cs - Importer: ScriptedImporter/UnityEditor.QuickSearchModule:UnityEditor.Search:ASIAI0B' with importer (ScriptedImporter : UnityEditor.QuickSearchModule:UnityEditor.Search:ASIAI0B)
+Imported 'GUID: 574b8ca1b092d419b974fe693ca3382b' -> (Import Result ID: '7c3a9ca57d4bd55e81c105549219bc66') in 0.002 seconds [static and dynamic dependencies]. Details - ImportResultOutputID=09e113fbbf81f2f18bd0315820149e57 DependenciesID=ac7475444695f6f2c573bdef31125120 StaticDependenciesID=77bf431fe53dc86e7f3f6b09392158e9 
+Number of updated asset objects reloaded before import = 0
+Number of asset objects unloaded after import = 0
+========================================================================
+Received Import Request.
+  Time of request: 2026-11-28T14:42:06.902807Z
+  Time since last request: 0.001045667 seconds.
+  importAddress: GUID: bc5410fd7a64c451eb5831e745de9477 - Path: Assets/OCRA/Editor/OCRA_Restore_Layout_After_Repair.cs - Importer: ScriptedImporter/UnityEditor.QuickSearchModule:UnityEditor.Search:ASIAI0B
+Importing 'GUID: bc5410fd7a64c451eb5831e745de9477 - Path: Assets/OCRA/Editor/OCRA_Restore_Layout_After_Repair.cs - Importer: ScriptedImporter/UnityEditor.QuickSearchModule:UnityEditor.Search:ASIAI0B' with importer (ScriptedImporter : UnityEditor.QuickSearchModule:UnityEditor.Search:ASIAI0B)
+Imported 'GUID: bc5410fd7a64c451eb5831e745de9477' -> (Import Result ID: '06d5a976d811c5d6242301d7114c39ae') in 0.002 seconds [static and dynamic dependencies]. Details - ImportResultOutputID=704db312184d98c20d1330a872497b01 DependenciesID=beacf6d26566cd08fb01316d6740fa55 StaticDependenciesID=bce42939e275b0f56c6cac59d2a12d75 
+Number of updated asset objects reloaded before import = 0
+Number of asset objects unloaded after import = 0
+========================================================================
+Received Import Request.
+  Time of request: 2026-11-28T14:42:06.907525Z
+  Time since last request: 0.0018195 seconds.
+  importAddress: GUID: 2bbf4143cc74248f38dd3b2852f4a7da - Path: Assets/OCRA/REFERENCES.md - Importer: ScriptedImporter/UnityEditor.QuickSearchModule:UnityEditor.Search:ASIAI0B
+Importing 'GUID: 2bbf4143cc74248f38dd3b2852f4a7da - Path: Assets/OCRA/REFERENCES.md - Importer: ScriptedImporter/UnityEditor.QuickSearchModule:UnityEditor.Search:ASIAI0B' with importer (ScriptedImporter : UnityEditor.QuickSearchModule:UnityEditor.Search:ASIAI0B)
+Imported 'GUID: 2bbf4143cc74248f38dd3b2852f4a7da' -> (Import Result ID: 'bfc88956a20a6502f1801311ccac36f2') in 0.002 seconds [static and dynamic dependencies]. Details - ImportResultOutputID=94b82b1e63028c1465f18e1e289a32b6 DependenciesID=599c75f7d20eadb693e272a33054ec0a StaticDependenciesID=800636cdeeb443ce7a5f7e1dd61189f4 
+Number of updated asset objects reloaded before import = 0
+Number of asset objects unloaded after import = 1
+========================================================================
+Received Import Request.
+  Time of request: 2026-11-28T14:42:06.911427Z
+  Time since last request: 0.000957833 seconds.
+  importAddress: GUID: e12e5574733bc4b4ca08c72a627646a1 - Path: Assets/OCRA/Scripts/OCRAActionRecorder.cs - Importer: ScriptedImporter/UnityEditor.QuickSearchModule:UnityEditor.Search:ASIAI0B
+Importing 'GUID: e12e5574733bc4b4ca08c72a627646a1 - Path: Assets/OCRA/Scripts/OCRAActionRecorder.cs - Importer: ScriptedImporter/UnityEditor.QuickSearchModule:UnityEditor.Search:ASIAI0B' with importer (ScriptedImporter : UnityEditor.QuickSearchModule:UnityEditor.Search:ASIAI0B)
+Imported 'GUID: e12e5574733bc4b4ca08c72a627646a1' -> (Import Result ID: '5b1b0e70893431af5fd9eb997906d0d7') in 0.002 seconds [static and dynamic dependencies]. Details - ImportResultOutputID=eedb54be0ff9da1274e30b32e6cfca59 DependenciesID=0c583584fe65e87d465669f068c49ab1 StaticDependenciesID=7b2cbb2c0cc46b17a72fc5e030c329f7 
+Number of updated asset objects reloaded before import = 0
+Number of asset objects unloaded after import = 0
+========================================================================
+Received Import Request.
+  Time of request: 2026-11-28T14:42:06.915304Z
+  Time since last request: 0.0010455 seconds.
+  importAddress: GUID: c1874999450d7418681a2a13fccf869f - Path: Assets/OCRA/Editor/OCRAFirstPersonWorkerSetup.cs - Importer: ScriptedImporter/UnityEditor.QuickSearchModule:UnityEditor.Search:ASIAI0B
+Importing 'GUID: c1874999450d7418681a2a13fccf869f - Path: Assets/OCRA/Editor/OCRAFirstPersonWorkerSetup.cs - Importer: ScriptedImporter/UnityEditor.QuickSearchModule:UnityEditor.Search:ASIAI0B' with importer (ScriptedImporter : UnityEditor.QuickSearchModule:UnityEditor.Search:ASIAI0B)
+Imported 'GUID: c1874999450d7418681a2a13fccf869f' -> (Import Result ID: '9145c19f4cdd326422d0fcbb1ef6268c') in 0.002 seconds [static and dynamic dependencies]. Details - ImportResultOutputID=63941bd34baaeed9b5aa1336de659194 DependenciesID=03656ffb63d0c9dc2e7816368314c89b StaticDependenciesID=2c6ae88bf2b89a8af40e89c720cc8b79 
+Number of updated asset objects reloaded before import = 0
+Number of asset objects unloaded after import = 0
+========================================================================
+Received Import Request.
+  Time of request: 2026-11-28T14:42:32.179962Z
+  Time since last request: 25.26207025 seconds.
+  importAddress: GUID: a6e54f9147288474db5bd35f021fd32f - Path: Assets/OCRA/Scenes/OCRA_Manufacturing_Warehouse.unity - Importer: PreviewImporter
+Importing 'GUID: a6e54f9147288474db5bd35f021fd32f - Path: Assets/OCRA/Scenes/OCRA_Manufacturing_Warehouse.unity - Importer: PreviewImporter' with importer (PreviewImporter)
+Imported 'GUID: a6e54f9147288474db5bd35f021fd32f' -> (Import Result ID: 'c72d573bf0ce70da7af56cef3957d409') in 0.018 seconds [static and dynamic dependencies]. Details - ImportResultOutputID=8bf1f8720b79dca923832939a08fa39c DependenciesID=197b8f9fb0d838aa25db03654c5aa788 StaticDependenciesID=f0ce36420b3683cebecbeabdbe43e051 
+Number of updated asset objects reloaded before import = 0
+Number of asset objects unloaded after import = 0
+========================================================================
+Received Prepare
+AcceleratorClientConnectionCallback - disconnected - :0
+WARNING: Shader Unsupported: 'Hidden/Simulation/URP/Synthetic' - All subshaders removed
+WARNING: Shader Did you use #pragma only_renderers and omit this platform?
+WARNING: Shader If subshaders removal was intentional, you may have forgotten turning Fallback off?
+WARNING: Shader Unsupported: 'Hidden/Simulation/Synthetic Lit' - All subshaders removed
+WARNING: Shader Did you use #pragma only_renderers and omit this platform?
+WARNING: Shader If subshaders removal was intentional, you may have forgotten turning Fallback off?
+WARNING: Shader Unsupported: 'Simulation/URP/Room X-Ray' - All subshaders removed
+WARNING: Shader Did you use #pragma only_renderers and omit this platform?
+WARNING: Shader If subshaders removal was intentional, you may have forgotten turning Fallback off?
+WARNING: Shader Unsupported: 'Simulation/URP/Lit' - All subshaders removed
+WARNING: Shader Did you use #pragma only_renderers and omit this platform?
+WARNING: Shader If subshaders removal was intentional, you may have forgotten turning Fallback off?
+WARNING: Shader Unsupported: 'Simulation/Standard Lit' - All subshaders removed
+WARNING: Shader Did you use #pragma only_renderers and omit this platform?
+WARNING: Shader If subshaders removal was intentional, you may have forgotten turning Fallback off?
+WARNING: Shader Unsupported: 'Simulation/Room X-Ray' - All subshaders removed
+WARNING: Shader Did you use #pragma only_renderers and omit this platform?
+WARNING: Shader If subshaders removal was intentional, you may have forgotten turning Fallback off?
+Refreshing native plugins compatible for Editor in 16.69 ms, found 10 plugins.
+Unloading 6 Unused Serialized files (Serialized files now loaded: 0)
+Unloading 15 unused Assets / (324.2 KB). Loaded Objects now: 3861.
+Memory consumption went from 119.0 MB to 118.7 MB.
+Total: 51.594334 ms (FindLiveObjects: 1.257125 ms CreateObjectMapping: 0.415958 ms MarkObjects: 48.653041 ms  DeleteObjects: 0.839583 ms)
+
+Prepare: number of updated asset objects reloaded= 0
+========================================================================
+Received Prepare
+AcceleratorClientConnectionCallback - disconnected - :0
+WARNING: Shader Unsupported: 'Hidden/Simulation/URP/Synthetic' - All subshaders removed
+WARNING: Shader Did you use #pragma only_renderers and omit this platform?
+WARNING: Shader If subshaders removal was intentional, you may have forgotten turning Fallback off?
+WARNING: Shader Unsupported: 'Hidden/Simulation/Synthetic Lit' - All subshaders removed
+WARNING: Shader Did you use #pragma only_renderers and omit this platform?
+WARNING: Shader If subshaders removal was intentional, you may have forgotten turning Fallback off?
+WARNING: Shader Unsupported: 'Simulation/URP/Room X-Ray' - All subshaders removed
+WARNING: Shader Did you use #pragma only_renderers and omit this platform?
+WARNING: Shader If subshaders removal was intentional, you may have forgotten turning Fallback off?
+WARNING: Shader Unsupported: 'Simulation/URP/Lit' - All subshaders removed
+WARNING: Shader Did you use #pragma only_renderers and omit this platform?
+WARNING: Shader If subshaders removal was intentional, you may have forgotten turning Fallback off?
+WARNING: Shader Unsupported: 'Simulation/Standard Lit' - All subshaders removed
+WARNING: Shader Did you use #pragma only_renderers and omit this platform?
+WARNING: Shader If subshaders removal was intentional, you may have forgotten turning Fallback off?
+WARNING: Shader Unsupported: 'Simulation/Room X-Ray' - All subshaders removed
+WARNING: Shader Did you use #pragma only_renderers and omit this platform?
+WARNING: Shader If subshaders removal was intentional, you may have forgotten turning Fallback off?
+Refreshing native plugins compatible for Editor in 3.74 ms, found 10 plugins.
+Unloading 6 Unused Serialized files (Serialized files now loaded: 0)
+Unloading 6 unused Assets / (326.6 KB). Loaded Objects now: 3861.
+Memory consumption went from 118.7 MB to 118.4 MB.
+Total: 42.985041 ms (FindLiveObjects: 1.258208 ms CreateObjectMapping: 0.296333 ms MarkObjects: 40.459833 ms  DeleteObjects: 0.501875 ms)
+
+Prepare: number of updated asset objects reloaded= 0
+========================================================================
+Received Import Request.
+  Time of request: 2026-11-28T14:45:20.234406Z
+  Time since last request: 168.03630345799999 seconds.
+  importAddress: GUID: a45741f72e4544b97bf67d712408d806 - Path: Assets/OCRA/Scenes/OCRA_Manufacturing_Warehouse copy.unity - Importer: ScriptedImporter/UnityEditor.QuickSearchModule:UnityEditor.Search:ASIAI0B
+Importing 'GUID: a45741f72e4544b97bf67d712408d806 - Path: Assets/OCRA/Scenes/OCRA_Manufacturing_Warehouse copy.unity - Importer: ScriptedImporter/UnityEditor.QuickSearchModule:UnityEditor.Search:ASIAI0B' with importer (ScriptedImporter : UnityEditor.QuickSearchModule:UnityEditor.Search:ASIAI0B)
+Imported 'GUID: a45741f72e4544b97bf67d712408d806' -> (Import Result ID: '676a1fe60366caaa05945bb0685d3686') in 0.107 seconds [static and dynamic dependencies]. Details - ImportResultOutputID=0777b519e8eee17b62d0a902d31c1fa1 DependenciesID=9e037c96b5c7231f1fc6c764b15871ad StaticDependenciesID=4f51cb0fd382b5f86ebe61e23662cd2f 
+Number of updated asset objects reloaded before import = 0
+Number of asset objects unloaded after import = 1
+========================================================================
+Received Prepare
+AcceleratorClientConnectionCallback - disconnected - :0
+[Licensing::Client] Successfully resolved entitlement details
+Begin MonoManager ReloadAssembly
+Thread 0x17c973000 may have been prematurely finalized
+Refreshing native plugins compatible for Editor in 3.14 ms, found 10 plugins.
+[Licensing::Client] Successfully resolved entitlement details
+Native extension for Android target not found
+Native extension for WindowsStandalone target not found
+Native extension for OSXStandalone target not found
+Native extension for WebGL target not found
+[Package Manager] Failed to launch server process. Reason: Unity was launched with the -noUpm command-line argument
+[Package Manager] Unable to send message (not connected to server process).
+[Package Manager] Cannot connect to Unity Package Manager local server
+ScheduleIndexationOnStartup MainProcess:False IndexOnStartup:True
+Scripting: successfully reloaded assembly
+[Package Manager] Failed to launch server process. Reason: Unity was launched with the -noUpm command-line argument
+[Package Manager] Unable to send message (not connected to server process).
+[Package Manager] Cannot connect to Unity Package Manager local server
+- Finished resetting the current domain, in  1.483 seconds
+Domain Reload Profiling: 2071ms
+	BeginReloadAssembly (232ms)
+		DisableScriptedObjects (10ms)
+		CreateAndSetChildDomain (49ms)
+	RebuildCommonClasses (10ms)
+	RebuildNativeTypeToScriptingClass (21ms)
+	initialDomainReloadingComplete (44ms)
+	LoadAllAssembliesAndSetupDomain (280ms)
+		LoadAssemblies (228ms)
+		TypeCache.Refresh (10ms)
+		AnalyzeDomain (6ms)
+			ResolveRequiredComponents (3ms)
+	FinalizeReload (1484ms)
+		SetupLoadedEditorAssemblies (0ms)
+			InitializePlatformSupportModulesInManaged (21ms)
+			BeforeProcessingInitializeOnLoad (196ms)
+			ProcessInitializeOnLoadAttributes (857ms)
+			ProcessInitializeOnLoadMethodAttributes (139ms)
+		AwakeInstancesAfterBackupRestoration (13ms)
+WARNING: Shader Unsupported: 'Hidden/Simulation/URP/Synthetic' - All subshaders removed
+WARNING: Shader Did you use #pragma only_renderers and omit this platform?
+WARNING: Shader If subshaders removal was intentional, you may have forgotten turning Fallback off?
+WARNING: Shader Unsupported: 'Hidden/Simulation/Synthetic Lit' - All subshaders removed
+WARNING: Shader Did you use #pragma only_renderers and omit this platform?
+WARNING: Shader If subshaders removal was intentional, you may have forgotten turning Fallback off?
+WARNING: Shader Unsupported: 'Simulation/URP/Room X-Ray' - All subshaders removed
+WARNING: Shader Did you use #pragma only_renderers and omit this platform?
+WARNING: Shader If subshaders removal was intentional, you may have forgotten turning Fallback off?
+WARNING: Shader Unsupported: 'Simulation/URP/Lit' - All subshaders removed
+WARNING: Shader Did you use #pragma only_renderers and omit this platform?
+WARNING: Shader If subshaders removal was intentional, you may have forgotten turning Fallback off?
+WARNING: Shader Unsupported: 'Simulation/Standard Lit' - All subshaders removed
+WARNING: Shader Did you use #pragma only_renderers and omit this platform?
+WARNING: Shader If subshaders removal was intentional, you may have forgotten turning Fallback off?
+WARNING: Shader Unsupported: 'Simulation/Room X-Ray' - All subshaders removed
+WARNING: Shader Did you use #pragma only_renderers and omit this platform?
+WARNING: Shader If subshaders removal was intentional, you may have forgotten turning Fallback off?
+Refreshing native plugins compatible for Editor in 6.35 ms, found 10 plugins.
+Unloading 6 Unused Serialized files (Serialized files now loaded: 0)
+Unloading 3050 unused Assets / (1.0 MB). Loaded Objects now: 3863.
+Memory consumption went from 129.5 MB to 128.5 MB.
+Total: 30.605417 ms (FindLiveObjects: 0.872334 ms CreateObjectMapping: 0.937166 ms MarkObjects: 26.376250 ms  DeleteObjects: 2.203083 ms)
+
+Prepare: number of updated asset objects reloaded= 0
+========================================================================
+Received Prepare
+AcceleratorClientConnectionCallback - disconnected - :0
+Thread 0x175ac3000 may have been prematurely finalized
+Begin MonoManager ReloadAssembly
+Refreshing native plugins compatible for Editor in 4.40 ms, found 10 plugins.
+Native extension for Android target not found
+Native extension for WindowsStandalone target not found
+Native extension for OSXStandalone target not found
+Native extension for WebGL target not found
+[Package Manager] Failed to launch server process. Reason: Unity was launched with the -noUpm command-line argument
+[Package Manager] Unable to send message (not connected to server process).
+[Package Manager] Cannot connect to Unity Package Manager local server
+ScheduleIndexationOnStartup MainProcess:False IndexOnStartup:True
+Scripting: successfully reloaded assembly
+[Package Manager] Failed to launch server process. Reason: Unity was launched with the -noUpm command-line argument
+[Package Manager] Unable to send message (not connected to server process).
+[Package Manager] Cannot connect to Unity Package Manager local server
+- Finished resetting the current domain, in  1.483 seconds
+Domain Reload Profiling: 2187ms
+	BeginReloadAssembly (228ms)
+		DisableScriptedObjects (8ms)
+		CreateAndSetChildDomain (36ms)
+	RebuildCommonClasses (12ms)
+	RebuildNativeTypeToScriptingClass (31ms)
+	initialDomainReloadingComplete (59ms)
+	LoadAllAssembliesAndSetupDomain (372ms)
+		LoadAssemblies (282ms)
+		TypeCache.Refresh (12ms)
+		AnalyzeDomain (7ms)
+			ResolveRequiredComponents (3ms)
+	FinalizeReload (1485ms)
+		SetupLoadedEditorAssemblies (0ms)
+			InitializePlatformSupportModulesInManaged (19ms)
+			BeforeProcessingInitializeOnLoad (147ms)
+			ProcessInitializeOnLoadAttributes (876ms)
+			ProcessInitializeOnLoadMethodAttributes (124ms)
+		AwakeInstancesAfterBackupRestoration (11ms)
+WARNING: Shader Unsupported: 'Hidden/Simulation/URP/Synthetic' - All subshaders removed
+WARNING: Shader Did you use #pragma only_renderers and omit this platform?
+WARNING: Shader If subshaders removal was intentional, you may have forgotten turning Fallback off?
+WARNING: Shader Unsupported: 'Hidden/Simulation/Synthetic Lit' - All subshaders removed
+WARNING: Shader Did you use #pragma only_renderers and omit this platform?
+WARNING: Shader If subshaders removal was intentional, you may have forgotten turning Fallback off?
+WARNING: Shader Unsupported: 'Simulation/URP/Room X-Ray' - All subshaders removed
+WARNING: Shader Did you use #pragma only_renderers and omit this platform?
+WARNING: Shader If subshaders removal was intentional, you may have forgotten turning Fallback off?
+WARNING: Shader Unsupported: 'Simulation/URP/Lit' - All subshaders removed
+WARNING: Shader Did you use #pragma only_renderers and omit this platform?
+WARNING: Shader If subshaders removal was intentional, you may have forgotten turning Fallback off?
+WARNING: Shader Unsupported: 'Simulation/Standard Lit' - All subshaders removed
+WARNING: Shader Did you use #pragma only_renderers and omit this platform?
+WARNING: Shader If subshaders removal was intentional, you may have forgotten turning Fallback off?
+WARNING: Shader Unsupported: 'Simulation/Room X-Ray' - All subshaders removed
+WARNING: Shader Did you use #pragma only_renderers and omit this platform?
+WARNING: Shader If subshaders removal was intentional, you may have forgotten turning Fallback off?
+Refreshing native plugins compatible for Editor in 6.23 ms, found 10 plugins.
+Unloading 6 Unused Serialized files (Serialized files now loaded: 0)
+Unloading 3050 unused Assets / (1.0 MB). Loaded Objects now: 3865.
+Memory consumption went from 129.5 MB to 128.5 MB.
+Total: 31.294792 ms (FindLiveObjects: 1.056375 ms CreateObjectMapping: 0.234250 ms MarkObjects: 28.737792 ms  DeleteObjects: 1.010208 ms)
+
+Prepare: number of updated asset objects reloaded= 0
+========================================================================
+Received Prepare
+AcceleratorClientConnectionCallback - disconnected - :0
+WARNING: Shader Unsupported: 'Hidden/Simulation/URP/Synthetic' - All subshaders removed
+WARNING: Shader Did you use #pragma only_renderers and omit this platform?
+WARNING: Shader If subshaders removal was intentional, you may have forgotten turning Fallback off?
+WARNING: Shader Unsupported: 'Hidden/Simulation/Synthetic Lit' - All subshaders removed
+WARNING: Shader Did you use #pragma only_renderers and omit this platform?
+WARNING: Shader If subshaders removal was intentional, you may have forgotten turning Fallback off?
+WARNING: Shader Unsupported: 'Simulation/URP/Room X-Ray' - All subshaders removed
+WARNING: Shader Did you use #pragma only_renderers and omit this platform?
+WARNING: Shader If subshaders removal was intentional, you may have forgotten turning Fallback off?
+WARNING: Shader Unsupported: 'Simulation/URP/Lit' - All subshaders removed
+WARNING: Shader Did you use #pragma only_renderers and omit this platform?
+WARNING: Shader If subshaders removal was intentional, you may have forgotten turning Fallback off?
+WARNING: Shader Unsupported: 'Simulation/Standard Lit' - All subshaders removed
+WARNING: Shader Did you use #pragma only_renderers and omit this platform?
+WARNING: Shader If subshaders removal was intentional, you may have forgotten turning Fallback off?
+WARNING: Shader Unsupported: 'Simulation/Room X-Ray' - All subshaders removed
+WARNING: Shader Did you use #pragma only_renderers and omit this platform?
+WARNING: Shader If subshaders removal was intentional, you may have forgotten turning Fallback off?
+Refreshing native plugins compatible for Editor in 3.50 ms, found 10 plugins.
+Unloading 6 Unused Serialized files (Serialized files now loaded: 0)
+Unloading 6 unused Assets / (329.1 KB). Loaded Objects now: 3865.
+Memory consumption went from 118.5 MB to 118.2 MB.
+Total: 28.947250 ms (FindLiveObjects: 1.053625 ms CreateObjectMapping: 0.140666 ms MarkObjects: 26.847334 ms  DeleteObjects: 0.702083 ms)
+
+Prepare: number of updated asset objects reloaded= 0
+========================================================================
+Received Prepare
+AcceleratorClientConnectionCallback - disconnected - :0
+[Licensing::Client] Successfully resolved entitlement details
+Begin MonoManager ReloadAssembly
+Thread 0x175ac3000 may have been prematurely finalized
+Refreshing native plugins compatible for Editor in 4.35 ms, found 10 plugins.
+[Licensing::Client] Successfully resolved entitlement details
+Native extension for Android target not found
+Native extension for WindowsStandalone target not found
+Native extension for OSXStandalone target not found
+Native extension for WebGL target not found
+[Package Manager] Failed to launch server process. Reason: Unity was launched with the -noUpm command-line argument
+[Package Manager] Unable to send message (not connected to server process).
+[Package Manager] Cannot connect to Unity Package Manager local server
+ScheduleIndexationOnStartup MainProcess:False IndexOnStartup:True
+Scripting: successfully reloaded assembly
+[Package Manager] Failed to launch server process. Reason: Unity was launched with the -noUpm command-line argument
+[Package Manager] Unable to send message (not connected to server process).
+[Package Manager] Cannot connect to Unity Package Manager local server
+- Finished resetting the current domain, in  1.509 seconds
+Domain Reload Profiling: 2316ms
+	BeginReloadAssembly (316ms)
+		DisableScriptedObjects (10ms)
+		CreateAndSetChildDomain (62ms)
+	RebuildCommonClasses (14ms)
+	RebuildNativeTypeToScriptingClass (31ms)
+	initialDomainReloadingComplete (61ms)
+	LoadAllAssembliesAndSetupDomain (384ms)
+		LoadAssemblies (313ms)
+		TypeCache.Refresh (12ms)
+		AnalyzeDomain (8ms)
+			ResolveRequiredComponents (3ms)
+	FinalizeReload (1510ms)
+		SetupLoadedEditorAssemblies (0ms)
+			InitializePlatformSupportModulesInManaged (17ms)
+			BeforeProcessingInitializeOnLoad (149ms)
+			ProcessInitializeOnLoadAttributes (918ms)
+			ProcessInitializeOnLoadMethodAttributes (125ms)
+		AwakeInstancesAfterBackupRestoration (11ms)
+WARNING: Shader Unsupported: 'Hidden/Simulation/URP/Synthetic' - All subshaders removed
+WARNING: Shader Did you use #pragma only_renderers and omit this platform?
+WARNING: Shader If subshaders removal was intentional, you may have forgotten turning Fallback off?
+WARNING: Shader Unsupported: 'Hidden/Simulation/Synthetic Lit' - All subshaders removed
+WARNING: Shader Did you use #pragma only_renderers and omit this platform?
+WARNING: Shader If subshaders removal was intentional, you may have forgotten turning Fallback off?
+WARNING: Shader Unsupported: 'Simulation/URP/Room X-Ray' - All subshaders removed
+WARNING: Shader Did you use #pragma only_renderers and omit this platform?
+WARNING: Shader If subshaders removal was intentional, you may have forgotten turning Fallback off?
+WARNING: Shader Unsupported: 'Simulation/URP/Lit' - All subshaders removed
+WARNING: Shader Did you use #pragma only_renderers and omit this platform?
+WARNING: Shader If subshaders removal was intentional, you may have forgotten turning Fallback off?
+WARNING: Shader Unsupported: 'Simulation/Standard Lit' - All subshaders removed
+WARNING: Shader Did you use #pragma only_renderers and omit this platform?
+WARNING: Shader If subshaders removal was intentional, you may have forgotten turning Fallback off?
+WARNING: Shader Unsupported: 'Simulation/Room X-Ray' - All subshaders removed
+WARNING: Shader Did you use #pragma only_renderers and omit this platform?
+WARNING: Shader If subshaders removal was intentional, you may have forgotten turning Fallback off?
+Refreshing native plugins compatible for Editor in 5.28 ms, found 10 plugins.
+Unloading 6 Unused Serialized files (Serialized files now loaded: 0)
+Unloading 3050 unused Assets / (1.4 MB). Loaded Objects now: 3867.
+Memory consumption went from 129.5 MB to 128.1 MB.
+Total: 28.819375 ms (FindLiveObjects: 0.853208 ms CreateObjectMapping: 0.186916 ms MarkObjects: 26.464500 ms  DeleteObjects: 1.047000 ms)
+
+Prepare: number of updated asset objects reloaded= 0
+Editor requested this worker to shutdown with reason: Editor is closing down
+AcceleratorClientConnectionCallback - disconnected - :0
+Thread 0x176f87000 may have been prematurely finalized
+AssetImportWorker is now disconnected from the server
+Process exiting
+[ExitDontLaunchBugReporter] Exiting without the bug reporter. Application will exit with return code 0

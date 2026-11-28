@@ -7,12 +7,12 @@ Darwin version:          27.0.0
 Architecture:            arm64
 Running under Rosetta:   NO
 Available memory:        8192 MB
-Date:                    2026-11-28T12:43:28Z
-VBCSCompilerPreWarmer: watching VBCSCompiler (PID 6590)
-VBCSCompilerPreWarmer: pre-warm launched (dotnet PID 6592)
-VBCSCompiler prewarm took 14.65 ms
+Date:                    2026-11-28T14:41:53Z
+VBCSCompilerPreWarmer: watching VBCSCompiler (PID 9033)
+VBCSCompilerPreWarmer: pre-warm launched (dotnet PID 9035)
+VBCSCompiler prewarm took 13.07 ms
 [Licensing::Module] Trying to connect to existing licensing client channel...
-[Licensing::IpcConnector] Successfully connected to: "LicenseClient-ishwaryasampath" at "2026-11-28T12:43:28.558452Z"
+[Licensing::IpcConnector] Successfully connected to: "LicenseClient-ishwaryasampath" at "2026-11-28T14:41:53.395047Z"
 
 COMMAND LINE ARGUMENTS:
 /Applications/Unity/Hub/Editor/6000.6.5f1/Unity.app/Contents/MacOS/Unity
@@ -28,7 +28,7 @@ LicenseClient-ishwaryasampath
 -hubSessionId
 03197fbd-e7ca-408c-b05a-2a63f957e51a
 -accessToken
-wLDkfud4QCe05QjVGzKihWsG2FcDfAVlE_tydyF-h_o006f
+-UPT_WKVw1xC2S_g6xigkYeev890yDeRGLSF_vPGICQ006f
 Successfully changed project path to: /Users/ishwaryasampath/Desktop/VR Unity/VRManuWarehouse
 /Users/ishwaryasampath/Desktop/VR Unity/VRManuWarehouse
 [UnityMemory] Configuration Parameters - Can be set up in boot.config
@@ -70,35 +70,31 @@ Successfully changed project path to: /Users/ishwaryasampath/Desktop/VR Unity/VR
     "memorysetup-job-temp-allocator-reduction-small-platforms=262144"
 [Licensing::Client] Handshaking with LicensingClient:
   Version:                 1.18.3+d7ffd15
-  Session Id:              30a86a29d63344d8a23b4a051b27a6fb
+  Session Id:              d152f4b3267e4b0a8e786bd1d6fbd29b
   Correlation Id:          f02ca04c0d7c18dcbbbac7d61aadff21
-  External correlation Id: 3590473564906486668
+  External correlation Id: 3268923832987474035
   Machine Id:              MsX2/96H+JbPZPVxVJSCrrQTtLk=
-[Licensing::Module] Successfully connected to LicensingClient on channel: "LicenseClient-ishwaryasampath" (connect: 0.00s, validation: 0.00s, handshake: 0.96s)
-[Licensing::IpcConnector] Successfully connected to: "LicenseClient-ishwaryasampath-notifications" at "2026-11-28T12:43:29.518915Z"
-[Licensing::Client] Successfully updated the access token
-[Licensing::Module] Successfully updated the access token wLDkfud4QC...
+[Licensing::Module] Successfully connected to LicensingClient on channel: "LicenseClient-ishwaryasampath" (connect: 0.00s, validation: 0.00s, handshake: 1.03s)
+[Licensing::IpcConnector] Successfully connected to: "LicenseClient-ishwaryasampath-notifications" at "2026-11-28T14:41:54.423067Z"
+[Licensing::Module] Error: Access token is unavailable; failed to update
 [Licensing::Client] Successfully resolved entitlement details
 [Licensing::Module] License group:
   Id: 6872899709087-UnityPersXXXX
   Product: Unity Personal
   Type: Assigned
   Expiration: Unlimited
-[Licensing::Client] Successfully updated license, isAsync: True, time: 0.02
+[Licensing::Client] Successfully updated license, isAsync: True, time: 0.01
 [Licensing::Client] Successfully resolved entitlement details
-[Licensing::Module] Licensing Background thread has ended after 1.01s
+[Licensing::Module] Licensing Background thread has ended after 1.06s
 Player connection [8485404544]  Target information:
 
-Player connection [8485404544]  * "[IP] 10.175.28.81 [Port] 55504 [Flags] 2 [Guid] 820427970 [EditorId] 820427970 [Version] 1048832 [Id] OSXEditor(0,Ishwaryas-MacBook-Air.local) [Debug] 1 [PackageName] OSXEditor [ProjectName] Editor" 
+Player connection [8485404544]  * "[IP] 10.175.28.81 [Port] 55504 [Flags] 2 [Guid] 2154365392 [EditorId] 2154365392 [Version] 1048832 [Id] OSXEditor(0,Ishwaryas-MacBook-Air.local) [Debug] 1 [PackageName] OSXEditor [ProjectName] Editor" 
 
 Player connection [8485404544] Host joined multi-casting on [225.0.0.222:54997]...
 Player connection [8485404544] Host joined alternative multi-casting on [225.0.0.222:34997]...
 Input System module state changed to: Initialized.
 [Physics::Module] Initialized fallback backend.
 [Physics::Module] Id: 0xdecafbad
-[Package Manager] Connected to IPC stream "Upm-6588" after 0.4 seconds.
-[Licensing::Client] Successfully resolved entitlement details
-Library Redirect Path: Library/
 Initialising UDS system complete:
   - System type: Client
   - Resource namespace: 0a944aae1cd3d0b5d31e4dac24800773
@@ -107,6 +103,9 @@ Initialising UDS system complete:
   - Command buffer size: 8192
   - Hashmap size: 4194304
   - Service connected: false
+[Package Manager] Connected to IPC stream "Upm-9031" after 0.3 seconds.
+[Licensing::Client] Successfully resolved entitlement details
+Library Redirect Path: Library/
 Launching Unity Data Store - /Applications/Unity/Hub/Editor/6000.6.5f1/Unity.app/Contents/Helpers/Unity.DataStore 
 Unity Data Store artifact dir = Library/DataStore, working dir = /Users/ishwaryasampath/Desktop/VR Unity/VRManuWarehouseUnity Data Store running and initialised
 [Physics::Module] Selected backend (deferred post-plugins).
@@ -136,7 +135,7 @@ Mono path[0] = '/Applications/Unity/Hub/Editor/6000.6.5f1/Unity.app/Contents/Res
 Mono path[1] = '/Applications/Unity/Hub/Editor/6000.6.5f1/Unity.app/Contents/Resources/Scripting/BCLExtensions/runtime/netstandard2.1'
 Mono path[2] = '/Applications/Unity/Hub/Editor/6000.6.5f1/Unity.app/Contents/Resources/Scripting/MonoBleedingEdge/lib/mono/unityjit-macos'
 Mono config path = '/Applications/Unity/Hub/Editor/6000.6.5f1/Unity.app/Contents/Resources/Scripting/MonoBleedingEdge/etc'
-Using monoOptions --debugger-agent=transport=dt_socket,embedding=1,server=y,suspend=n,address=127.0.0.1:56588
+Using monoOptions --debugger-agent=transport=dt_socket,embedding=1,server=y,suspend=n,address=127.0.0.1:56031
 CodeReloadManager initialized
 ImportWorker Server TCP listen port: 0
 AcceleratorClientConnectionCallback - disconnected - :0
@@ -147,7 +146,7 @@ Register platform support module: /Applications/Unity/Hub/Editor/6000.6.5f1/Play
 Register platform support module: /Applications/Unity/Hub/Editor/6000.6.5f1/PlaybackEngines/WindowsStandaloneSupport/UnityEditor.WindowsStandalone.Extensions.dll
 [Licensing::Client] Successfully resolved entitlement details
 Register platform support module: /Applications/Unity/Hub/Editor/6000.6.5f1/PlaybackEngines/AndroidPlayer/UnityEditor.Android.Extensions.dll
-Registered in 0.005370 seconds.
+Registered in 0.003937 seconds.
 Native extension for Android target not found
 Native extension for WindowsStandalone target not found
 Native extension for OSXStandalone target not found
@@ -155,24 +154,24 @@ Native extension for WebGL target not found
 Package Manager log level set to [2]
 ScheduleIndexationOnStartup MainProcess:False IndexOnStartup:True
 Scripting: successfully reloaded assembly
-- Finished resetting the current domain, in  1.482 seconds
-Domain Reload Profiling: 2107ms
-	BeginReloadAssembly (143ms)
-		CreateAndSetChildDomain (7ms)
+- Finished resetting the current domain, in  1.463 seconds
+Domain Reload Profiling: 2052ms
+	BeginReloadAssembly (128ms)
+		CreateAndSetChildDomain (5ms)
 	RebuildCommonClasses (5ms)
-	RebuildNativeTypeToScriptingClass (26ms)
-	initialDomainReloadingComplete (70ms)
-	LoadAllAssembliesAndSetupDomain (380ms)
-		LoadAssemblies (137ms)
-		TypeCache.Refresh (274ms)
-			TypeCache.ScanAssembly (253ms)
+	RebuildNativeTypeToScriptingClass (22ms)
+	initialDomainReloadingComplete (62ms)
+	LoadAllAssembliesAndSetupDomain (369ms)
+		LoadAssemblies (126ms)
+		TypeCache.Refresh (267ms)
+			TypeCache.ScanAssembly (246ms)
 		AnalyzeDomain (1ms)
-	FinalizeReload (1483ms)
+	FinalizeReload (1464ms)
 		SetupLoadedEditorAssemblies (0ms)
-			InitializePlatformSupportModulesInManaged (98ms)
+			InitializePlatformSupportModulesInManaged (93ms)
 			BeforeProcessingInitializeOnLoad (101ms)
-			ProcessInitializeOnLoadAttributes (112ms)
-			ProcessInitializeOnLoadMethodAttributes (960ms)
+			ProcessInitializeOnLoadAttributes (105ms)
+			ProcessInitializeOnLoadMethodAttributes (956ms)
 [Licensing::Client] Successfully resolved entitlement details
 Application.AssetDatabase Initial Refresh Start
 [Package Manager] Restoring resolved packages state from cache
@@ -233,184 +232,702 @@ Application.AssetDatabase Initial Refresh Start
 [Subsystems] 1 'inputs' descriptors matched in Library/PackageCache/com.unity.xr.arfoundation@d57b0b4d336a/Runtime/UnitySubsystemsManifest.json
 [Subsystems] No descriptors matched for  displays in Library/PackageCache/com.unity.xr.arfoundation@d57b0b4d336a/Runtime/UnitySubsystemsManifest.json.
 [Subsystems] 1 'meshings' descriptors matched in Library/PackageCache/com.unity.xr.arfoundation@d57b0b4d336a/Runtime/UnitySubsystemsManifest.json
-[Package Manager] Done registering packages in 0.02 seconds
+[Package Manager] Done registering packages in 0.01 seconds
+[ScriptCompilation] Requested script compilation because: AssetDatabase observed changes in script compilation related files
 Starting: /Applications/Unity/Hub/Editor/6000.6.5f1/Unity.app/Contents/Resources/BuildPipeline/bee_backend --ipc --defer-dag-verification --dagfile="Library/Bee/200b0aE.dag" --continue-on-failure --profile="Library/Bee/backend1.traceevents" ScriptAssemblies
 WorkingDir: /Users/ishwaryasampath/Desktop/VR Unity/VRManuWarehouse
 warn: Unity.ILPP.Runner.PostProcessingAssemblyLoadContext[0]
       Assembly system.runtime.interopservices.windowsruntime has duplicate hint path. Ignoring "/Applications/Unity/Hub/Editor/6000.6.5f1/Unity.app/Contents/Resources/Scripting/UnityReferenceAssemblies/unity-4.8-api/Facades/System.Runtime.InteropServices.WindowsRuntime.dll" in favor of "/Applications/Unity/Hub/Editor/6000.6.5f1/Unity.app/Contents/Resources/Scripting/NetStandard/Extensions/2.0.0/System.Runtime.InteropServices.WindowsRuntime.dll"
 warn: Unity.ILPP.Runner.PostProcessingAssemblyLoadContext[0]
       Assembly system.componentmodel.composition has duplicate hint path. Ignoring "/Applications/Unity/Hub/Editor/6000.6.5f1/Unity.app/Contents/Resources/Scripting/UnityReferenceAssemblies/unity-4.8-api/System.ComponentModel.Composition.dll" in favor of "/Applications/Unity/Hub/Editor/6000.6.5f1/Unity.app/Contents/Resources/Scripting/NetStandard/compat/2.1.0/shims/netfx/System.ComponentModel.Composition.dll"
-ExitCode: 0 Duration: 0s496ms
+ExitCode: 0 Duration: 0s447ms
 [652/860    0s] ILPP-Configuration Library/ilpp-configuration.nevergeneratedoutput
-*** Tundra build success (0.47 seconds), 1 items updated, 860 evaluated
-AssetDatabase: script compilation time: 1.464444s
+*** Tundra build success (0.42 seconds), 1 items updated, 860 evaluated
+AssetDatabase: script compilation time: 1.304826s
 Begin MonoManager ReloadAssembly
-Refreshing native plugins compatible for Editor in 14.33 ms, found 10 plugins.
+Refreshing native plugins compatible for Editor in 7.95 ms, found 10 plugins.
 Native extension for Android target not found
 Native extension for WindowsStandalone target not found
 Native extension for OSXStandalone target not found
 Native extension for WebGL target not found
 ScheduleIndexationOnStartup MainProcess:True IndexOnStartup:True
 Scripting: successfully reloaded assembly
-- Finished resetting the current domain, in  1.015 seconds
-Domain Reload Profiling: 1784ms
-	BeginReloadAssembly (308ms)
-		DisableScriptedObjects (20ms)
-		CreateAndSetChildDomain (152ms)
+- Finished resetting the current domain, in  1.030 seconds
+Domain Reload Profiling: 1790ms
+	BeginReloadAssembly (301ms)
+		DisableScriptedObjects (19ms)
+		CreateAndSetChildDomain (149ms)
 	RebuildCommonClasses (9ms)
 	RebuildNativeTypeToScriptingClass (20ms)
-	initialDomainReloadingComplete (37ms)
-	LoadAllAssembliesAndSetupDomain (395ms)
-		LoadAssemblies (242ms)
+	initialDomainReloadingComplete (38ms)
+	LoadAllAssembliesAndSetupDomain (391ms)
+		LoadAssemblies (232ms)
 		TypeCache.Refresh (76ms)
-			TypeCache.ScanAssembly (60ms)
-		AnalyzeDomain (29ms)
-			BuildScriptInfoCaches (25ms)
-	FinalizeReload (1016ms)
+			TypeCache.ScanAssembly (61ms)
+		AnalyzeDomain (30ms)
+			BuildScriptInfoCaches (26ms)
+	FinalizeReload (1031ms)
 		SetupLoadedEditorAssemblies (0ms)
 			InitializePlatformSupportModulesInManaged (14ms)
-			BeforeProcessingInitializeOnLoad (104ms)
-			ProcessInitializeOnLoadAttributes (593ms)
-			ProcessInitializeOnLoadMethodAttributes (55ms)
+			BeforeProcessingInitializeOnLoad (106ms)
+			ProcessInitializeOnLoadAttributes (603ms)
+			ProcessInitializeOnLoadMethodAttributes (56ms)
 		AwakeInstancesAfterBackupRestoration (19ms)
 Starting new worker id: 0 with log in /Users/ishwaryasampath/Desktop/VR Unity/VRManuWarehouse/Logs/AssetImportWorkerHW0.log
-Importing 'GUID: a45741f72e4544b97bf67d712408d806 - Path: Assets/OCRA/Scenes/OCRA_Manufacturing_Warehouse copy.unity' with importer (DefaultImporter)
-Imported 'GUID: a45741f72e4544b97bf67d712408d806' -> (Import Result ID: 'a2f91c52fc899b5cc15f0c130d6d5e6f') in 0.026 seconds [static dependencies only]. Details - ImportResultOutputID=b7d055cd112c07436b5aeb47a05b206a DependenciesID=94b7909e62816912bfffb8613ace6544 StaticDependenciesID=04c6051c256e13ef7f22402085fe6ba4 
-Launching external process: /Applications/Unity/Hub/Editor/6000.6.5f1/Unity.app/Contents/Helpers/UnityShaderCompiler
-Refreshing native plugins compatible for Editor in 4.46 ms, found 10 plugins.
+Importing 'GUID: 43dcd4c37060049e38e476b19fe1bcca - Path: Assets/OCRA/Dimension_Register.csv' with importer (TextScriptImporter)
+Imported 'GUID: 43dcd4c37060049e38e476b19fe1bcca' -> (Import Result ID: 'd21c08ac9a93f97b158cf5e2d103ad68') in 0.009 seconds [static dependencies only]. Details - ImportResultOutputID=e7690478beb81ec774181cf15f016481 DependenciesID=25a4a0690b3f95e14c96d7c2c087e07d StaticDependenciesID=cc3c94d2cede0ba19f087d4449fdb503 
+Importing 'GUID: 2bbf4143cc74248f38dd3b2852f4a7da - Path: Assets/OCRA/REFERENCES.md' with importer (TextScriptImporter)
+Imported 'GUID: 2bbf4143cc74248f38dd3b2852f4a7da' -> (Import Result ID: '0fa18529290bae01af322212eb3bd843') in 0.001 seconds [static dependencies only]. Details - ImportResultOutputID=d310095bcf686abbc648b73c7790516b DependenciesID=cd1c2fde7089256dac418869d8bbce02 StaticDependenciesID=d4080bae1b2723c0d5519566dc633618 
+Refreshing native plugins compatible for Editor in 3.48 ms, found 10 plugins.
 
-Asset Pipeline Refresh (id=e1b76aab237c6455c8ee7391f024bbd0): Total: 4.057 seconds - Initiated by InitialRefreshV2(ForceSynchronousImport)
+Asset Pipeline Refresh (id=96ab17f59711744d9bb378603c504906): Total: 3.779 seconds - Initiated by InitialRefreshV2(ForceSynchronousImport)
 	(Values over 0.05ms)
 	Summary:
-		Imports: total=1 (actual=1, local cache=0, cache server=0)
-		Asset DB Process Time: managed=1 ms, native=1631 ms
-		Asset DB Callback time: managed=85 ms, native=31 ms
-		Scripting: domain reloads=1, domain reload time=797 ms, compile time=1466 ms, other=44 ms
+		Imports: total=2 (actual=2, local cache=0, cache server=0)
+		Asset DB Process Time: managed=1 ms, native=1534 ms
+		Asset DB Callback time: managed=85 ms, native=18 ms
+		Scripting: domain reloads=1, domain reload time=786 ms, compile time=1306 ms, other=45 ms
 		Project Asset Count: scripts=821, non-scripts=570
-		Asset File Changes: new=1, changed=1, moved=0, deleted=0
+		Asset File Changes: new=1, changed=11, moved=0, deleted=0
 		Scan Filter Count: 1
-	InvokePackagesCallback: 24.329ms
-	ApplyChangesToAssetFolders: 0.199ms
-	Scan: 242.198ms
-	Collect global state as custom dependencies: 7.806ms
-	OnSourceAssetsModified: 0.739ms
-	CategorizeScriptCompilationAssets: 33.714ms
-	ProcessAssetsWithTransientArtifactChanges: 31.082ms
-	CategorizeAssets: 16.691ms
-	CompileScripts: 1466.085ms
-	ImportOutOfDateAssets: 1155.630ms (1109.088ms without children)
-		ImportManagerImport: 40.766ms (1.163ms without children)
-		UnloadImportedAssets: 2.028ms
-		EnsureUptoDateAssetsAreRegisteredWithGuidPM: 0.311ms
-		ImportSchedulerStart: 3.436ms
-	PostProcessAllAssets: 84.646ms
-		XRBuildSystem.XRAssetImported 0.427ms
-		MonoPostProcessAllAssets: 83.571ms
-			AssetPostprocessor.OnPostprocessAllAssets 27.143ms
-			StyleCatalogPostProcessor.OnPostprocessAllAssets 14.053ms
-			WindowAssetPostprocessingWatcher.OnPostprocessAllAssets 8.414ms
-			BuilderAssetPostprocessor.OnPostprocessAllAssets 6.179ms
-			AssetChangedListener.OnPostprocessAllAssets 5.967ms
-			AssetCallbacks.OnPostprocessAllAssets 3.802ms
-			SyncVS.PostprocessSyncProject 2.766ms
-			RetainedModeAssetPostprocessor.OnPostprocessAllAssets 1.440ms
-			EditModeScopePostprocessor.OnPostprocessAllAssets 0.774ms
-			SpeedTree9Postprocessor.OnPostprocessAllAssets 0.761ms
-			TextAssetPostProcessor.OnPostprocessAllAssets 0.530ms
-			ReferencedClipsPostProcessor.OnPostprocessAllAssets 0.348ms
-			ArtifactBrowserPostProcessor.OnPostprocessAllAssets 0.336ms
-			InputActionAssetPostprocessor.OnPostprocessAllAssets 0.329ms
-			EnvironmentAssetPostprocessor.OnPostprocessAllAssets 0.317ms
-			AudioMixerPostprocessor.OnPostprocessAllAssets 0.267ms
-			AssetEvents.OnPostprocessAllAssets 0.246ms
-			TMPro_TexturePostProcessor.OnPostprocessAllAssets 0.238ms
-			InputActionJsonNameModifierAssetProcessor.OnPostprocessAllAssets 0.233ms
-			TerrainToolbarOverlayPostProcessor.OnPostprocessAllAssets 0.192ms
-			SpeedTreePostProcessor.OnPostprocessAllAssets 0.175ms
-			ProjectSettingsPostprocessor.OnPostprocessAllAssets 0.161ms
-			AssetDatabaseCallbacks.OnPostprocessAllAssets 0.138ms
-			ConfigAssetsTracker.OnPostprocessAllAssets 0.111ms
-			ScenarioDriftAssetsTracker.OnPostprocessAllAssets 0.100ms
-			ThemePostprocessor.OnPostprocessAllAssets 0.098ms
-			RenderPipelineGlobalSettingsPostprocessor.OnPostprocessAllAssets 0.089ms
-			AudioContainerPostProcessor.OnPostprocessAllAssets 0.064ms
-	PostAssetChangesProfiler: 7.795ms
-	UnloadStreamsBegin: 2.724ms
-	PersistCurrentRevisions: 0.279ms
-	UnloadStreamsEnd: 0.736ms
-	GenerateScriptTypeHashes: 1.846ms
-	GenerateScriptTypeSerializationHashes: 3.601ms
-	Untracked: 979.914ms
+	InvokePackagesCallback: 13.134ms
+	ApplyChangesToAssetFolders: 0.208ms
+	Scan: 227.949ms
+	Collect global state as custom dependencies: 9.766ms
+	OnSourceAssetsModified: 0.738ms
+	CategorizeScriptCompilationAssets: 35.629ms
+	ProcessAssetsWithTransientArtifactChanges: 32.397ms
+	CategorizeAssets: 16.204ms
+	CompileScripts: 1306.486ms
+	ImportOutOfDateAssets: 1063.781ms (1046.902ms without children)
+		ImportManagerImport: 12.612ms (1.080ms without children)
+		UnloadImportedAssets: 1.682ms
+		EnsureUptoDateAssetsAreRegisteredWithGuidPM: 0.307ms
+		ImportSchedulerStart: 2.276ms
+	PostProcessAllAssets: 85.959ms
+		VCAutoAddAssetPostprocess 1.133ms
+		XRBuildSystem.XRAssetImported 0.417ms
+		MonoPostProcessAllAssets: 83.868ms
+			AssetPostprocessor.OnPostprocessAllAssets 28.044ms
+			StyleCatalogPostProcessor.OnPostprocessAllAssets 13.916ms
+			WindowAssetPostprocessingWatcher.OnPostprocessAllAssets 7.552ms
+			BuilderAssetPostprocessor.OnPostprocessAllAssets 6.571ms
+			AssetChangedListener.OnPostprocessAllAssets 6.061ms
+			AssetCallbacks.OnPostprocessAllAssets 3.887ms
+			SyncVS.PostprocessSyncProject 2.492ms
+			RetainedModeAssetPostprocessor.OnPostprocessAllAssets 1.213ms
+			SpeedTree9Postprocessor.OnPostprocessAllAssets 0.843ms
+			EditModeScopePostprocessor.OnPostprocessAllAssets 0.752ms
+			TextAssetPostProcessor.OnPostprocessAllAssets 0.633ms
+			EnvironmentAssetPostprocessor.OnPostprocessAllAssets 0.386ms
+			InputActionAssetPostprocessor.OnPostprocessAllAssets 0.377ms
+			ArtifactBrowserPostProcessor.OnPostprocessAllAssets 0.337ms
+			InputActionJsonNameModifierAssetProcessor.OnPostprocessAllAssets 0.286ms
+			AudioMixerPostprocessor.OnPostprocessAllAssets 0.262ms
+			ReferencedClipsPostProcessor.OnPostprocessAllAssets 0.258ms
+			TMPro_TexturePostProcessor.OnPostprocessAllAssets 0.232ms
+			AssetEvents.OnPostprocessAllAssets 0.222ms
+			SpeedTreePostProcessor.OnPostprocessAllAssets 0.216ms
+			TerrainToolbarOverlayPostProcessor.OnPostprocessAllAssets 0.208ms
+			ProjectSettingsPostprocessor.OnPostprocessAllAssets 0.164ms
+			AssetDatabaseCallbacks.OnPostprocessAllAssets 0.131ms
+			ConfigAssetsTracker.OnPostprocessAllAssets 0.112ms
+			ThemePostprocessor.OnPostprocessAllAssets 0.097ms
+			ScenarioDriftAssetsTracker.OnPostprocessAllAssets 0.095ms
+			RenderPipelineGlobalSettingsPostprocessor.OnPostprocessAllAssets 0.078ms
+			AudioContainerPostProcessor.OnPostprocessAllAssets 0.066ms
+	PostAssetChangesProfiler: 5.645ms
+	UnloadStreamsBegin: 1.813ms
+	PersistCurrentRevisions: 0.111ms
+	GenerateScriptTypeHashes: 1.635ms
+	GenerateScriptTypeSerializationHashes: 3.458ms
+	Untracked: 976.804ms
 
 Application.AssetDatabase Initial Refresh End
-Launched and connected shader compiler UnityShaderCompiler after 0.07 seconds
-Scanning for USB devices : 0.035ms
+Launching external process: /Applications/Unity/Hub/Editor/6000.6.5f1/Unity.app/Contents/Helpers/UnityShaderCompiler
+Launched and connected shader compiler UnityShaderCompiler after 0.04 seconds
+Scanning for USB devices : 0.031ms
 Initializing Unity extensions:
 [MODES] ModeService[none].Initialize
 [MODES] ModeService[none].LoadModes
 [MODES] Loading mode Default (0) for mode-current-id-VRManuWarehouse
-2026-11-28 13:43:40.380 Unity[6588:154344] NSEventModifierFlagFunction specified to -setKeyEquivalentModifierMask: for item <NSMenuItem: 0x75de3aeb20 SDF, ke='Command-F12'>, but is only supported for system-provided menu items; will not be used
+2026-11-28 15:42:02.113 Unity[9031:232696] NSEventModifierFlagFunction specified to -setKeyEquivalentModifierMask: for item <NSMenuItem: 0x7c41a5eb20 SDF, ke='Command-F12'>, but is only supported for system-provided menu items; will not be used
 Unloading 8 Unused Serialized files (Serialized files now loaded: 0)
-Loaded scene 'Assets/OCRA/Scenes/OCRA_Manufacturing_Warehouse.unity'
-	Deserialize:            270.305 ms
-	Integration:            389.110 ms
-	Integration of assets:  0.278 ms
-	Thread Wait Time:       -0.245 ms
-	Total Operation Time:   659.447 ms
-Unloading 3063 unused Assets / (3.4 MB). Loaded Objects now: 18708.
-Memory consumption went from 200.4 MB to 197.1 MB.
-Total: 22.373792 ms (FindLiveObjects: 1.160000 ms CreateObjectMapping: 0.195458 ms MarkObjects: 19.147459 ms  DeleteObjects: 1.578917 ms)
+Loaded scene 'Assets/OCRA/Scenes/OCRA_Manufacturing_Warehouse copy.unity'
+	Deserialize:            202.925 ms
+	Integration:            124.667 ms
+	Integration of assets:  0.221 ms
+	Thread Wait Time:       -0.132 ms
+	Total Operation Time:   327.681 ms
+Unloading 3064 unused Assets / (3.1 MB). Loaded Objects now: 18709.
+Memory consumption went from 200.3 MB to 197.2 MB.
+Total: 22.532416 ms (FindLiveObjects: 1.012917 ms CreateObjectMapping: 0.157958 ms MarkObjects: 19.643083 ms  DeleteObjects: 1.405125 ms)
 
 [LAYOUT] About to load UserSettings/Layouts/default-6000.dwlt, keepMainWindow=False
 [LAYOUT] About to save layout /Users/ishwaryasampath/Desktop/VR Unity/VRManuWarehouse/UserSettings/Layouts/default-6000.dwlt
 [LAYOUT] About to save layout /Users/ishwaryasampath/Library/Preferences/Unity/Editor-5.x/Layouts/current/default-6000.dwlt
 [MODES] ModeService[default].InitializeCurrentMode
 [MODES] ModeService[default].RaiseModeChanged(default, default)
-2026-11-28 13:43:42.260 Unity[6588:154344] NSEventModifierFlagFunction specified to -setKeyEquivalentModifierMask: for item <NSMenuItem: 0x75de673160 SDF, ke='Command-F12'>, but is only supported for system-provided menu items; will not be used
+2026-11-28 15:42:03.542 Unity[9031:232696] NSEventModifierFlagFunction specified to -setKeyEquivalentModifierMask: for item <NSMenuItem: 0x7c41dd3480 SDF, ke='Command-F12'>, but is only supported for system-provided menu items; will not be used
 This project uses Input Manager, which is marked for deprecation. To manage input in your project, use the <a href="https://docs.unity3d.com/Packages/com.unity.inputsystem@latest">Input System package</a> instead.
-[Project] Loading completed in 13.781 seconds
-	Project init time: 				10.998 seconds
+[Project] Loading completed in 10.204 seconds
+	Project init time: 				7.790 seconds
 		Template init time: 		0.000 seconds
-		Package Manager init time: 		0.407 seconds
-		Asset Database init time: 		3.100 seconds
-		Global illumination init time: 	0.002 seconds
-		Assemblies load time: 			2.148 seconds
+		Package Manager init time: 		0.341 seconds
+		Asset Database init time: 		0.414 seconds
+		Global illumination init time: 	0.001 seconds
+		Assemblies load time: 			2.093 seconds
 		Unity extensions init time: 	0.009 seconds
-		Asset Database refresh time: 	4.057 seconds
-	Scene opening time: 			1.948 seconds
-##utp:{"type":"ProjectInfo","version":2,"phase":"Immediate","time":1795869822295,"processId":6588,"projectLoad":13.781359333000001,"projectInit":10.99769275,"templateInit":0.0,"packageManagerInit":0.40698525,"assetDatabaseInit":3.100298875,"globalIlluminationInit":0.001844959,"assembliesLoad":2.148214333,"unityExtensionsInit":0.009264459,"assetDatabaseRefresh":4.0573955,"sceneOpening":1.948087583}
-##utp:{"type":"EditorInfo","version":2,"phase":"Immediate","time":1795869822295,"processId":6588,"editorVersion":"6000.6.5f1 (3ff58d469c8a)","branch":"6000.6/staging","buildType":"Release","platform":"OSX"}
+		Asset Database refresh time: 	3.782 seconds
+	Scene opening time: 			1.483 seconds
+##utp:{"type":"ProjectInfo","version":2,"phase":"Immediate","time":1795876923575,"processId":9031,"projectLoad":10.203999625000002,"projectInit":7.789935833,"templateInit":0.0,"packageManagerInit":0.3409315,"assetDatabaseInit":0.41364475,"globalIlluminationInit":0.001103625,"assembliesLoad":2.09324325,"unityExtensionsInit":0.008811125,"assetDatabaseRefresh":3.782120791,"sceneOpening":1.483368833}
+##utp:{"type":"EditorInfo","version":2,"phase":"Immediate","time":1795876923575,"processId":9031,"editorVersion":"6000.6.5f1 (3ff58d469c8a)","branch":"6000.6/staging","buildType":"Release","platform":"OSX"}
 Subscribe to USB device events
+Android Extension - Scanning For ADB Devices 309 ms
 Worker ready: AssetImportWorkerHW0 0
-Android Extension - Scanning For ADB Devices 796 ms
 Start Indexing on Editor startup
 [Indexing] Starting Initial Indexing for Assets
-Created GICache directory at /Users/ishwaryasampath/Library/Caches/com.unity3d.UnityEditor/GiCache. Took: 0.068s, timestamps: [13.838 - 13.907]
+Created GICache directory at /Users/ishwaryasampath/Library/Caches/com.unity3d.UnityEditor/GiCache. Took: 0.005s, timestamps: [10.231 - 10.236]
 [Licensing::Client] Successfully resolved entitlement details
 [Licensing::Client] Successfully resolved entitlement details
 [Licensing::Client] Successfully resolved entitlement details
 [Licensing::Client] Successfully resolved entitlement details
-Android Extension - Scanning For ADB Devices 151 ms
+Android Extension - Scanning For ADB Devices 171 ms
 [Licensing::Client] Successfully updated the access token
-[Licensing::Module] Successfully updated access token: "wLDkfud4"... (expires: 2026-11-28T13:55:05Z)
+[Licensing::Module] Successfully updated access token: "-UPT_WKV"... (expires: 2026-11-28T15:55:03Z)
 Starting new worker id: 1 with log in /Users/ishwaryasampath/Desktop/VR Unity/VRManuWarehouse/Logs/AssetImportWorkerHW1.log
-[Worker0] Imported GUID: a45741f72e4544b97bf67d712408d806 - Path: Assets/OCRA/Scenes/OCRA_Manufacturing_Warehouse copy.unity - Importer: ScriptedImporter/UnityEditor.QuickSearchModule:UnityEditor.Search:ASIAI0B -> (ImportResultId: 'f079704205a715ad70c947c91217499d') in 0.224195208 seconds
 Attempted to call .Dispose on an already disposed CancellationTokenSource
-Android Extension - Scanning For ADB Devices 250 ms
-Android Extension - Scanning For ADB Devices 109 ms
+[Worker0] Imported GUID: 43dcd4c37060049e38e476b19fe1bcca - Path: Assets/OCRA/Dimension_Register.csv - Importer: ScriptedImporter/UnityEditor.QuickSearchModule:UnityEditor.Search:ASIAI0B -> (ImportResultId: '219f4d8ac799a7d5e97cd0637fb7a7a0') in 0.118540959 seconds
+Android Extension - Scanning For ADB Devices 209 ms
+[Worker0] Imported GUID: 171b5b97ba84a4d1b803f28e2332e3d6 - Path: Assets/OCRA/Scripts/QuestTrackingRig.cs - Importer: ScriptedImporter/UnityEditor.QuickSearchModule:UnityEditor.Search:ASIAI0B -> (ImportResultId: '45ba54404176c5a949f8e9e1cbae68ab') in 0.036277958 seconds
+[Worker0] Imported GUID: d6a1f7c8b43c4ff1a2149d8e2b3c4d5e - Path: Assets/OCRA/Editor/OCRA_2026_ScopeRepair.cs - Importer: ScriptedImporter/UnityEditor.QuickSearchModule:UnityEditor.Search:ASIAI0B -> (ImportResultId: 'de47371fef9bcc1fc224887e04901a48') in 0.003292459 seconds
+[Worker0] Imported GUID: 6e5f6db5a2b54c2e9a4a5b3d6f8c1021 - Path: Assets/OCRA/Scripts/OCRAWorkCycleRecorder.cs - Importer: ScriptedImporter/UnityEditor.QuickSearchModule:UnityEditor.Search:ASIAI0B -> (ImportResultId: '1eb4e7ae869c499c4a6af99291e9cad5') in 0.002954667 seconds
+[Worker0] Imported GUID: 0dfa04672e17144a1b42e92a3b1db400 - Path: Assets/OCRA/Scripts/XRHandBoxGrab.cs - Importer: ScriptedImporter/UnityEditor.QuickSearchModule:UnityEditor.Search:ASIAI0B -> (ImportResultId: '9fbde43d8c90d3027160ce3c9fae8e31') in 0.00319775 seconds
+[Worker0] Imported GUID: adaa773c2df894af49993757c6c7c52f - Path: Assets/OCRA/Scripts/OCRAFirstPersonWorkerController.cs - Importer: ScriptedImporter/UnityEditor.QuickSearchModule:UnityEditor.Search:ASIAI0B -> (ImportResultId: 'c5e3d4fff0eb7d7780fbc0a7eb336ffa') in 0.003113792 seconds
+[Worker0] Imported GUID: 574b8ca1b092d419b974fe693ca3382b - Path: Assets/OCRA/Scripts/OCRABox.cs - Importer: ScriptedImporter/UnityEditor.QuickSearchModule:UnityEditor.Search:ASIAI0B -> (ImportResultId: '7c3a9ca57d4bd55e81c105549219bc66') in 0.003042833 seconds
+[Worker0] Imported GUID: bc5410fd7a64c451eb5831e745de9477 - Path: Assets/OCRA/Editor/OCRA_Restore_Layout_After_Repair.cs - Importer: ScriptedImporter/UnityEditor.QuickSearchModule:UnityEditor.Search:ASIAI0B -> (ImportResultId: '06d5a976d811c5d6242301d7114c39ae') in 0.002793917 seconds
+[Worker0] Imported GUID: 2bbf4143cc74248f38dd3b2852f4a7da - Path: Assets/OCRA/REFERENCES.md - Importer: ScriptedImporter/UnityEditor.QuickSearchModule:UnityEditor.Search:ASIAI0B -> (ImportResultId: 'bfc88956a20a6502f1801311ccac36f2') in 0.002811666 seconds
+[Worker0] Imported GUID: e12e5574733bc4b4ca08c72a627646a1 - Path: Assets/OCRA/Scripts/OCRAActionRecorder.cs - Importer: ScriptedImporter/UnityEditor.QuickSearchModule:UnityEditor.Search:ASIAI0B -> (ImportResultId: '5b1b0e70893431af5fd9eb997906d0d7') in 0.002726083 seconds
+[Worker0] Imported GUID: c1874999450d7418681a2a13fccf869f - Path: Assets/OCRA/Editor/OCRAFirstPersonWorkerSetup.cs - Importer: ScriptedImporter/UnityEditor.QuickSearchModule:UnityEditor.Search:ASIAI0B -> (ImportResultId: '9145c19f4cdd326422d0fcbb1ef6268c') in 0.002952333 seconds
+Android Extension - Scanning For ADB Devices 136 ms
 [Licensing::Client] Successfully resolved entitlement details
 Worker ready: AssetImportWorkerHW1 1
-[Worker0] Imported GUID: a45741f72e4544b97bf67d712408d806 - Path: Assets/OCRA/Scenes/OCRA_Manufacturing_Warehouse copy.unity - Importer: PreviewImporter -> (ImportResultId: 'cdff917377eebfdb87d8e68a51e48628') in 0.008745 seconds
-Opening scene 'Assets/OCRA/Scenes/OCRA_Manufacturing_Warehouse copy.unity'
+[Worker0] Imported GUID: a6e54f9147288474db5bd35f021fd32f - Path: Assets/OCRA/Scenes/OCRA_Manufacturing_Warehouse.unity - Importer: PreviewImporter -> (ImportResultId: 'c72d573bf0ce70da7af56cef3957d409') in 0.020418083 seconds
+Opening scene 'Assets/OCRA/Scenes/OCRA_Manufacturing_Warehouse.unity'
 Unloading 16 Unused Serialized files (Serialized files now loaded: 0)
-Loaded scene 'Assets/OCRA/Scenes/OCRA_Manufacturing_Warehouse copy.unity'
-	Deserialize:            175.284 ms
-	Integration:            52.155 ms
+Loaded scene 'Assets/OCRA/Scenes/OCRA_Manufacturing_Warehouse.unity'
+	Deserialize:            176.955 ms
+	Integration:            60.647 ms
 	Integration of assets:  0.100 ms
-	Thread Wait Time:       -0.046 ms
-	Total Operation Time:   227.492 ms
-Unloading 54 unused Assets / (16.3 MB). Loaded Objects now: 19944.
-Memory consumption went from 310.8 MB to 294.6 MB.
-Total: 36.513250 ms (FindLiveObjects: 1.160291 ms CreateObjectMapping: 0.515625 ms MarkObjects: 30.629834 ms  DeleteObjects: 3.962041 ms)
+	Thread Wait Time:       -0.034 ms
+	Total Operation Time:   237.669 ms
+Unloading 54 unused Assets / (16.3 MB). Loaded Objects now: 19938.
+Memory consumption went from 300.4 MB to 284.2 MB.
+Total: 38.195708 ms (FindLiveObjects: 1.157625 ms CreateObjectMapping: 0.484875 ms MarkObjects: 32.648791 ms  DeleteObjects: 3.659709 ms)
+
+Opening scene 'Assets/OCRA/Scenes/OCRA_Manufacturing_Warehouse copy.unity'
+Unloading 1 Unused Serialized files (Serialized files now loaded: 0)
+Loaded scene 'Assets/OCRA/Scenes/OCRA_Manufacturing_Warehouse copy.unity'
+	Deserialize:            170.485 ms
+	Integration:            32.731 ms
+	Integration of assets:  0.097 ms
+	Thread Wait Time:       -0.038 ms
+	Total Operation Time:   203.275 ms
+Unloading 2 unused Assets / (15.2 KB). Loaded Objects now: 19938.
+Memory consumption went from 284.6 MB to 284.6 MB.
+Total: 28.637834 ms (FindLiveObjects: 0.917416 ms CreateObjectMapping: 0.189334 ms MarkObjects: 27.253542 ms  DeleteObjects: 0.032667 ms)
 
 TrimDiskCacheJob: Current cache size 0mb
+Asset Pipeline Refresh (id=da995602695fa4e8f8cdcde02a5e53b8): Total: 0.297 seconds - Initiated by RefreshV2(AllowForceSynchronousImport)
+Asset Pipeline Refresh (id=5175e27e54409460fb603523ec24bd33): Total: 0.130 seconds - Initiated by RefreshV2(AllowForceSynchronousImport)
+Asset Pipeline Refresh (id=1e77fbfa6af434d08906f3682c69276f): Total: 0.172 seconds - Initiated by RefreshV2(AllowForceSynchronousImport)
+2026-11-28 15:45:04.112 Unity[9031:232696] NSEventModifierFlagFunction specified to -setKeyEquivalentModifierMask: for item <NSMenuItem: 0x7c41a5ce60 SDF, ke='Command-F12'>, but is only supported for system-provided menu items; will not be used
+Importing 'GUID: a45741f72e4544b97bf67d712408d806 - Path: Assets/OCRA/Scenes/OCRA_Manufacturing_Warehouse copy.unity' with importer (DefaultImporter)
+Imported 'GUID: a45741f72e4544b97bf67d712408d806' -> (Import Result ID: 'c5f3ef275c721a2893203c1c1d04c3c0') in 0.018 seconds [static dependencies only]. Details - ImportResultOutputID=b7d055cd112c07436b5aeb47a05b206a DependenciesID=62aaa748f7f2630d6376e3ee428f56ac StaticDependenciesID=6830f6e3638125b40489c6011104f182 
+Refreshing native plugins compatible for Editor in 5.00 ms, found 10 plugins.
+Asset Pipeline Refresh (id=288f3a05d3af3408997a6fd20b3ac176): Total: 0.085 seconds - Initiated by StopAssetImportingV2(NoUpdateAssetOptions)
+[Worker0] Imported GUID: a45741f72e4544b97bf67d712408d806 - Path: Assets/OCRA/Scenes/OCRA_Manufacturing_Warehouse copy.unity - Importer: ScriptedImporter/UnityEditor.QuickSearchModule:UnityEditor.Search:ASIAI0B -> (ImportResultId: '676a1fe60366caaa05945bb0685d3686') in 0.107802917 seconds
+Thread 0x711db87000 may have been prematurely finalized
+Reloading assemblies for play mode.
+Reloading assemblies after forced synchronous recompile.
+Attempted to call .Dispose on an already disposed CancellationTokenSource
+[Licensing::Client] Successfully resolved entitlement details
+Begin MonoManager ReloadAssembly
+<CFData 0x7c42604690 [0x1fb8d6f70]>{length = 6, capacity = 6, bytes = 0x3ca6f6288d9f}
+Refreshing native plugins compatible for Editor in 7.24 ms, found 10 plugins.
+[Licensing::Client] Successfully resolved entitlement details
+Native extension for Android target not found
+Native extension for WindowsStandalone target not found
+Native extension for OSXStandalone target not found
+Native extension for WebGL target not found
+ScheduleIndexationOnStartup MainProcess:True IndexOnStartup:True
+[MODES] ModeService[none].Initialize
+[MODES] ModeService[none].LoadModes
+Scripting: successfully reloaded assembly
+- Finished resetting the current domain, in  1.669 seconds
+Domain Reload Profiling: 2292ms
+	BeginReloadAssembly (363ms)
+		DisableScriptedObjects (63ms)
+		CreateAndSetChildDomain (114ms)
+	RebuildCommonClasses (10ms)
+	RebuildNativeTypeToScriptingClass (20ms)
+	initialDomainReloadingComplete (40ms)
+	LoadAllAssembliesAndSetupDomain (188ms)
+		LoadAssemblies (130ms)
+		TypeCache.Refresh (8ms)
+		AnalyzeDomain (6ms)
+	FinalizeReload (1670ms)
+		SetupLoadedEditorAssemblies (0ms)
+			InitializePlatformSupportModulesInManaged (14ms)
+			BeforeProcessingInitializeOnLoad (109ms)
+			ProcessInitializeOnLoadAttributes (614ms)
+			ProcessInitializeOnLoadMethodAttributes (60ms)
+		AwakeInstancesAfterBackupRestoration (447ms)
+No restricted APIs configured; Validation skipped.
+Checking 6 assemblies for restricted APIs found 0 usage(s) in 4 ms
+Refreshing native plugins compatible for Editor in 3.04 ms, found 10 plugins.
+
+Asset Pipeline Refresh (id=f43c113ba9202485098911c922aeb68c): Total: 2.935 seconds - Initiated by StopAssetImportingV2(ForceSynchronousImport | ForceDomainReload)
+	(Values over 0.05ms)
+	Summary:
+		Imports: total=0 (actual=0, local cache=0, cache server=0)
+		Asset DB Process Time: managed=0 ms, native=1937 ms
+		Asset DB Callback time: managed=135 ms, native=138 ms
+		Scripting: domain reloads=1, domain reload time=722 ms, compile time=1 ms, other=0 ms
+		Project Asset Count: scripts=821, non-scripts=570
+		Asset File Changes: new=0, changed=0, moved=0, deleted=0
+		Scan Filter Count: 0
+	InvokeCustomDependenciesCallbacks: 0.165ms
+	InvokePackagesCallback: 2.523ms
+	ApplyChangesToAssetFolders: 0.306ms
+	Collect global state as custom dependencies: 2.082ms
+	ProcessAssetsWithTransientArtifactChanges: 69.142ms
+	CategorizeAssets: 43.807ms
+	CompileScripts: 1.378ms
+	ImportOutOfDateAssets: 1682.009ms (1679.340ms without children)
+		CollectScriptTypesHashes: 1.713ms
+		ReloadNativeAssets: 0.450ms
+		UnloadImportedAssets: 1.104ms
+		EnsureUptoDateAssetsAreRegisteredWithGuidPM: 0.315ms
+		ImportSchedulerStart: 0.571ms
+	PostProcessAllAssets: 265.610ms
+		PostProcessCallbackCreateDeferredMaterials 7.505ms
+		PostprocessAssetsUpdateCachedIcon 7.385ms
+		AssemblyValidation.PostprocessAllAssets 5.134ms
+		ShaderAssetModifiedCallback 3.896ms
+		RaytracingShaderImportPostprocess 3.582ms
+		ComputeShaderImportPostprocess 3.295ms
+		SpeedTreeImporter.PostprocessAllAssets 2.916ms
+		LocalizationDatabase.AssetDatabasePostprocessCallback 1.664ms
+		BlockShaderImporter.PostprocessAllAssets 1.498ms
+		XRBuildSystem.XRAssetImported 0.409ms
+		MonoPostProcessAllAssets: 134.556ms
+			AssetPostprocessor.OnPostprocessAllAssets 22.923ms
+			StyleCatalogPostProcessor.OnPostprocessAllAssets 20.594ms
+			InputActionJsonNameModifierAssetProcessor.OnPostprocessAllAssets 16.672ms
+			InputActionAssetPostprocessor.OnPostprocessAllAssets 16.580ms
+			TextAssetPostProcessor.OnPostprocessAllAssets 9.078ms
+			BuilderAssetPostprocessor.OnPostprocessAllAssets 7.516ms
+			WindowAssetPostprocessingWatcher.OnPostprocessAllAssets 7.440ms
+			AssetChangedListener.OnPostprocessAllAssets 7.250ms
+			AssetCallbacks.OnPostprocessAllAssets 4.217ms
+			RetainedModeAssetPostprocessor.OnPostprocessAllAssets 1.616ms
+			SpeedTree9Postprocessor.OnPostprocessAllAssets 1.508ms
+			SyncVS.PostprocessSyncProject 1.170ms
+			ArtifactBrowserPostProcessor.OnPostprocessAllAssets 0.391ms
+			ReferencedClipsPostProcessor.OnPostprocessAllAssets 0.302ms
+			AudioMixerPostprocessor.OnPostprocessAllAssets 0.295ms
+			ProjectSettingsPostprocessor.OnPostprocessAllAssets 0.284ms
+			EditModeScopePostprocessor.OnPostprocessAllAssets 0.270ms
+			AssetEvents.OnPostprocessAllAssets 0.253ms
+			TMPro_TexturePostProcessor.OnPostprocessAllAssets 0.246ms
+			SpeedTreePostProcessor.OnPostprocessAllAssets 0.234ms
+			EnvironmentAssetPostprocessor.OnPostprocessAllAssets 0.192ms
+			ThemePostprocessor.OnPostprocessAllAssets 0.181ms
+			AssetDatabaseCallbacks.OnPostprocessAllAssets 0.141ms
+			TerrainToolbarOverlayPostProcessor.OnPostprocessAllAssets 0.132ms
+			RenderPipelineGlobalSettingsPostprocessor.OnPostprocessAllAssets 0.099ms
+			ScenarioDriftAssetsTracker.OnPostprocessAllAssets 0.099ms
+			ConfigAssetsTracker.OnPostprocessAllAssets 0.098ms
+			AudioContainerPostProcessor.OnPostprocessAllAssets 0.072ms
+	PostAssetChangesProfiler: 6.141ms
+	GatherAllCurrentPrimaryImportResultRevisions: 0.551ms
+	UnloadStreamsBegin: 1.288ms
+	PersistCurrentRevisions: 0.060ms
+	GenerateScriptTypeHashes: 3.419ms
+	GenerateScriptTypeSerializationHashes: 5.843ms
+	Untracked: 855.075ms
+
+Loaded scene 'Temp/__Backupscenes/0.backup'
+	Deserialize:            36.302 ms
+	Integration:            107.599 ms
+	Integration of assets:  0.085 ms
+	Thread Wait Time:       -0.013 ms
+	Total Operation Time:   143.973 ms
+[Licensing::Client] Successfully resolved entitlement details
+Thread 0x7110813000 may have been prematurely finalized
+Unloading 1 Unused Serialized files (Serialized files now loaded: 0)
+Loaded scene 'Temp/__Backupscenes/0.backup'
+	Deserialize:            29.680 ms
+	Integration:            35.102 ms
+	Integration of assets:  0.076 ms
+	Thread Wait Time:       0.004 ms
+	Total Operation Time:   64.862 ms
+Unloading 2342 unused Assets / (1.6 MB). Loaded Objects now: 21422.
+Memory consumption went from 299.4 MB to 297.8 MB.
+Total: 27.873334 ms (FindLiveObjects: 1.261458 ms CreateObjectMapping: 0.131709 ms MarkObjects: 25.644792 ms  DeleteObjects: 0.469875 ms)
+
+[Licensing::Client] Successfully resolved entitlement details
+Thread 0x7112647000 may have been prematurely finalized
+Reloading assemblies for play mode.
+Reloading assemblies after forced synchronous recompile.
+Begin MonoManager ReloadAssembly
+Refreshing native plugins compatible for Editor in 6.76 ms, found 10 plugins.
+Native extension for Android target not found
+Native extension for WindowsStandalone target not found
+Native extension for OSXStandalone target not found
+Native extension for WebGL target not found
+ScheduleIndexationOnStartup MainProcess:True IndexOnStartup:True
+[MODES] ModeService[none].Initialize
+[MODES] ModeService[none].LoadModes
+Scripting: successfully reloaded assembly
+- Finished resetting the current domain, in  1.794 seconds
+Domain Reload Profiling: 2334ms
+	BeginReloadAssembly (291ms)
+		DisableScriptedObjects (51ms)
+		CreateAndSetChildDomain (90ms)
+	RebuildCommonClasses (9ms)
+	RebuildNativeTypeToScriptingClass (20ms)
+	initialDomainReloadingComplete (36ms)
+	LoadAllAssembliesAndSetupDomain (183ms)
+		LoadAssemblies (114ms)
+		TypeCache.Refresh (8ms)
+		AnalyzeDomain (5ms)
+	FinalizeReload (1794ms)
+		SetupLoadedEditorAssemblies (0ms)
+			InitializePlatformSupportModulesInManaged (13ms)
+			BeforeProcessingInitializeOnLoad (125ms)
+			ProcessInitializeOnLoadAttributes (568ms)
+			ProcessInitializeOnLoadMethodAttributes (55ms)
+		AwakeInstancesAfterBackupRestoration (594ms)
+
+Asset Pipeline Refresh (id=7920deb63ca5a4a09a1f59cd36f8d54e): Total: 2.496 seconds - Initiated by StopAssetImportingV2(ForceSynchronousImport | ForceDomainReload)
+	(Values over 0.05ms)
+	Summary:
+		Imports: total=0 (actual=0, local cache=0, cache server=0)
+		Asset DB Process Time: managed=0 ms, native=1866 ms
+		Asset DB Callback time: managed=15 ms, native=0 ms
+		Scripting: domain reloads=1, domain reload time=611 ms, compile time=1 ms, other=0 ms
+		Project Asset Count: scripts=821, non-scripts=570
+		Asset File Changes: new=0, changed=0, moved=0, deleted=0
+		Scan Filter Count: 0
+	InvokePackagesCallback: 1.576ms
+	ApplyChangesToAssetFolders: 0.121ms
+	Collect global state as custom dependencies: 0.679ms
+	CategorizeAssets: 11.271ms
+	CompileScripts: 1.287ms
+	ImportOutOfDateAssets: 1807.703ms (1806.503ms without children)
+		CollectScriptTypesHashes: 0.064ms
+		ReloadNativeAssets: 0.444ms
+		UnloadImportedAssets: 0.104ms
+		EnsureUptoDateAssetsAreRegisteredWithGuidPM: 0.290ms
+		ImportSchedulerStart: 0.343ms
+	PostProcessAllAssets: 15.281ms
+		MonoPostProcessAllAssets: 15.280ms
+			AssetPostprocessor.OnPostprocessAllAssets 22.923ms
+			StyleCatalogPostProcessor.OnPostprocessAllAssets 20.594ms
+			InputActionJsonNameModifierAssetProcessor.OnPostprocessAllAssets 16.672ms
+			TextAssetPostProcessor.OnPostprocessAllAssets 9.078ms
+			BuilderAssetPostprocessor.OnPostprocessAllAssets 7.516ms
+			AssetChangedListener.OnPostprocessAllAssets 7.250ms
+			WindowAssetPostprocessingWatcher.OnPostprocessAllAssets 4.837ms
+			AssetCallbacks.OnPostprocessAllAssets 4.217ms
+			RetainedModeAssetPostprocessor.OnPostprocessAllAssets 1.616ms
+			SyncVS.PostprocessSyncProject 1.049ms
+			SpeedTree9Postprocessor.OnPostprocessAllAssets 0.663ms
+			ArtifactBrowserPostProcessor.OnPostprocessAllAssets 0.391ms
+			AudioMixerPostprocessor.OnPostprocessAllAssets 0.295ms
+			AssetEvents.OnPostprocessAllAssets 0.253ms
+			TMPro_TexturePostProcessor.OnPostprocessAllAssets 0.246ms
+			ReferencedClipsPostProcessor.OnPostprocessAllAssets 0.242ms
+			EditModeScopePostprocessor.OnPostprocessAllAssets 0.239ms
+			SpeedTreePostProcessor.OnPostprocessAllAssets 0.234ms
+			InputActionAssetPostprocessor.OnPostprocessAllAssets 0.227ms
+			EnvironmentAssetPostprocessor.OnPostprocessAllAssets 0.192ms
+			ThemePostprocessor.OnPostprocessAllAssets 0.181ms
+			ProjectSettingsPostprocessor.OnPostprocessAllAssets 0.170ms
+			AssetDatabaseCallbacks.OnPostprocessAllAssets 0.118ms
+			TerrainToolbarOverlayPostProcessor.OnPostprocessAllAssets 0.115ms
+			ScenarioDriftAssetsTracker.OnPostprocessAllAssets 0.099ms
+			ConfigAssetsTracker.OnPostprocessAllAssets 0.098ms
+			AudioContainerPostProcessor.OnPostprocessAllAssets 0.072ms
+			RenderPipelineGlobalSettingsPostprocessor.OnPostprocessAllAssets 0.064ms
+	GatherAllCurrentPrimaryImportResultRevisions: 0.062ms
+	PersistCurrentRevisions: 0.060ms
+	GenerateScriptTypeHashes: 1.670ms
+	GenerateScriptTypeSerializationHashes: 3.241ms
+	Untracked: 654.624ms
+
+Loaded scene 'Temp/__Backupscenes/0.backup'
+	Deserialize:            38.433 ms
+	Integration:            112.834 ms
+	Integration of assets:  0.091 ms
+	Thread Wait Time:       -0.008 ms
+	Total Operation Time:   151.350 ms
+[Licensing::Client] Successfully resolved entitlement details
+2026-11-28 15:48:28.276 Unity[9031:232696] NSEventModifierFlagFunction specified to -setKeyEquivalentModifierMask: for item <NSMenuItem: 0x7c41a5e120 SDF, ke='Command-F12'>, but is only supported for system-provided menu items; will not be used
+Script 'Foo.cs' will not be compiled because it exists outside the Assets folder and does not to belong to any assembly definition file.
+Script 'Foo.cs' will not be compiled because it exists outside the Assets folder and does not to belong to any assembly definition file.
+Asset Pipeline Refresh (id=8ef3216bcecf049a887d16bdd92a2b2c): Total: 0.121 seconds - Initiated by RefreshV2(NoUpdateAssetOptions)
+Asset Pipeline Refresh (id=afb3609cf029d4a90b20d81959f7946c): Total: 0.064 seconds - Initiated by RefreshV2(NoUpdateAssetOptions)
+OCRA: no light SKU is within reach. Walk closer and face the source tote.
+UnityEngine.Debug:ExtractStackTraceNoAlloc (byte*,int,string)
+UnityEngine.StackTraceUtility:ExtractStackTrace () (at /Users/bokken/build/output/unity/unity/Runtime/Export/Scripting/StackTrace.cs:23)
+UnityEngine.DebugLogHandler:Internal_Log (UnityEngine.LogType,UnityEngine.LogOption,string,UnityEngine.Object)
+UnityEngine.DebugLogHandler:LogFormat (UnityEngine.LogType,UnityEngine.Object,string,object[])
+UnityEngine.Logger:Log (UnityEngine.LogType,object,UnityEngine.Object)
+UnityEngine.Debug:Log (object,UnityEngine.Object)
+OCRAFirstPersonWorkerController/<PickSequence>d__58:MoveNext () (at Assets/OCRA/Scripts/OCRAFirstPersonWorkerController.cs:240)
+UnityEngine.SetupCoroutine:InvokeMoveNext (System.Collections.IEnumerator,intptr) (at /Users/bokken/build/output/unity/unity/Runtime/Export/Scripting/Coroutines.cs:17)
+UnityEngine.MonoBehaviour:StartCoroutineManaged2 (System.Collections.IEnumerator)
+UnityEngine.MonoBehaviour:StartCoroutine (System.Collections.IEnumerator) (at /Users/bokken/build/output/unity/unity/Runtime/Export/Scripting/MonoBehaviour.bindings.cs:114)
+OCRAFirstPersonWorkerController:HandleTaskInput () (at Assets/OCRA/Scripts/OCRAFirstPersonWorkerController.cs:225)
+OCRAFirstPersonWorkerController:Update () (at Assets/OCRA/Scripts/OCRAFirstPersonWorkerController.cs:107)
+
+(Filename: Assets/OCRA/Scripts/OCRAFirstPersonWorkerController.cs Line: 240)
+
+OCRA: no light SKU is within reach. Walk closer and face the source tote.
+UnityEngine.Debug:ExtractStackTraceNoAlloc (byte*,int,string)
+UnityEngine.StackTraceUtility:ExtractStackTrace () (at /Users/bokken/build/output/unity/unity/Runtime/Export/Scripting/StackTrace.cs:23)
+UnityEngine.DebugLogHandler:Internal_Log (UnityEngine.LogType,UnityEngine.LogOption,string,UnityEngine.Object)
+UnityEngine.DebugLogHandler:LogFormat (UnityEngine.LogType,UnityEngine.Object,string,object[])
+UnityEngine.Logger:Log (UnityEngine.LogType,object,UnityEngine.Object)
+UnityEngine.Debug:Log (object,UnityEngine.Object)
+OCRAFirstPersonWorkerController/<PickSequence>d__58:MoveNext () (at Assets/OCRA/Scripts/OCRAFirstPersonWorkerController.cs:240)
+UnityEngine.SetupCoroutine:InvokeMoveNext (System.Collections.IEnumerator,intptr) (at /Users/bokken/build/output/unity/unity/Runtime/Export/Scripting/Coroutines.cs:17)
+UnityEngine.MonoBehaviour:StartCoroutineManaged2 (System.Collections.IEnumerator)
+UnityEngine.MonoBehaviour:StartCoroutine (System.Collections.IEnumerator) (at /Users/bokken/build/output/unity/unity/Runtime/Export/Scripting/MonoBehaviour.bindings.cs:114)
+OCRAFirstPersonWorkerController:HandleTaskInput () (at Assets/OCRA/Scripts/OCRAFirstPersonWorkerController.cs:225)
+OCRAFirstPersonWorkerController:Update () (at Assets/OCRA/Scripts/OCRAFirstPersonWorkerController.cs:107)
+
+(Filename: Assets/OCRA/Scripts/OCRAFirstPersonWorkerController.cs Line: 240)
+
+OCRA: no light SKU is within reach. Walk closer and face the source tote.
+UnityEngine.Debug:ExtractStackTraceNoAlloc (byte*,int,string)
+UnityEngine.StackTraceUtility:ExtractStackTrace () (at /Users/bokken/build/output/unity/unity/Runtime/Export/Scripting/StackTrace.cs:23)
+UnityEngine.DebugLogHandler:Internal_Log (UnityEngine.LogType,UnityEngine.LogOption,string,UnityEngine.Object)
+UnityEngine.DebugLogHandler:LogFormat (UnityEngine.LogType,UnityEngine.Object,string,object[])
+UnityEngine.Logger:Log (UnityEngine.LogType,object,UnityEngine.Object)
+UnityEngine.Debug:Log (object,UnityEngine.Object)
+OCRAFirstPersonWorkerController/<PickSequence>d__58:MoveNext () (at Assets/OCRA/Scripts/OCRAFirstPersonWorkerController.cs:240)
+UnityEngine.SetupCoroutine:InvokeMoveNext (System.Collections.IEnumerator,intptr) (at /Users/bokken/build/output/unity/unity/Runtime/Export/Scripting/Coroutines.cs:17)
+UnityEngine.MonoBehaviour:StartCoroutineManaged2 (System.Collections.IEnumerator)
+UnityEngine.MonoBehaviour:StartCoroutine (System.Collections.IEnumerator) (at /Users/bokken/build/output/unity/unity/Runtime/Export/Scripting/MonoBehaviour.bindings.cs:114)
+OCRAFirstPersonWorkerController:HandleTaskInput () (at Assets/OCRA/Scripts/OCRAFirstPersonWorkerController.cs:225)
+OCRAFirstPersonWorkerController:Update () (at Assets/OCRA/Scripts/OCRAFirstPersonWorkerController.cs:107)
+
+(Filename: Assets/OCRA/Scripts/OCRAFirstPersonWorkerController.cs Line: 240)
+
+OCRA: no light SKU is within reach. Walk closer and face the source tote.
+UnityEngine.Debug:ExtractStackTraceNoAlloc (byte*,int,string)
+UnityEngine.StackTraceUtility:ExtractStackTrace () (at /Users/bokken/build/output/unity/unity/Runtime/Export/Scripting/StackTrace.cs:23)
+UnityEngine.DebugLogHandler:Internal_Log (UnityEngine.LogType,UnityEngine.LogOption,string,UnityEngine.Object)
+UnityEngine.DebugLogHandler:LogFormat (UnityEngine.LogType,UnityEngine.Object,string,object[])
+UnityEngine.Logger:Log (UnityEngine.LogType,object,UnityEngine.Object)
+UnityEngine.Debug:Log (object,UnityEngine.Object)
+OCRAFirstPersonWorkerController/<PickSequence>d__58:MoveNext () (at Assets/OCRA/Scripts/OCRAFirstPersonWorkerController.cs:240)
+UnityEngine.SetupCoroutine:InvokeMoveNext (System.Collections.IEnumerator,intptr) (at /Users/bokken/build/output/unity/unity/Runtime/Export/Scripting/Coroutines.cs:17)
+UnityEngine.MonoBehaviour:StartCoroutineManaged2 (System.Collections.IEnumerator)
+UnityEngine.MonoBehaviour:StartCoroutine (System.Collections.IEnumerator) (at /Users/bokken/build/output/unity/unity/Runtime/Export/Scripting/MonoBehaviour.bindings.cs:114)
+OCRAFirstPersonWorkerController:HandleTaskInput () (at Assets/OCRA/Scripts/OCRAFirstPersonWorkerController.cs:225)
+OCRAFirstPersonWorkerController:Update () (at Assets/OCRA/Scripts/OCRAFirstPersonWorkerController.cs:107)
+
+(Filename: Assets/OCRA/Scripts/OCRAFirstPersonWorkerController.cs Line: 240)
+
+OCRA: no light SKU is within reach. Walk closer and face the source tote.
+UnityEngine.Debug:ExtractStackTraceNoAlloc (byte*,int,string)
+UnityEngine.StackTraceUtility:ExtractStackTrace () (at /Users/bokken/build/output/unity/unity/Runtime/Export/Scripting/StackTrace.cs:23)
+UnityEngine.DebugLogHandler:Internal_Log (UnityEngine.LogType,UnityEngine.LogOption,string,UnityEngine.Object)
+UnityEngine.DebugLogHandler:LogFormat (UnityEngine.LogType,UnityEngine.Object,string,object[])
+UnityEngine.Logger:Log (UnityEngine.LogType,object,UnityEngine.Object)
+UnityEngine.Debug:Log (object,UnityEngine.Object)
+OCRAFirstPersonWorkerController/<PickSequence>d__58:MoveNext () (at Assets/OCRA/Scripts/OCRAFirstPersonWorkerController.cs:240)
+UnityEngine.SetupCoroutine:InvokeMoveNext (System.Collections.IEnumerator,intptr) (at /Users/bokken/build/output/unity/unity/Runtime/Export/Scripting/Coroutines.cs:17)
+UnityEngine.MonoBehaviour:StartCoroutineManaged2 (System.Collections.IEnumerator)
+UnityEngine.MonoBehaviour:StartCoroutine (System.Collections.IEnumerator) (at /Users/bokken/build/output/unity/unity/Runtime/Export/Scripting/MonoBehaviour.bindings.cs:114)
+OCRAFirstPersonWorkerController:HandleTaskInput () (at Assets/OCRA/Scripts/OCRAFirstPersonWorkerController.cs:225)
+OCRAFirstPersonWorkerController:Update () (at Assets/OCRA/Scripts/OCRAFirstPersonWorkerController.cs:107)
+
+(Filename: Assets/OCRA/Scripts/OCRAFirstPersonWorkerController.cs Line: 240)
+
+OCRA: no light SKU is within reach. Walk closer and face the source tote.
+UnityEngine.Debug:ExtractStackTraceNoAlloc (byte*,int,string)
+UnityEngine.StackTraceUtility:ExtractStackTrace () (at /Users/bokken/build/output/unity/unity/Runtime/Export/Scripting/StackTrace.cs:23)
+UnityEngine.DebugLogHandler:Internal_Log (UnityEngine.LogType,UnityEngine.LogOption,string,UnityEngine.Object)
+UnityEngine.DebugLogHandler:LogFormat (UnityEngine.LogType,UnityEngine.Object,string,object[])
+UnityEngine.Logger:Log (UnityEngine.LogType,object,UnityEngine.Object)
+UnityEngine.Debug:Log (object,UnityEngine.Object)
+OCRAFirstPersonWorkerController/<PickSequence>d__58:MoveNext () (at Assets/OCRA/Scripts/OCRAFirstPersonWorkerController.cs:240)
+UnityEngine.SetupCoroutine:InvokeMoveNext (System.Collections.IEnumerator,intptr) (at /Users/bokken/build/output/unity/unity/Runtime/Export/Scripting/Coroutines.cs:17)
+UnityEngine.MonoBehaviour:StartCoroutineManaged2 (System.Collections.IEnumerator)
+UnityEngine.MonoBehaviour:StartCoroutine (System.Collections.IEnumerator) (at /Users/bokken/build/output/unity/unity/Runtime/Export/Scripting/MonoBehaviour.bindings.cs:114)
+OCRAFirstPersonWorkerController:HandleTaskInput () (at Assets/OCRA/Scripts/OCRAFirstPersonWorkerController.cs:225)
+OCRAFirstPersonWorkerController:Update () (at Assets/OCRA/Scripts/OCRAFirstPersonWorkerController.cs:107)
+
+(Filename: Assets/OCRA/Scripts/OCRAFirstPersonWorkerController.cs Line: 240)
+
+Thread 0x16be8b000 may have been prematurely finalized
+Unloading 0 Unused Serialized files (Serialized files now loaded: 0)
+Loaded scene 'Temp/__Backupscenes/0.backup'
+	Deserialize:            43.761 ms
+	Integration:            46.317 ms
+	Integration of assets:  0.935 ms
+	Thread Wait Time:       -0.069 ms
+	Total Operation Time:   90.945 ms
+Unloading 101 unused Assets / (398.4 KB). Loaded Objects now: 21375.
+Memory consumption went from 271.5 MB to 271.1 MB.
+Total: 25.729834 ms (FindLiveObjects: 1.559417 ms CreateObjectMapping: 0.442875 ms MarkObjects: 22.726583 ms  DeleteObjects: 0.514375 ms)
+
+[Licensing::Client] Successfully resolved entitlement details
+2026-11-28 15:51:16.045 Unity[9031:232696] NSEventModifierFlagFunction specified to -setKeyEquivalentModifierMask: for item <NSMenuItem: 0x7c423e7e80 SDF, ke='Command-F12'>, but is only supported for system-provided menu items; will not be used
+Importing 'GUID: a45741f72e4544b97bf67d712408d806 - Path: Assets/OCRA/Scenes/OCRA_Manufacturing_Warehouse copy.unity' with importer (DefaultImporter)
+Imported 'GUID: a45741f72e4544b97bf67d712408d806' -> (Import Result ID: 'c5f3ef275c721a2893203c1c1d04c3c0') in 0.007 seconds [static dependencies only]. Details - ImportResultOutputID=b7d055cd112c07436b5aeb47a05b206a DependenciesID=62aaa748f7f2630d6376e3ee428f56ac StaticDependenciesID=6830f6e3638125b40489c6011104f182 
+Refreshing native plugins compatible for Editor in 5.28 ms, found 10 plugins.
+Asset Pipeline Refresh (id=df4a0a841e3914083a286c9714d9e957): Total: 0.099 seconds - Initiated by StopAssetImportingV2(NoUpdateAssetOptions)
+Importing 'GUID: a45741f72e4544b97bf67d712408d806 - Path: Assets/OCRA/Scenes/OCRA_Manufacturing_Warehouse copy.unity' with importer (DefaultImporter)
+Imported 'GUID: a45741f72e4544b97bf67d712408d806' -> (Import Result ID: '1b94698b14ecd8e54976ee7ddeb0e0ef') in 0.001 seconds [static dependencies only]. Details - ImportResultOutputID=b7d055cd112c07436b5aeb47a05b206a DependenciesID=c4c3f25df2fbbd828719f58f86703999 StaticDependenciesID=4a5e0523981fcf30b56357cd41a90f18 
+Refreshing native plugins compatible for Editor in 3.39 ms, found 10 plugins.
+Asset Pipeline Refresh (id=222d41923219d4f1d8002aad32035de2): Total: 0.019 seconds - Initiated by StopAssetImportingV2(NoUpdateAssetOptions)
+Thread 0x7112647000 may have been prematurely finalized
+Reloading assemblies for play mode.
+Reloading assemblies after forced synchronous recompile.
+Begin MonoManager ReloadAssembly
+Refreshing native plugins compatible for Editor in 2.98 ms, found 10 plugins.
+[Licensing::Client] Successfully resolved entitlement details
+Native extension for Android target not found
+Native extension for WindowsStandalone target not found
+Native extension for OSXStandalone target not found
+Native extension for WebGL target not found
+ScheduleIndexationOnStartup MainProcess:True IndexOnStartup:True
+[MODES] ModeService[none].Initialize
+[MODES] ModeService[none].LoadModes
+Scripting: successfully reloaded assembly
+- Finished resetting the current domain, in  1.869 seconds
+Domain Reload Profiling: 2476ms
+	BeginReloadAssembly (341ms)
+		DisableScriptedObjects (59ms)
+		CreateAndSetChildDomain (102ms)
+	RebuildCommonClasses (10ms)
+	RebuildNativeTypeToScriptingClass (20ms)
+	initialDomainReloadingComplete (43ms)
+	LoadAllAssembliesAndSetupDomain (192ms)
+		LoadAssemblies (132ms)
+		TypeCache.Refresh (9ms)
+		AnalyzeDomain (6ms)
+			ResolveRequiredComponents (3ms)
+	FinalizeReload (1870ms)
+		SetupLoadedEditorAssemblies (0ms)
+			InitializePlatformSupportModulesInManaged (15ms)
+			BeforeProcessingInitializeOnLoad (125ms)
+			ProcessInitializeOnLoadAttributes (593ms)
+			ProcessInitializeOnLoadMethodAttributes (55ms)
+		AwakeInstancesAfterBackupRestoration (609ms)
+
+Asset Pipeline Refresh (id=8de13558a6ce54916bdcccef52595e05): Total: 2.676 seconds - Initiated by StopAssetImportingV2(ForceSynchronousImport | ForceDomainReload)
+	(Values over 0.05ms)
+	Summary:
+		Imports: total=0 (actual=0, local cache=0, cache server=0)
+		Asset DB Process Time: managed=0 ms, native=1965 ms
+		Asset DB Callback time: managed=17 ms, native=1 ms
+		Scripting: domain reloads=1, domain reload time=689 ms, compile time=1 ms, other=0 ms
+		Project Asset Count: scripts=821, non-scripts=570
+		Asset File Changes: new=0, changed=0, moved=0, deleted=0
+		Scan Filter Count: 0
+	InvokePackagesCallback: 2.388ms
+	ApplyChangesToAssetFolders: 0.133ms
+	Collect global state as custom dependencies: 0.426ms
+	ProcessAssetsWithTransientArtifactChanges: 0.236ms
+	CategorizeAssets: 12.261ms
+	CompileScripts: 1.341ms
+	ImportOutOfDateAssets: 1875.745ms (1874.616ms without children)
+		CollectScriptTypesHashes: 0.080ms
+		ReloadNativeAssets: 0.437ms
+		UnloadImportedAssets: 0.099ms
+		EnsureUptoDateAssetsAreRegisteredWithGuidPM: 0.304ms
+		ImportSchedulerStart: 0.266ms
+	PostProcessAllAssets: 17.827ms
+		MonoPostProcessAllAssets: 17.825ms
+			WindowAssetPostprocessingWatcher.OnPostprocessAllAssets 6.980ms
+			SyncVS.PostprocessSyncProject 1.102ms
+			SpeedTree9Postprocessor.OnPostprocessAllAssets 0.694ms
+			ConfigAssetsTracker.OnPostprocessAllAssets 0.665ms
+			EditModeScopePostprocessor.OnPostprocessAllAssets 0.258ms
+			ReferencedClipsPostProcessor.OnPostprocessAllAssets 0.255ms
+			InputActionAssetPostprocessor.OnPostprocessAllAssets 0.229ms
+			AssetChangedListener.OnPostprocessAllAssets 0.171ms
+			ProjectSettingsPostprocessor.OnPostprocessAllAssets 0.169ms
+			AssetDatabaseCallbacks.OnPostprocessAllAssets 0.134ms
+			TerrainToolbarOverlayPostProcessor.OnPostprocessAllAssets 0.118ms
+			AssetPostprocessor.OnPostprocessAllAssets 0.107ms
+			RenderPipelineGlobalSettingsPostprocessor.OnPostprocessAllAssets 0.069ms
+	GatherAllCurrentPrimaryImportResultRevisions: 0.086ms
+	PersistCurrentRevisions: 0.058ms
+	GenerateScriptTypeHashes: 1.698ms
+	GenerateScriptTypeSerializationHashes: 3.325ms
+	Untracked: 763.098ms
+
+Loaded scene 'Temp/__Backupscenes/0.backup'
+	Deserialize:            39.818 ms
+	Integration:            125.596 ms
+	Integration of assets:  0.085 ms
+	Thread Wait Time:       -0.001 ms
+	Total Operation Time:   165.498 ms
+[Licensing::Client] Successfully resolved entitlement details
+Thread 0x711864b000 may have been prematurely finalized
+Unloading 2 Unused Serialized files (Serialized files now loaded: 0)
+Loaded scene 'Temp/__Backupscenes/0.backup'
+	Deserialize:            29.525 ms
+	Integration:            32.746 ms
+	Integration of assets:  0.062 ms
+	Thread Wait Time:       0.007 ms
+	Total Operation Time:   62.340 ms
+Unloading 101 unused Assets / (0.6 MB). Loaded Objects now: 21432.
+Memory consumption went from 298.3 MB to 297.7 MB.
+Total: 20.196125 ms (FindLiveObjects: 1.590667 ms CreateObjectMapping: 0.250042 ms MarkObjects: 17.438041 ms  DeleteObjects: 0.188959 ms)
+
+2026-11-28 15:51:47.464 Unity[9031:232696] NSEventModifierFlagFunction specified to -setKeyEquivalentModifierMask: for item <NSMenuItem: 0x7c423e4b40 SDF, ke='Command-F12'>, but is only supported for system-provided menu items; will not be used
+MonoPathRemapper: Attempts to remap: 29574; Successful remaps: 7962
+Thread 0x711d973000 may have been prematurely finalized
+Serialized file version minimum: 23, current 23
+[LAYOUT] About to save layout /Users/ishwaryasampath/Desktop/VR Unity/VRManuWarehouse/UserSettings/Layouts/default-6000.dwlt
+[LAYOUT] About to save layout /Users/ishwaryasampath/Library/Preferences/Unity/Editor-5.x/Layouts/current/default-6000.dwlt
+Thread 0x7112a2b000 may have been prematurely finalized
+Killing ADB server in 0.492658 seconds.
+Input System module state changed to: ShutdownInProgress.
+Input Polling Thread exited.
+Input System module state changed to: Shutdown.
+Thread 0x17c307000 may have been prematurely finalized
+Thread 0x17c393000 may have been prematurely finalized
+Thread 0x17c5c3000 may have been prematurely finalized
+Thread 0x17c4ab000 may have been prematurely finalized
+Thread 0x17c41f000 may have been prematurely finalized
+Thread 0x17c537000 may have been prematurely finalized
+Thread 0x17c64f000 may have been prematurely finalized
+[Physics::Module] Cleanup current backend.
+[Physics::Module] Id: 0xf2b8ea05
+[Licensing::IpcConnector] LicenseClient-ishwaryasampath-notifications channel disconnected successfully.
+[Licensing::IpcConnector] LicenseClient-ishwaryasampath channel disconnected successfully.
+Shut down UDS service system complete
+Thread 0x17ee87000 may have been prematurely finalized
+Lingering sessions upon destruction of worker manager
+Unity Data Store service was successfully shut down
+UDS shutting down local client system
+AcceleratorClientConnectionCallback - disconnected - :0
+Cleanup mono
+CodeReloadManager destroyed
+debugger-agent: Unable to listen on 91
+VBCSCompilerPreWarmer: requested VBCSCompiler shutdown
+Checking for leaked weakptr:
+  Found no leaked weakptrs.
+[Package Manager] Server process was shutdown
+##utp:{"type":"MemoryLeaks","version":2,"phase":"Immediate","time":1795877535054,"processId":9031,"allocatedMemory":9736859,"memoryLabels":[{"Default":198524},{"Permanent":15672},{"Thread":1056776},{"Manager":25110},{"VertexData":8},{"Geometry":408},{"Texture":24},{"Shader":846531},{"Material":212},{"GfxDevice":52776},{"GfxThread":7360},{"Animation":968},{"FreeType":8},{"FontEngine":736},{"Physics":2002},{"Physics2D":16},{"Serialization":34936},{"Input":43216},{"JobScheduler":448},{"TextLib":14763},{"Mono":56},{"ScriptingNativeRuntime":155024},{"BaseObject":49336},{"Resource":1460},{"Renderer":2736},{"Transform":4693},{"File":10590},{"WebCam":32},{"Culling":32},{"Terrain":11346},{"Wind":24},{"String":895867},{"StaticString":3808},{"Utility":2691200},{"PoolAlloc":1960},{"AI":80},{"TypeTree":23693},{"ScriptManager":31640},{"CodeReload":448},{"RuntimeInitializeOnLoadManager":64},{"Sprites":102},{"SpriteAtlas":120},{"GI":7240},{"Director":8288},{"CloudService":16656},{"WebRequest":8409},{"VR":49858},{"SceneManager":616},{"Video":2112},{"LazyScriptCache":32},{"NativeArray":3744},{"Camera":53753},{"Secure":10105},{"SerializationCache":9704},{"APIUpdating":10320},{"VirtualTexturing":57504},{"StaticSafetyDebugInfo":278528},{"Baselib":16},{"Analytics":568},{"Hierarchy":1492},{"UIElements":40},{"CoreStats":14536},{"Identifiers":7152},{"Gui":282480},{"EditorUtility":342153},{"VersionControl":8},{"Undo":939},{"AssetDatabase":2324455},{"AssetImporter":40},{"EditorGi":328},{"UnityConnect":37006},{"Upm":1788},{"UpmDiagnostics":8},{"AssetCompliance":96},{"DrivenProperties":72},{"HubClient":848},{"LocalIPC":214},{"ProfilerEditor":9738},{"CoreBusinessMetrics":3205},{"Windowing":416},{"Licensing":992},{"AssetReference":32},{"IPCStream":7003}]}
