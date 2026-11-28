@@ -872,11 +872,7 @@ public static class OCRAWarehouseBuilder
                 new Vector3(.55f, .42f, .08f), darkSteel);
             Box("Height adjustable destination stand", new Vector3(x + 1.35f, .56f, 0f),
                 new Vector3(.88f, .10f, .88f), stainless);
-            // Hand-level approach indicators, not simulated hand paths.
-            Box("Hand approach marker left", new Vector3(x - .28f, 1.02f, -.55f),
-                new Vector3(.06f, .06f, .06f), green);
-            Box("Hand approach marker right", new Vector3(x + .28f, 1.02f, -.55f),
-                new Vector3(.06f, .06f, .06f), green);
+            // Runtime hand poses come from the worker rig; no static floating hand markers.
         }
 
         // Distinct visible pinch / crush hazard locations at conveyor transfers.
@@ -908,6 +904,28 @@ public static class OCRAWarehouseBuilder
         exposure.headOrUpperTrunkProxy = null; // assigned to XR camera in BuildQuestStation
     }
 
+    static void AddFloorDirectionArrow(string name,Vector3 centre,Vector3 direction,float length,float width,Material material)
+    {
+        direction=Vector3.ProjectOnPlane(direction,Vector3.up).normalized;
+        if(direction.sqrMagnitude<.001f)return;
+        GameObject arrow=new GameObject(name);
+        arrow.transform.SetParent(root,false);
+        arrow.transform.position=new Vector3(centre.x,.043f,centre.z);
+        arrow.transform.rotation=Quaternion.LookRotation(direction,Vector3.up);
+        float halfW=width*.5f, halfL=length*.5f;
+        Vector3[] vertices={
+            new Vector3(-halfW,0,-halfL), new Vector3(halfW,0,-halfL),
+            new Vector3(halfW,0,length*.12f), new Vector3(width*.95f,0,length*.12f),
+            new Vector3(0,0,halfL), new Vector3(-width*.95f,0,length*.12f),
+            new Vector3(-halfW,0,length*.12f)
+        };
+        int[] triangles={0,1,2, 0,2,6, 6,2,3, 6,3,4, 6,4,5};
+        Mesh mesh=new Mesh(); mesh.name=name+" marking mesh";
+        mesh.vertices=vertices; mesh.triangles=triangles; mesh.RecalculateNormals(); mesh.RecalculateBounds();
+        arrow.AddComponent<MeshFilter>().sharedMesh=mesh;
+        arrow.AddComponent<MeshRenderer>().sharedMaterial=material;
+    }
+
     static void BuildSafetyAndSignage()
     {
         // Main pedestrian aisle sits between the south wall and south portal-column row.
@@ -920,10 +938,22 @@ public static class OCRAWarehouseBuilder
         }
         foreach(float stationX in new float[]{4f,10f})
         {
-            Box("Pedestrian aisle access spur",new Vector3(stationX,.019f,-8.05f),new Vector3(.78f,.018f,10.9f),green);
+            Box("Pedestrian aisle access spur",new Vector3(stationX,.019f,-7.65f),new Vector3(.78f,.018f,11.7f),green);
             for(int i=0;i<5;i++)
                 Box("Pedestrian access crossing stripe",new Vector3(stationX-.30f+i*.15f,.036f,-2.58f),new Vector3(.10f,.012f,.58f),white);
         }
+        // Small direction chevrons identify the actual material sequence. No oversized
+        // wall text: arrows sit beside the relevant conveyor, transfer and work zone.
+        AddFloorDirectionArrow("Inbound process direction marking",new Vector3(-8f,0,-3.28f),Vector3.right,.62f,.28f,white);
+        AddFloorDirectionArrow("Transfer process direction marking",new Vector3(-3.78f,0,.20f),Vector3.forward,.62f,.28f,white);
+        AddFloorDirectionArrow("Pack feed process direction marking",new Vector3(1f,0,4.12f),Vector3.right,.62f,.28f,white);
+        AddFloorDirectionArrow("Cell A takeaway direction marking",new Vector3(5.95f,0,.42f),Vector3.forward,.54f,.24f,white);
+        AddFloorDirectionArrow("Cell B takeaway direction marking",new Vector3(11.95f,0,.42f),Vector3.forward,.54f,.24f,white);
+        AddFloorDirectionArrow("Sealer merge direction marking",new Vector3(9.82f,0,4.55f),Vector3.forward,.62f,.28f,white);
+        AddFloorDirectionArrow("Inspection line direction marking",new Vector3(12.4f,0,7.12f),Vector3.right,.62f,.28f,white);
+        AddFloorDirectionArrow("Reject spur direction marking",new Vector3(15.05f,0,6.78f),new Vector3(1f,1.4f,0f),.48f,.22f,safetyYellow);
+        AddFloorDirectionArrow("Palletiser infeed direction marking",new Vector3(17.45f,0,7.18f),Vector3.right,.62f,.28f,white);
+        AddFloorDirectionArrow("Palletiser outfeed direction marking",new Vector3(21.05f,0,2.85f),Vector3.back,.62f,.28f,white);
         for(int i=0;i<7;i++) Box("Zebra crossing stripe",new Vector3(-1.5f+i*.5f,.065f,-4.8f),new Vector3(.22f,.025f,1.4f),white);
         // Fixed conveyor guard arranged PARALLEL to the pack-feed belt.
         // The previous single transverse fence visually cut across the production route.
