@@ -163,6 +163,22 @@ public class OCRAProductionLineController : MonoBehaviour
     // Keep all geometry, hazard volumes, machinery, and assessment scripts untouched.
     void SuppressWarehouseText()
     {
+        // Remove only the added sequence boards/process-marker assemblies. Keep
+        // structural guarding, worker route markings, equipment and stack lights.
+        Transform[] sceneObjects = FindObjectsByType<Transform>(FindObjectsSortMode.None);
+        foreach (Transform sceneObject in sceneObjects)
+        {
+            if (sceneObject == null) continue;
+            string objectName = sceneObject.name;
+            if (objectName.StartsWith("Process marker ") ||
+                objectName.StartsWith("Process sequence ") ||
+                objectName.StartsWith("Process board "))
+            {
+                sceneObject.gameObject.SetActive(false);
+            }
+        }
+
+        // Hide all remaining world-space wording (e.g. dock and safety captions).
         foreach (TextMesh label in FindObjectsByType<TextMesh>(FindObjectsSortMode.None))
         {
             if (label == null) continue;
