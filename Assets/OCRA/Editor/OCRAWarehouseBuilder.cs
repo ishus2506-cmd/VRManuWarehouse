@@ -708,13 +708,22 @@ public static class OCRAWarehouseBuilder
         // on the adjustable lift platform; the carton sits on the base without clipping.
         BuildOpenTote("Infeed tote",new Vector3(-1.55f,.65f,0f),plastic,cell);
         BuildOpenTote("Outfeed tote",new Vector3(1.55f,.65f,0f),plastic,cell);
-        var test=Box("5KG_OCRA_TEST_CARTON",new Vector3(-1.55f,.83f,0),new Vector3(.36f,.28f,.30f),carton,cell);
-        var rb=test.AddComponent<Rigidbody>();
-        rb.mass=5f;
-        rb.interpolation=RigidbodyInterpolation.Interpolate;
-        test.AddComponent<OCRABox>();
-        Box("Carton grip label left",new Vector3(0f,0f,-.153f),new Vector3(.12f,.08f,.006f),white,test.transform);
-        Box("Carton grip label right",new Vector3(0f,0f,.153f),new Vector3(.12f,.08f,.006f),white,test.transform);
+        // Two discrete 5 kg cartons support repeated pick/pack/place cycles.
+        for(int cartonIndex=0;cartonIndex<2;cartonIndex++)
+        {
+            float cartonY=.83f+cartonIndex*.29f;
+            var test=Box("5KG_OCRA_TEST_CARTON_"+(cartonIndex+1),
+                new Vector3(-1.55f,cartonY,0),new Vector3(.36f,.28f,.30f),carton,cell);
+            var rb=test.AddComponent<Rigidbody>();
+            rb.mass=5f;
+            rb.interpolation=RigidbodyInterpolation.Interpolate;
+            var boxData=test.AddComponent<OCRABox>();
+            BuildCartonFlaps(test,boxData,carton);
+            Box("Carton grip label left",new Vector3(0f,0f,-.153f),
+                new Vector3(.12f,.08f,.006f),white,test.transform);
+            Box("Carton grip label right",new Vector3(0f,0f,.153f),
+                new Vector3(.12f,.08f,.006f),white,test.transform);
+        }
         Label(name+"  /  5 kg HANDLING STUDY",origin+new Vector3(0,2.35f,.65f),new Vector3(0,0,0),.15f,Color.black);
     }
 
@@ -723,11 +732,48 @@ public static class OCRAWarehouseBuilder
         // Internal opening is 680 x 680 mm and the source carton is 380 x 280 mm.
         // The bottom face is at y=.69 m, matching the top of the lift table platform.
         Box(name+" base",centre,new Vector3(.78f,.08f,.78f),toteMaterial,parent);
-        float wallY=centre.y+.28f;
-        Box(name+" front wall",new Vector3(centre.x,wallY,centre.z-.365f),new Vector3(.78f,.56f,.05f),toteMaterial,parent);
-        Box(name+" rear wall",new Vector3(centre.x,wallY,centre.z+.365f),new Vector3(.78f,.56f,.05f),toteMaterial,parent);
-        Box(name+" left wall",new Vector3(centre.x-.365f,wallY,centre.z),new Vector3(.05f,.56f,.68f),toteMaterial,parent);
-        Box(name+" right wall",new Vector3(centre.x+.365f,wallY,centre.z),new Vector3(.05f,.56f,.68f),toteMaterial,parent);
+        float wallY=centre.y+.31f;
+        Box(name+" front wall",new Vector3(centre.x,wallY,centre.z-.365f),new Vector3(.78f,.62f,.05f),toteMaterial,parent);
+        Box(name+" rear wall",new Vector3(centre.x,wallY,centre.z+.365f),new Vector3(.78f,.62f,.05f),toteMaterial,parent);
+        Box(name+" left wall",new Vector3(centre.x-.365f,wallY,centre.z),new Vector3(.05f,.62f,.68f),toteMaterial,parent);
+        Box(name+" right wall",new Vector3(centre.x+.365f,wallY,centre.z),new Vector3(.05f,.62f,.68f),toteMaterial,parent);
+    }
+
+    static void BuildCartonFlaps(GameObject cartonObject,OCRABox boxData,Material cartonMaterial)
+    {
+        Transform parent=cartonObject.transform;
+        Transform[] flaps=new Transform[4];
+        Vector3[] closedPositions={
+            new Vector3(0f,.147f,.075f),
+            new Vector3(0f,.147f,-.075f),
+            new Vector3(.075f,.147f,0f),
+            new Vector3(-.075f,.147f,0f)
+        };
+        Quaternion[] closedRotations={
+            Quaternion.Euler(90f,0f,0f),
+            Quaternion.Euler(-90f,0f,0f),
+            Quaternion.Euler(0f,0f,90f),
+            Quaternion.Euler(0f,0f,-90f)
+        };
+        flaps[0]=Box("Carton flap rear",new Vector3(0f,.215f,.15f),
+            new Vector3(.36f,.15f,.015f),cartonMaterial,parent).transform;
+        flaps[1]=Box("Carton flap front",new Vector3(0f,.215f,-.15f),
+            new Vector3(.36f,.15f,.015f),cartonMaterial,parent).transform;
+        flaps[2]=Box("Carton flap right",new Vector3(.18f,.215f,0f),
+            new Vector3(.015f,.15f,.30f),cartonMaterial,parent).transform;
+        flaps[3]=Box("Carton flap left",new Vector3(-.18f,.215f,0f),
+            new Vector3(.015f,.15f,.30f),cartonMaterial,parent).transform;
+        foreach(Transform flap in flaps)
+        {
+            Collider col=flap.GetComponent<Collider>();
+            if(col!=null) Object.DestroyImmediate(col);
+        }
+        Material tape=Mat("Industrial carton sealing tape",new Color(.78f,.70f,.48f));
+        var tapeStrip=Box("Applied carton sealing tape",new Vector3(0f,.156f,0f),
+            new Vector3(.055f,.004f,.30f),tape,parent);
+        Collider tapeCollider=tapeStrip.GetComponent<Collider>();
+        if(tapeCollider!=null) Object.DestroyImmediate(tapeCollider);
+        boxData.ConfigureCartonFlaps(flaps,closedPositions,closedRotations,tapeStrip);
     }
 
     static void BuildOpenPortalSealer(Vector3 origin)
