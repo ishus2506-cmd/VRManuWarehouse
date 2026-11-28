@@ -101,6 +101,7 @@ public sealed class OCRAWorkCycleRecorder : MonoBehaviour
         pickStartTime=-1f;
         activeBoxId="";
         orientationRecorded=false;
+        inspectionRecorded=false;
         caseClosureRecorded=false;
     }
 
