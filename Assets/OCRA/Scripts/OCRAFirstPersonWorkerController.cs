@@ -159,7 +159,7 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
     {
         Quaternion target = Quaternion.Euler(0f, transform.eulerAngles.y + degrees, 0f);
         if (rigBody != null && rigBody.isKinematic)
-            rigBody.MoveRotation(target);
+            rigBody.rotation = target;
         else
             transform.rotation = target;
     }
@@ -226,6 +226,11 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
                     Transform hitTransform = candidateHit.collider.transform;
                     if (hitTransform == transform || hitTransform.IsChildOf(transform)) continue;
                     if (candidateHit.collider.isTrigger) continue;
+                    // The capsule's lower sphere is tangent to the concrete floor.
+                    // Ignore upward-facing floor contacts during horizontal movement,
+                    // otherwise a zero-distance ground hit can stop the sweep completely.
+                    if (Mathf.Abs(moveDir.y) < 0.05f && candidateHit.normal.y > 0.55f)
+                        continue;
                     if (candidateHit.distance < nearestDistance)
                     {
                         nearestDistance = candidateHit.distance;
@@ -247,8 +252,10 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
                 }
             }
             Vector3 next = transform.position + resolved;
-            if (rigBody != null && rigBody.isKinematic) rigBody.MovePosition(next);
-            else transform.position = next;
+            if (rigBody != null && rigBody.isKinematic)
+                rigBody.position = next;
+            else
+                transform.position = next;
         }
     }
 
