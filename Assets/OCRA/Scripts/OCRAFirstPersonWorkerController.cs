@@ -33,7 +33,7 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
     [Header("Manual handling")]
     public float pickReach = 1.15f;
     public float pickConeDegrees = 65f;
-    public Vector3 carryOffset = new Vector3(0f, -0.55f, 0.48f);
+    public Vector3 carryOffset = new Vector3(0f, -0.42f, 0.48f);
     public float reachDuration = 0.38f;
     public float liftDuration = 0.52f;
     public float placeForwardDistance = 0.82f;
@@ -376,11 +376,15 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
 
         actionBusy = true;
         Vector3 start = heldBox.transform.position;
-        Vector3 hover = target + Vector3.up * .30f;
+        Vector3 hover = target + Vector3.up * .40f;
         Quaternion startRot = heldBox.transform.rotation;
 
-        // Carry over the destination and lower vertically into its open tote.
-        yield return MoveHeldCarton(start, hover, startRot, endRot, liftDuration);
+        // First raise the carton vertically at the source, then traverse above the
+        // 900 mm bench with the carton bottom clear of its top surface. Finally lower
+        // vertically into the destination tote; do not sweep the carton through the bench.
+        Vector3 clearance = new Vector3(start.x, Mathf.Max(1.25f, hover.y), start.z);
+        yield return MoveHeldCarton(start, clearance, startRot, startRot, .42f);
+        yield return MoveHeldCarton(clearance, hover, startRot, endRot, liftDuration);
         yield return MoveHeldCarton(hover, target, endRot, endRot, .42f);
 
         var placed = heldBox;
@@ -513,7 +517,7 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         if (!cell.name.StartsWith("PACK_CELL_")) return false;
         // The destination is the centre of this cell's outfeed tote, not the first
         // arbitrary surface found by a downward raycast.
-        position = cell.TransformPoint(new Vector3(1.35f, .83f, 0f));
+        position = cell.TransformPoint(new Vector3(1.55f, .83f, 0f));
         rotation = Quaternion.Euler(0f, cell.eulerAngles.y, 0f);
         return true;
     }
