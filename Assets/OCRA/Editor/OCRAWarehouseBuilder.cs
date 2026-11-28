@@ -1079,43 +1079,74 @@ public static class OCRAWarehouseBuilder
         float guardHeight = 2.05f;
         float guardPanelPitch = 1.0f;
 
-        for (float x = guardStartX; x <= guardEndX + .001f; x += guardPanelPitch)
+        for(float x=guardStartX;x<=guardEndX+.001f;x+=guardPanelPitch)
         {
-            foreach (float z in new float[] { guardNearZ, guardFarZ })
+            foreach(float z in new float[]{guardNearZ,guardFarZ})
             {
-                Box("Pack conveyor guard upright",
-                    new Vector3(x, guardHeight * .5f, z),
-                    new Vector3(.07f, guardHeight, .07f), safetyYellow);
-                Box("Pack conveyor guard foot plate",
-                    new Vector3(x, .045f, z),
-                    new Vector3(.20f, .07f, .20f), steel);
+                // The Cell A takeaway spur crosses the near-side guard at x=5.55.
+                // Omit the two standard posts only on that side and install exact
+                // jamb posts outside the 720 mm conveyor/side-channel envelope.
+                bool insideCellATransfer=Mathf.Abs(z-guardNearZ)<.01f &&
+                    (Mathf.Abs(x-5f)<.01f || Mathf.Abs(x-6f)<.01f);
+                if(insideCellATransfer) continue;
+                Box("Pack conveyor guard upright",new Vector3(x,guardHeight*.5f,z),
+                    new Vector3(.07f,guardHeight,.07f),safetyYellow);
+                Box("Pack conveyor guard foot plate",new Vector3(x,.045f,z),
+                    new Vector3(.20f,.07f,.20f),steel);
             }
         }
-
-        // Parallel top and mid rails on both sides; no rail crosses the belt.
-        foreach (float z in new float[] { guardNearZ, guardFarZ })
+        foreach(float x in new float[]{5.05f,6.05f})
         {
-            Box("Pack conveyor guard top rail",
-                new Vector3((guardStartX + guardEndX) * .5f, 2.02f, z),
-                new Vector3(guardEndX - guardStartX, .08f, .08f), safetyYellow);
-            Box("Pack conveyor guard mid rail",
-                new Vector3((guardStartX + guardEndX) * .5f, 1.02f, z),
-                new Vector3(guardEndX - guardStartX, .06f, .06f), safetyYellow);
+            Box("Pack conveyor spur transfer gate jamb",new Vector3(x,guardHeight*.5f,guardNearZ),
+                new Vector3(.07f,guardHeight,.07f),safetyYellow);
+            Box("Pack conveyor spur transfer gate jamb foot",new Vector3(x,.045f,guardNearZ),
+                new Vector3(.20f,.07f,.20f),steel);
+        }
 
-            // Mesh panels are parallel to product travel, not across it.
-            for (float x = guardStartX + .12f; x < guardEndX; x += .12f)
-                Box("Pack conveyor guard vertical mesh wire",
-                    new Vector3(x, 1.48f, z),
-                    new Vector3(.012f, .88f, .018f), darkSteel);
-            for (float y = 1.12f; y <= 1.88f; y += .12f)
-                Box("Pack conveyor guard horizontal mesh wire",
-                    new Vector3((guardStartX + guardEndX) * .5f, y, z),
-                    new Vector3(guardEndX - guardStartX - .08f, .012f, .018f), darkSteel);
+        // Parallel rails and mesh stay on the two guard planes. On the near side,
+        // the rail/mesh/toe-kick is split to leave a clear transfer portal over the
+        // Cell A spur; the far side remains continuously guarded.
+        foreach(float z in new float[]{guardNearZ,guardFarZ})
+        {
+            bool transferSide=Mathf.Abs(z-guardNearZ)<.01f;
+            if(transferSide)
+            {
+                BuildGuardRailSegment("Pack conveyor guard top rail west",guardStartX,5.05f,2.02f,z,.08f,.08f,safetyYellow);
+                BuildGuardRailSegment("Pack conveyor guard top rail east",6.05f,guardEndX,2.02f,z,.08f,.08f,safetyYellow);
+                BuildGuardRailSegment("Pack conveyor guard mid rail west",guardStartX,5.05f,1.02f,z,.06f,.06f,safetyYellow);
+                BuildGuardRailSegment("Pack conveyor guard mid rail east",6.05f,guardEndX,1.02f,z,.06f,.06f,safetyYellow);
+            }
+            else
+            {
+                BuildGuardRailSegment("Pack conveyor guard top rail",guardStartX,guardEndX,2.02f,z,.08f,.08f,safetyYellow);
+                BuildGuardRailSegment("Pack conveyor guard mid rail",guardStartX,guardEndX,1.02f,z,.06f,.06f,safetyYellow);
+            }
 
-            // Toe-kick remains outside the roller/belt footprint.
-            Box("Pack conveyor guard toe kick",
-                new Vector3((guardStartX + guardEndX) * .5f, .16f, z),
-                new Vector3(guardEndX - guardStartX - .08f, .22f, .06f), steel);
+            for(float x=guardStartX+.12f;x<guardEndX;x+=.12f)
+            {
+                if(transferSide && x>5.00f && x<6.10f) continue;
+                Box("Pack conveyor guard vertical mesh wire",new Vector3(x,1.48f,z),
+                    new Vector3(.012f,.88f,.018f),darkSteel);
+            }
+
+            for(float y=1.12f;y<=1.88f;y+=.12f)
+            {
+                if(transferSide)
+                {
+                    BuildGuardRailSegment("Pack conveyor guard horizontal mesh west",guardStartX,5.05f,y,z,.012f,.018f,darkSteel);
+                    BuildGuardRailSegment("Pack conveyor guard horizontal mesh east",6.05f,guardEndX,y,z,.012f,.018f,darkSteel);
+                }
+                else
+                    BuildGuardRailSegment("Pack conveyor guard horizontal mesh",guardStartX,guardEndX,y,z,.012f,.018f,darkSteel);
+            }
+
+            if(transferSide)
+            {
+                BuildGuardRailSegment("Pack conveyor guard toe kick west",guardStartX,5.05f,.16f,z,.22f,.06f,steel);
+                BuildGuardRailSegment("Pack conveyor guard toe kick east",6.05f,guardEndX,.16f,z,.22f,.06f,steel);
+            }
+            else
+                BuildGuardRailSegment("Pack conveyor guard toe kick",guardStartX,guardEndX,.16f,z,.22f,.06f,steel);
         }
 
         // Clearly marked open infeed and outfeed portals: no mesh, posts or crossbar
@@ -1157,6 +1188,15 @@ public static class OCRAWarehouseBuilder
         Box("First aid station",new Vector3(19,1.0f,12.8f),new Vector3(.75f,1.3f,.3f),green);
         Label("FIRST AID",new Vector3(19,1.8f,12.6f),new Vector3(0,0,0),.12f,Color.green);
     }
+    static void BuildGuardRailSegment(string name,float startX,float endX,float y,float z,
+        float height,float depth,Material material)
+    {
+        float length=endX-startX;
+        if(length<.02f) return;
+        Box(name,new Vector3((startX+endX)*.5f,y,z),
+            new Vector3(length,height,depth),material);
+    }
+
     static void BuildLighting()
     {
         for(int x=-15;x<=25;x+=6) for(int z=-9;z<=9;z+=9)
