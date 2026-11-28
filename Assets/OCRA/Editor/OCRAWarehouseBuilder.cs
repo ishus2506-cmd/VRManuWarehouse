@@ -354,6 +354,9 @@ public static class OCRAWarehouseBuilder
         foreach (float x in new float[] { gx0, gx1 })
         for (float z = gz0; z <= gz1; z += 1.0f)
         {
+            // West transfer aperture spans z=5.35..6.85 m. Keep its two jambs
+            // at z=5 and z=7, but remove the centre post at z=6.
+            if (Mathf.Abs(x-gx0)<.01f && Mathf.Abs(z-6f)<.01f) continue;
             Box("Palletizer perimeter fence post", new Vector3(x, fenceH * .5f, z),
                 new Vector3(.07f, fenceH, .07f), safetyYellow);
         }
