@@ -166,6 +166,7 @@ public sealed class XRHandBoxGrab : MonoBehaviour
             held.held=true;
             held.manualOrientationRecorded=false;
             held.manualCaseClosed=false;
+            held.ShowOpenCartonFlaps();
             workCycleRecorder?.RegisterPickStart(held);
             recorder?.BeginPick(held);
         }
