@@ -708,8 +708,8 @@ public static class OCRAWarehouseBuilder
         rb.mass=5f;
         rb.interpolation=RigidbodyInterpolation.Interpolate;
         test.AddComponent<OCRABox>();
-        Box("Carton grip label left",new Vector3(-1.35f,.83f,-.153f),new Vector3(.12f,.08f,.006f),white,cell);
-        Box("Carton grip label right",new Vector3(-1.35f,.83f,.153f),new Vector3(.12f,.08f,.006f),white,cell);
+        Box("Carton grip label left",new Vector3(0f,0f,-.153f),new Vector3(.12f,.08f,.006f),white,test.transform);
+        Box("Carton grip label right",new Vector3(0f,0f,.153f),new Vector3(.12f,.08f,.006f),white,test.transform);
         Label(name+"  /  5 kg HANDLING STUDY",origin+new Vector3(0,2.35f,.65f),new Vector3(0,0,0),.15f,Color.black);
     }
 
