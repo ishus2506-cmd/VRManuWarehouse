@@ -583,7 +583,7 @@ public static class OCRAWarehouseBuilder
         bed.transform.rotation=along;
         foreach(int sign in new int[]{-1,1})
         {
-            var rail=Box(name+" steel side channel",centre+sideAxis*(sign*width*.53f),
+            var rail=Box(name+" steel side channel",centre+sideAxis*(sign*(width*.5f+.04f)),
                 new Vector3(.08f,.20f,length),steel);
             rail.transform.rotation=along;
         }
@@ -591,11 +591,16 @@ public static class OCRAWarehouseBuilder
         int rollerCount=Mathf.Max(3,Mathf.CeilToInt(length/.22f));
         for(int i=0;i<=rollerCount;i++)
         {
-            Vector3 p=Vector3.Lerp(start,start+delta,(float)i/rollerCount); p.y=.69f;
+            Vector3 p=Vector3.Lerp(start,start+delta,(float)i/rollerCount);
+            p.y=.6775f; // roller crown touches the belt underside at y=.715 m
             var roller=Cylinder(name+" steel roller",p,new Vector3(.075f,width*.94f,.075f),stainless);
             roller.transform.rotation=Quaternion.FromToRotation(Vector3.up,sideAxis);
             foreach(int sign in new int[]{-1,1})
-                Box(name+" roller bearing",p+sideAxis*(sign*width*.48f),new Vector3(.11f,.11f,.11f),darkSteel);
+            {
+                var bearing=Box(name+" roller bearing",p+sideAxis*(sign*width*.48f),
+                    new Vector3(.04f,.11f,.11f),darkSteel);
+                bearing.transform.rotation=along;
+            }
         }
 
         int supports=Mathf.Max(2,Mathf.CeilToInt(length/1.25f));
@@ -630,8 +635,19 @@ public static class OCRAWarehouseBuilder
         {
             Vector3 p=Vector3.Lerp(start,start+delta,(float)i/cordPosts);
             Vector3 edge=p-sideAxis*(width*.68f);
+            Box(name+" pull cord stanchion foot",new Vector3(edge.x,.035f,edge.z),new Vector3(.16f,.07f,.16f),steel);
             Box(name+" pull cord stanchion",new Vector3(edge.x,.52f,edge.z),new Vector3(.035f,1f,.035f),red);
             Cylinder(name+" pull cord guide",new Vector3(edge.x,1.02f,edge.z),new Vector3(.045f,.045f,.045f),safetyYellow);
+            if(i>0)
+            {
+                Vector3 previous=Vector3.Lerp(start,start+delta,(float)(i-1)/cordPosts);
+                Vector3 previousEdge=previous-sideAxis*(width*.68f)+Vector3.up*1.02f;
+                Vector3 currentEdge=edge+Vector3.up*1.02f;
+                Vector3 cord=currentEdge-previousEdge;
+                var cable=Cylinder(name+" emergency stop pull cord",(currentEdge+previousEdge)*.5f,
+                    new Vector3(.018f,cord.magnitude*.5f,.018f),red);
+                cable.transform.rotation=Quaternion.FromToRotation(Vector3.up,cord.normalized);
+            }
         }
 
         // A compact side-mounted drive exists only on long powered runs.
@@ -643,6 +659,10 @@ public static class OCRAWarehouseBuilder
         if(length>1.8f && !integratedDrive)
         {
             Vector3 drive=centre-direction*(length*.28f)+sideAxis*(width*.82f)+Vector3.down*.30f;
+            // The motor hangs from an adapter plate that reaches back to the side channel.
+            var motorMount=Box(name+" motor mounting plate",drive+Vector3.up*.18f,
+                new Vector3(.50f,.08f,.36f),darkSteel);
+            motorMount.transform.rotation=along;
             var motor=Box(name+" electric motor body",drive,new Vector3(.34f,.28f,.28f),blue);
             motor.transform.rotation=along;
             var fan=Cylinder(name+" motor fan cover",drive+sideAxis*.17f,new Vector3(.18f,.08f,.18f),darkSteel);
@@ -659,7 +679,7 @@ public static class OCRAWarehouseBuilder
 
         foreach(int end in new int[]{0,1})
         {
-            Vector3 p=end==0?start:start+delta; p.y=.70f;
+            Vector3 p=end==0?start:start+delta; p.y=.635f; // end drum crown touches belt underside
             var drum=Cylinder(name+" end drum",p,new Vector3(.16f,width*.92f,.16f),darkSteel);
             drum.transform.rotation=Quaternion.FromToRotation(Vector3.up,sideAxis);
         }
@@ -669,7 +689,7 @@ public static class OCRAWarehouseBuilder
     {
         // Shallow flush transfer table with a compact ball grid at belt crown height.
         var deck=Box(name+" support deck",new Vector3(centre.x,.70f,centre.z),
-            new Vector3(width,.10f,width),darkSteel);
+            new Vector3(width+.12f,.10f,width+.12f),darkSteel);
         Collider deckCollider=deck.GetComponent<Collider>();
         if(deckCollider!=null)Object.DestroyImmediate(deckCollider);
         const int count=5;
@@ -1030,7 +1050,7 @@ public static class OCRAWarehouseBuilder
             new Vector3(0,0,halfL), new Vector3(-width*.95f,0,length*.12f),
             new Vector3(-halfW,0,length*.12f)
         };
-        int[] triangles={0,2,1, 0,6,2, 6,3,2, 6,4,3, 6,5,4};
+        int[] triangles={0,2,1,0,6,2,6,3,2,6,4,3,6,5,4};
         Mesh mesh=new Mesh(); mesh.name=name+" marking mesh";
         mesh.vertices=vertices; mesh.triangles=triangles; mesh.RecalculateNormals(); mesh.RecalculateBounds();
         arrow.AddComponent<MeshFilter>().sharedMesh=mesh;
