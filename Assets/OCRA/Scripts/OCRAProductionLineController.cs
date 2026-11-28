@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.InputSystem;
 
 /// <summary>
 /// Desktop commissioning controller for the preliminary OCRA packaging line.
@@ -63,6 +64,19 @@ public class OCRAProductionLineController : MonoBehaviour
 
     void Update()
     {
+        // The line owns its own keyboard controls so it remains operable while the
+        // worker is moving and also when the desktop worker controller yields to Quest XR.
+        Keyboard keyboard=Keyboard.current;
+        if(keyboard!=null)
+        {
+            if(keyboard.f5Key.wasPressedThisFrame) StartLine();
+            if(keyboard.f6Key.wasPressedThisFrame) StopLine();
+            if(keyboard.f7Key.wasPressedThisFrame) SpawnAccepted();
+            if(keyboard.f8Key.wasPressedThisFrame) SpawnRejected();
+            if(keyboard.f9Key.wasPressedThisFrame) TriggerEmergencyStop();
+            if(keyboard.f10Key.wasPressedThisFrame) ResetEmergencyStop();
+        }
+
         if (lineRunning && !emergencyStopped && Time.time >= nextAutoSpawn)
         {
             SpawnCarton(false);
