@@ -1112,6 +1112,8 @@ public static class OCRAWarehouseBuilder
         cam.AddComponent<Camera>(); cam.AddComponent<AudioListener>();
         var left=HandProxy("LEFT_HAND_TRACKED_PROXY",rig.transform);
         var right=HandProxy("RIGHT_HAND_TRACKED_PROXY",rig.transform);
+        AddTrackedGloveVisual(left,true);
+        AddTrackedGloveVisual(right,false);
         var tracking=rig.AddComponent<QuestTrackingRig>(); tracking.head=cam.transform; tracking.leftHand=left.transform; tracking.rightHand=right.transform;
         var task=new GameObject("OCRA_ACTION_RECORDER"); task.transform.SetParent(root,false); var recorder=task.AddComponent<OCRAActionRecorder>();
         var gl=left.AddComponent<XRHandBoxGrab>(); gl.handNode=UnityEngine.XR.XRNode.LeftHand; gl.handVisual=left.transform; gl.recorder=recorder;
@@ -1123,8 +1125,63 @@ public static class OCRAWarehouseBuilder
     }
     static GameObject HandProxy(string name,Transform parent)
     {
-        var h=GameObject.CreatePrimitive(PrimitiveType.Sphere); h.name=name; h.transform.SetParent(parent,false);
-        h.transform.localScale=Vector3.one*.09f; h.GetComponent<Collider>().isTrigger=true;
+        var h=GameObject.CreatePrimitive(PrimitiveType.Sphere);
+        h.name=name;
+        h.transform.SetParent(parent,false);
+        h.transform.localScale=Vector3.one*.09f;
+        h.GetComponent<Collider>().isTrigger=true;
+        // The tracked sphere remains as a non-rendered interaction proxy.
+        h.GetComponent<Renderer>().enabled=false;
         return h;
+    }
+
+    static void AddTrackedGloveVisual(GameObject hand,bool left)
+    {
+        Material glove=Mat("OCRA XR charcoal nitrile glove",new Color(.075f,.09f,.10f));
+        Material cuff=Mat("OCRA XR navy workwear cuff",new Color(.06f,.10f,.15f));
+
+        // Palm is positioned around the tracking origin; fingers extend along local +Z.
+        CreateHandPart(hand.transform,"Glove palm",PrimitiveType.Sphere,
+            new Vector3(0f,0f,.025f),new Vector3(.105f,.045f,.105f),Quaternion.identity,glove);
+        CreateHandPart(hand.transform,"Wrist cuff",PrimitiveType.Cylinder,
+            new Vector3(0f,0f,-.065f),new Vector3(.075f,.018f,.075f),
+            Quaternion.Euler(90f,0f,0f),cuff);
+
+        float[] spread={-.038f,-.013f,.013f,.038f};
+        float[] lengths={.095f,.112f,.108f,.088f};
+        for(int i=0;i<4;i++)
+        {
+            float x=spread[i],len=lengths[i];
+            CreateHandPart(hand.transform,"Glove finger "+i,PrimitiveType.Capsule,
+                new Vector3(x,.002f,.105f+len*.25f),
+                new Vector3(.020f,.020f,len*.72f),Quaternion.Euler(90f,0f,0f),glove);
+            CreateHandPart(hand.transform,"Glove fingertip "+i,PrimitiveType.Sphere,
+                new Vector3(x,.002f,.105f+len*.62f),
+                new Vector3(.021f,.021f,.024f),Quaternion.identity,glove);
+        }
+
+        float thumbSide=left?-1f:1f;
+        CreateHandPart(hand.transform,"Glove thumb base",PrimitiveType.Capsule,
+            new Vector3(thumbSide*.064f,-.002f,.045f),
+            new Vector3(.026f,.026f,.075f),
+            Quaternion.Euler(90f,0f,thumbSide*28f),glove);
+        CreateHandPart(hand.transform,"Glove thumb tip",PrimitiveType.Sphere,
+            new Vector3(thumbSide*.071f,-.002f,.085f),
+            new Vector3(.027f,.027f,.030f),Quaternion.identity,glove);
+    }
+
+    static void CreateHandPart(Transform parent,string name,PrimitiveType type,
+        Vector3 localPosition,Vector3 localScale,Quaternion localRotation,Material material)
+    {
+        GameObject part=GameObject.CreatePrimitive(type);
+        part.name=name;
+        part.transform.SetParent(parent,false);
+        part.transform.localPosition=localPosition;
+        part.transform.localScale=localScale;
+        part.transform.localRotation=localRotation;
+        Renderer renderer=part.GetComponent<Renderer>();
+        if(renderer!=null) renderer.sharedMaterial=material;
+        Collider collider=part.GetComponent<Collider>();
+        if(collider!=null) Object.DestroyImmediate(collider);
     }
 }
