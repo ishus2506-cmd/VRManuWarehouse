@@ -544,125 +544,136 @@ public static class OCRAWarehouseBuilder
 
     static void ConveyorRun(string name, Vector3 start, Vector3 delta, float width)
     {
-        // Common datum: conveyor top = 0.845 m, support frame bottom = floor.
-        bool alongX = Mathf.Abs(delta.x) > Mathf.Abs(delta.z);
-        float length = delta.magnitude;
-        Vector3 center = start + delta * .5f;
-        center.y = .78f;
+        // All conveyor parts share one centreline and frame. This also aligns the
+        // diagonal reject spur correctly instead of rendering it as an axis-aligned box.
+        Vector3 travel=new Vector3(delta.x,0f,delta.z);
+        float length=travel.magnitude;
+        if(length<.12f)return;
+        Vector3 direction=travel.normalized;
+        Vector3 sideAxis=Vector3.Cross(Vector3.up,direction).normalized;
+        Quaternion along=Quaternion.LookRotation(direction,Vector3.up);
+        Quaternion across=Quaternion.LookRotation(sideAxis,Vector3.up);
+        Vector3 centre=start+delta*.5f; centre.y=.78f;
 
-        // Continuous belt and structural side channels.
-        Box(name + " continuous belt", center,
-            new Vector3(alongX ? length + .08f : width, .13f, alongX ? width : length + .08f), belt);
-        for (int side = -1; side <= 1; side += 2)
+        // Exact end-to-end length removes the former 80 mm overlap between runs.
+        var bed=Box(name+" continuous belt",centre,new Vector3(width,.13f,length),belt);
+        bed.transform.rotation=along;
+        foreach(int sign in new int[]{-1,1})
         {
-            Vector3 railPos = center + (alongX
-                ? new Vector3(0, 0f, side * (width * .53f))
-                : new Vector3(side * (width * .53f), 0f, 0));
-            Box(name + " steel side channel", railPos,
-                new Vector3(alongX ? length + .08f : .08f, .20f, alongX ? .08f : length + .08f), steel);
+            var rail=Box(name+" steel side channel",centre+sideAxis*(sign*width*.53f),
+                new Vector3(.08f,.20f,length),steel);
+            rail.transform.rotation=along;
         }
 
-        // Closely spaced steel rollers under the belt; their axes run across the belt width.
-        int rollerCount = Mathf.Max(3, Mathf.CeilToInt(length / .22f));
-        for (int i = 0; i <= rollerCount; i++)
+        int rollerCount=Mathf.Max(3,Mathf.CeilToInt(length/.22f));
+        for(int i=0;i<=rollerCount;i++)
         {
-            float t = (float)i / rollerCount;
-            Vector3 p = start + delta * t;
-            p.y = .69f;
-            var roller = Cylinder(name + " steel roller", p,
-                new Vector3(.075f, width * .94f, .075f), stainless);
-            roller.transform.localRotation = alongX ? Quaternion.Euler(90, 0, 0) : Quaternion.Euler(0, 0, 90);
-            // Bearing blocks at both ends of every roller.
-            for (int side = -1; side <= 1; side += 2)
+            Vector3 p=Vector3.Lerp(start,start+delta,(float)i/rollerCount); p.y=.69f;
+            var roller=Cylinder(name+" steel roller",p,new Vector3(.075f,width*.94f,.075f),stainless);
+            roller.transform.rotation=Quaternion.FromToRotation(Vector3.up,sideAxis);
+            foreach(int sign in new int[]{-1,1})
+                Box(name+" roller bearing",p+sideAxis*(sign*width*.48f),new Vector3(.11f,.11f,.11f),darkSteel);
+        }
+
+        int supports=Mathf.Max(2,Mathf.CeilToInt(length/1.25f));
+        for(int i=0;i<=supports;i++)
+        {
+            Vector3 p=Vector3.Lerp(start,start+delta,(float)i/supports);
+            Vector3 left=p+sideAxis*(width*.43f), right=p-sideAxis*(width*.43f);
+            var cross=Box(name+" structural cross member",new Vector3(p.x,.665f,p.z),
+                new Vector3(width+.24f,.10f,.10f),steel);
+            cross.transform.rotation=across;
+            foreach(Vector3 leg in new Vector3[]{left,right})
             {
-                Vector3 bearingOffset = alongX ? new Vector3(0, 0, side * width * .48f)
-                                               : new Vector3(side * width * .48f, 0, 0);
-                Box(name + " roller bearing", p + bearingOffset,
-                    new Vector3(.11f, .11f, .11f), darkSteel);
+                Box(name+" full height floor anchored leg",new Vector3(leg.x,.355f,leg.z),
+                    new Vector3(.09f,.65f,.09f),darkSteel);
+                Box(name+" welded foot plate",new Vector3(leg.x,.035f,leg.z),
+                    new Vector3(.24f,.07f,.24f),steel);
+                Box(name+" anchor bolt",new Vector3(leg.x,.078f,leg.z),
+                    new Vector3(.035f,.035f,.035f),stainless);
+            }
+            if(i%2==0)
+            {
+                Vector3 a=new Vector3(left.x,.18f,left.z), b=new Vector3(right.x,.61f,right.z);
+                var brace=Box(name+" diagonal trestle brace",(a+b)*.5f,
+                    new Vector3(.055f,Vector3.Distance(a,b),.055f),steel);
+                brace.transform.rotation=Quaternion.FromToRotation(Vector3.up,b-a);
             }
         }
 
-        // Floor-anchored structural trestles. The former 0.40 m legs stopped
-        // halfway up the gap and made the entire conveyor visibly float.
-        int supports = Mathf.Max(2, Mathf.CeilToInt(length / 1.25f));
-        for (int i = 0; i <= supports; i++)
+        // Pull-cord devices follow the operator-facing outside edge, not the belt top.
+        int cordPosts=Mathf.Max(2,Mathf.CeilToInt(length/2f));
+        for(int i=0;i<=cordPosts;i++)
         {
-            float t = (float)i / supports;
-            Vector3 p = start + delta * t;
-            // Full-width cross member directly under the conveyor side frame.
-            Box(name + " structural cross member", new Vector3(p.x, .665f, p.z),
-                alongX ? new Vector3(.10f, .10f, width + .24f) : new Vector3(width + .24f, .10f, .10f), darkSteel);
-            for (int side = -1; side <= 1; side += 2)
-            {
-                Vector3 leg = p + (alongX ? new Vector3(0, 0, side * width * .43f)
-                                          : new Vector3(side * width * .43f, 0, 0));
-                // 650 mm legs rise from the floor to the underside of the conveyor frame.
-                Box(name + " full height floor anchored leg", new Vector3(leg.x, .355f, leg.z),
-                    new Vector3(.09f, .65f, .09f), darkSteel);
-                Box(name + " welded foot plate", new Vector3(leg.x, .035f, leg.z),
-                    new Vector3(.24f, .07f, .24f), steel);
-                Box(name + " anchor bolt", new Vector3(leg.x, .078f, leg.z),
-                    new Vector3(.035f, .035f, .035f), stainless);
-            }
-            // Diagonal bracing prevents a spindly toy-like four-leg appearance.
-            if (i % 2 == 0)
-            {
-                // Brace across the conveyor width, not along its travel direction.
-                Vector3 braceA = alongX
-                    ? new Vector3(p.x, .18f, p.z - width * .43f)
-                    : new Vector3(p.x - width * .43f, .18f, p.z);
-                Vector3 braceB = alongX
-                    ? new Vector3(p.x, .61f, p.z + width * .43f)
-                    : new Vector3(p.x + width * .43f, .61f, p.z);
-                var brace = Box(name + " diagonal trestle brace", (braceA + braceB) * .5f,
-                    new Vector3(.055f, Vector3.Distance(braceA, braceB), .055f), steel);
-                brace.transform.rotation = Quaternion.FromToRotation(Vector3.up, braceB - braceA);
-            }
+            Vector3 p=Vector3.Lerp(start,start+delta,(float)i/cordPosts);
+            Vector3 edge=p-sideAxis*(width*.68f);
+            Box(name+" pull cord stanchion",new Vector3(edge.x,.52f,edge.z),new Vector3(.035f,1f,.035f),red);
+            Cylinder(name+" pull cord guide",new Vector3(edge.x,1.02f,edge.z),new Vector3(.045f,.045f,.045f),safetyYellow);
         }
 
-        // Emergency-stop pull-cord support posts and cable along the operator-facing edge.
-        int cordPosts = Mathf.Max(2, Mathf.CeilToInt(length / 2.0f));
-        for (int i = 0; i <= cordPosts; i++)
+        // A compact side-mounted drive exists only on long powered runs.
+        if(length>1.8f)
         {
-            float t = (float)i / cordPosts;
-            Vector3 p = start + delta * t;
-            Vector3 edge = p + (alongX ? new Vector3(0, 0, -width * .68f)
-                                       : new Vector3(-width * .68f, 0, 0));
-            Box(name + " pull cord stanchion", new Vector3(edge.x, .52f, edge.z),
-                new Vector3(.035f, 1.0f, .035f), red);
-            Cylinder(name + " pull cord guide", new Vector3(edge.x, 1.02f, edge.z),
-                new Vector3(.045f, .045f, .045f), safetyYellow);
+            Vector3 drive=centre-direction*(length*.28f)+sideAxis*(width*.82f)+Vector3.down*.30f;
+            var motor=Box(name+" electric motor body",drive,new Vector3(.34f,.28f,.28f),blue);
+            motor.transform.rotation=along;
+            var fan=Cylinder(name+" motor fan cover",drive+sideAxis*.17f,new Vector3(.18f,.08f,.18f),darkSteel);
+            fan.transform.rotation=Quaternion.FromToRotation(Vector3.up,sideAxis);
+            var gear=Box(name+" reduction gearbox",drive+sideAxis*.28f,new Vector3(.22f,.24f,.22f),steel);
+            gear.transform.rotation=along;
+            var chain=Box(name+" drive chain guard",drive+sideAxis*.14f+Vector3.down*.08f,
+                new Vector3(.42f,.30f,.055f),safetyYellow);
+            chain.transform.rotation=along;
+            var junction=Box(name+" motor junction box",drive-direction*.20f+Vector3.up*.10f,
+                new Vector3(.12f,.16f,.12f),darkSteel);
+            junction.transform.rotation=along;
         }
 
-        // Drive package: motor, reduction gearbox, coupling and guarded chain drive.
-        Vector3 drive = center + (alongX ? new Vector3(-length * .28f, -.30f, width * .72f)
-                                         : new Vector3(width * .72f, -.30f, -length * .28f));
-        Box(name + " electric motor body", drive, new Vector3(.34f, .28f, .28f), blue);
-        Cylinder(name + " motor fan cover", drive + new Vector3(0, 0, .17f),
-            new Vector3(.18f, .08f, .18f), darkSteel);
-        Box(name + " reduction gearbox", drive + new Vector3(.28f, .02f, 0),
-            new Vector3(.22f, .24f, .22f), steel);
-        Box(name + " drive chain guard", drive + new Vector3(.14f, .08f, -.17f),
-            new Vector3(.42f, .30f, .055f), safetyYellow);
-        Box(name + " motor junction box", drive + new Vector3(-.20f, .10f, 0),
-            new Vector3(.12f, .16f, .12f), darkSteel);
-
-        // End drums and guards close the belt ends instead of leaving an open-looking cut.
-        foreach (int end in new int[] { 0, 1 })
+        foreach(int end in new int[]{0,1})
         {
-            Vector3 p = end == 0 ? start : start + delta;
-            p.y = .70f;
-            var drum = Cylinder(name + " end drum", p,
-                new Vector3(.16f, width * .92f, .16f), darkSteel);
-            drum.transform.localRotation = alongX ? Quaternion.Euler(90, 0, 0) : Quaternion.Euler(0, 0, 90);
-            // Compact end nip guard mounted at the conveyor sides; keep the transfer deck clear.
-            for (int side = -1; side <= 1; side += 2)
-            {
-                Vector3 guardPos = alongX ? new Vector3(p.x, .82f, p.z + side * (width * .52f))
-                                          : new Vector3(p.x + side * (width * .52f), .82f, p.z);
-                Box(name + " end nip guard", guardPos,
-                    alongX ? new Vector3(.16f, .20f, .10f) : new Vector3(.10f, .20f, .16f), safetyYellow);
-            }
+            Vector3 p=end==0?start:start+delta; p.y=.70f;
+            var drum=Cylinder(name+" end drum",p,new Vector3(.16f,width*.92f,.16f),darkSteel);
+            drum.transform.rotation=Quaternion.FromToRotation(Vector3.up,sideAxis);
+        }
+    }
+
+    static void BuildBallTransferUnit(string name,Vector3 centre,float width)
+    {
+        // Shallow flush transfer table with a compact ball grid at belt crown height.
+        var deck=Box(name+" support deck",new Vector3(centre.x,.70f,centre.z),
+            new Vector3(width,.10f,width),darkSteel);
+        Collider deckCollider=deck.GetComponent<Collider>();
+        if(deckCollider!=null)Object.DestroyImmediate(deckCollider);
+        const int count=5;
+        for(int x=0;x<count;x++)for(int z=0;z<count;z++)
+        {
+            Vector3 p=centre+new Vector3((x-(count-1)*.5f)*.18f,.80f,(z-(count-1)*.5f)*.18f);
+            var ball=GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            ball.name=name+" stainless ball transfer unit";
+            ball.transform.SetParent(root,false);
+            ball.transform.position=p;
+            ball.transform.localScale=Vector3.one*.09f;
+            ball.GetComponent<Renderer>().sharedMaterial=stainless;
+            Collider col=ball.GetComponent<Collider>();
+            if(col!=null)Object.DestroyImmediate(col);
+        }
+    }
+
+    static void BuildPalletiserSideTransferGuard()
+    {
+        float x0=16f,x1=19f,nearZ=5.45f,farZ=6.75f;
+        foreach(float z in new float[]{nearZ,farZ})
+        {
+            Box("Palletiser transfer guard lower rail",new Vector3((x0+x1)*.5f,.20f,z),
+                new Vector3(x1-x0,.10f,.07f),safetyYellow);
+            Box("Palletiser transfer guard upper rail",new Vector3((x0+x1)*.5f,2.12f,z),
+                new Vector3(x1-x0,.10f,.07f),safetyYellow);
+            for(float x=x0+.10f;x<x1;x+=.22f)
+                Box("Palletiser transfer guard mesh upright",new Vector3(x,1.12f,z),
+                    new Vector3(.012f,1.72f,.012f),darkSteel);
+            for(float y=.38f;y<2f;y+=.16f)
+                Box("Palletiser transfer guard mesh rail",new Vector3((x0+x1)*.5f,y,z),
+                    new Vector3(x1-x0,.012f,.012f),darkSteel);
         }
     }
 
