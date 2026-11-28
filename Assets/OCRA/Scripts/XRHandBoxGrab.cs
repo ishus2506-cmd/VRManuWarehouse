@@ -54,7 +54,7 @@ public sealed class XRHandBoxGrab : MonoBehaviour
 
         bool primary=device.TryGetFeatureValue(CommonUsages.primaryButton,out bool primaryValue) && primaryValue;
         bool secondary=device.TryGetFeatureValue(CommonUsages.secondaryButton,out bool secondaryValue) && secondaryValue;
-        bool trigger=device.TryGetFeatureValue(CommonUsages.triggerButton,out float triggerValue) && triggerValue>.65f;
+        bool trigger=device.TryGetFeatureValue(CommonUsages.triggerButton,out bool triggerValue) && triggerValue;
 
         if(pressed && !wasPressed && held==null)
             TryGrab();
