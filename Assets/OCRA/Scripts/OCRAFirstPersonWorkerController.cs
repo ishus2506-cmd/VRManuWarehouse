@@ -45,6 +45,9 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
     float pitch;
     float verticalVelocity;
     float cameraHeight;
+    Vector3 cameraRestLocalPosition;
+    float walkCyclePhase;
+    float walkBob;
     Vector3 horizontalVelocity;
     bool crouchHeld;
     bool xrWasActive;
@@ -83,7 +86,10 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         rigBody = GetComponent<Rigidbody>();
 
         cameraHeight = standingCameraHeight;
-        var lp = workerCamera.transform.localPosition; lp.y = standingCameraHeight; workerCamera.transform.localPosition = lp;
+        var lp = workerCamera.transform.localPosition;
+        lp.y = standingCameraHeight;
+        workerCamera.transform.localPosition = lp;
+        cameraRestLocalPosition = workerCamera.transform.localPosition;
         CreateDesktopArms();
         xrWasActive = XRSettings.isDeviceActive;
         SetXRProxyVisibility(xrWasActive);
@@ -106,9 +112,43 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         SetDesktopArmsVisible(true);
         HandleMouseLook();
         HandleMovement();
+        UpdateWalkingFeel();
         HandleTaskInput();
         UpdateHeldBox();
         UpdateArms();
+    }
+
+    void UpdateWalkingFeel()
+    {
+        // Small head and hand motion makes keyboard locomotion feel like walking
+        // without changing the physical tracking path when a Quest HMD is active.
+        float speedFraction = Mathf.Clamp01(horizontalVelocity.magnitude / Mathf.Max(.1f, walkSpeed));
+        bool walking = speedFraction > .025f && heldBox == null;
+        if (walking)
+            walkCyclePhase += Time.deltaTime * Mathf.Lerp(7.5f, 11.0f, speedFraction);
+
+        float targetBob = walking ? Mathf.Sin(walkCyclePhase * 2f) * .018f * speedFraction : 0f;
+        walkBob = Mathf.Lerp(walkBob, targetBob, Time.deltaTime * 10f);
+
+        Vector3 cameraPosition = workerCamera.transform.localPosition;
+        cameraPosition.x = Mathf.Lerp(cameraPosition.x,
+            cameraRestLocalPosition.x + (walking ? Mathf.Sin(walkCyclePhase) * .006f * speedFraction : 0f),
+            Time.deltaTime * 10f);
+        cameraPosition.y = cameraHeight + walkBob;
+        float targetZ = cameraRestLocalPosition.z +
+            (walking ? Mathf.Cos(walkCyclePhase * 2f) * .006f * speedFraction : 0f);
+        cameraPosition.z = Mathf.Lerp(cameraPosition.z, targetZ, Time.deltaTime * 10f);
+        workerCamera.transform.localPosition = cameraPosition;
+
+        if (heldBox == null && leftGlove != null && rightGlove != null)
+        {
+            float swing = walking ? Mathf.Sin(walkCyclePhase) * .028f * speedFraction : 0f;
+            Vector3 leftTarget = leftHandRestLocal + Vector3.forward * swing;
+            Vector3 rightTarget = rightHandRestLocal - Vector3.forward * swing;
+            leftGlove.localPosition = Vector3.Lerp(leftGlove.localPosition, leftTarget, Time.deltaTime * 12f);
+            rightGlove.localPosition = Vector3.Lerp(rightGlove.localPosition, rightTarget, Time.deltaTime * 12f);
+            UpdateArmGeometry();
+        }
     }
 
     void HandleMouseLook()
