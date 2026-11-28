@@ -212,14 +212,14 @@ public static class OCRAWarehouseBuilder
         ConveyorRun("Pack feed conveyor",new Vector3(-3,.78f,3),new Vector3(12,0,0),1.0f);
         // Cell discharge spurs connect the actual outfeed tote positions to the feed line.
         // Cell A transfers directly to the near edge of the main pack-feed belt.
-        ConveyorRun("Packing cell A takeaway spur",new Vector3(5.55f,.78f,1.39f),new Vector3(0,0,1.11f),.72f);
+        ConveyorRun("Packing cell A takeaway spur",new Vector3(5.55f,.78f,1.39f),new Vector3(0,0,.61f),.72f);
         // Cell B reaches the same line via a short perpendicular return section.
-        ConveyorRun("Packing cell B takeaway spur",new Vector3(11.55f,.78f,1.39f),new Vector3(0,0,1.11f),.72f);
-        ConveyorRun("Packing cell B return merge",new Vector3(11.55f,.78f,2.5f),new Vector3(-2.55f,0,0),.72f);
-        // Ball-transfer units occupy the defined 90-degree handoff datums.
+        ConveyorRun("Packing cell B takeaway spur",new Vector3(11.55f,.78f,1.39f),new Vector3(0,0,.25f),.72f);
+        ConveyorRun("Packing cell B return merge",new Vector3(12.05f,.78f,2.14f),new Vector3(-2.55f,0,0),.72f);
+        // Ball-transfer units sit at the physical tote-to-spur and spur-to-mainline datums.
         BuildBallTransferUnit("Packing cell A takeaway transfer",new Vector3(5.55f,.78f,2.5f),.72f);
-        BuildBallTransferUnit("Packing cell B takeaway transfer",new Vector3(11.55f,.78f,2.5f),.72f);
-        BuildBallTransferUnit("Packing cell B merge transfer",new Vector3(9f,.78f,2.5f),.72f);
+        BuildBallTransferUnit("Packing cell B takeaway transfer",new Vector3(11.55f,.78f,2.14f),.72f);
+        BuildBallTransferUnit("Packing cell B merge transfer",new Vector3(9f,.78f,2.14f),.72f);
         BuildBallTransferUnit("Inbound 90 degree ball transfer",new Vector3(-3,.78f,-2.5f),1.0f);
         BuildBallTransferUnit("Pack-feed to merge transfer",new Vector3(9,.78f,3.5f),1.0f);
         // The conveyor itself is the WIP buffer; remove the former row of eight
