@@ -482,7 +482,6 @@
 "Assets/OCRA/Scripts/OCRABox.cs"
 "Assets/OCRA/Scripts/OCRAExposureMonitor.cs"
 "Assets/OCRA/Scripts/OCRAFirstPersonWorkerController.cs"
-"Assets/OCRA/Scripts/OCRAHandPose.cs"
 "Assets/OCRA/Scripts/OCRAHazardVolume.cs"
 "Assets/OCRA/Scripts/OCRAMotionCaptureRecorder.cs"
 "Assets/OCRA/Scripts/OCRAProductionLineController.cs"
