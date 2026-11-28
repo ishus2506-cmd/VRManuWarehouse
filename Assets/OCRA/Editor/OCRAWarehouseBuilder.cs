@@ -713,8 +713,8 @@ public static class OCRAWarehouseBuilder
 
         // The same open tote geometry is used at source and destination. The base rests
         // on the adjustable lift platform; the carton sits on the base without clipping.
-        BuildOpenTote("Infeed tote",new Vector3(-1.55f,.65f,0f),plastic,cell);
-        BuildOpenTote("Outfeed tote",new Vector3(1.55f,.65f,0f),plastic,cell);
+        BuildOpenTote("Infeed tote",new Vector3(-1.55f,.805f,0f),plastic,cell);
+        BuildOpenTote("Outfeed tote",new Vector3(1.55f,.805f,0f),plastic,cell);
         // Two discrete 5 kg cartons support repeated pick/pack/place cycles.
         for(int cartonIndex=0;cartonIndex<2;cartonIndex++)
         {
@@ -722,7 +722,7 @@ public static class OCRAWarehouseBuilder
             // tote length. This avoids an open carton flap intersecting the next load.
             float cartonZ=cartonIndex==0 ? -.16f : .16f;
             var test=Box("5KG_OCRA_TEST_CARTON_"+(cartonIndex+1),
-                new Vector3(-1.55f,.83f,cartonZ),new Vector3(.36f,.28f,.30f),carton,cell);
+                new Vector3(-1.55f,.985f,cartonZ),new Vector3(.36f,.28f,.30f),carton,cell);
             var rb=test.AddComponent<Rigidbody>();
             rb.mass=5f;
             rb.interpolation=RigidbodyInterpolation.Interpolate;
@@ -751,7 +751,10 @@ public static class OCRAWarehouseBuilder
         // the front. The two 160 mm side cheeks retain the tote structure.
         Box(name+" front wall left cheek",new Vector3(centre.x-.31f,wallY,centre.z-.365f),new Vector3(.16f,.62f,.05f),toteMaterial,parent);
         Box(name+" front wall right cheek",new Vector3(centre.x+.31f,wallY,centre.z-.365f),new Vector3(.16f,.62f,.05f),toteMaterial,parent);
-        Box(name+" rear wall",new Vector3(centre.x,wallY,centre.z+.365f),new Vector3(.78f,.62f,.05f),toteMaterial,parent);
+        // Rear access is also open so cartons can pass onto the takeaway spur without
+        // colliding with the tote wall. Retain narrow side cheeks for load containment.
+        Box(name+" rear wall left cheek",new Vector3(centre.x-.31f,wallY,centre.z+.365f),new Vector3(.16f,.62f,.05f),toteMaterial,parent);
+        Box(name+" rear wall right cheek",new Vector3(centre.x+.31f,wallY,centre.z+.365f),new Vector3(.16f,.62f,.05f),toteMaterial,parent);
         Box(name+" left wall",new Vector3(centre.x-.365f,wallY,centre.z),new Vector3(.05f,.62f,.68f),toteMaterial,parent);
         Box(name+" right wall",new Vector3(centre.x+.365f,wallY,centre.z),new Vector3(.05f,.62f,.68f),toteMaterial,parent);
     }
@@ -933,12 +936,12 @@ public static class OCRAWarehouseBuilder
             Box("OCRA operator standing mat", new Vector3(x, .055f, -1.15f),
                 new Vector3(.85f, .035f, .65f), darkSteel);
             // Adjustable lift table / source tote platform to reduce low-level pickup.
-            Box("Height adjustable source lift platform", new Vector3(x - 1.55f, .56f, 0f),
-                new Vector3(.88f, .10f, .88f), stainless);
-            Box("Lift table scissor support", new Vector3(x - 1.55f, .30f, 0f),
-                new Vector3(.55f, .42f, .08f), darkSteel);
-            Box("Height adjustable destination stand", new Vector3(x + 1.55f, .56f, 0f),
-                new Vector3(.88f, .10f, .88f), stainless);
+            Box("Height adjustable source lift platform",new Vector3(x-1.55f,.715f,0f),
+                new Vector3(.88f,.10f,.88f),stainless);
+            Box("Lift table scissor support",new Vector3(x-1.55f,.505f,0f),
+                new Vector3(.55f,.42f,.08f),darkSteel);
+            Box("Height adjustable destination stand",new Vector3(x+1.55f,.715f,0f),
+                new Vector3(.88f,.10f,.88f),stainless);
             // Runtime hand poses come from the worker rig; no static floating hand markers.
         }
 
