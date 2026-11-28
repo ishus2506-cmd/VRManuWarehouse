@@ -342,6 +342,7 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         Vector3 transferClear = new Vector3(carryPos.x, liftClear.y, carryPos.z);
         yield return MoveHeldCarton(startPos, liftClear, startRot, startRot, .42f);
         if (cartonPathBlocked) { AbortPick("The carton is obstructed inside the source tote"); yield break; }
+        heldBox.ShowOpenCartonFlaps();
         yield return MoveHeldCarton(liftClear, transferClear, startRot, carryRot, liftDuration);
         if (cartonPathBlocked) { AbortPick("The carry path is obstructed"); yield break; }
         yield return MoveHeldCarton(transferClear, carryPos, carryRot, carryRot, .28f);
