@@ -190,9 +190,11 @@ public static class OCRAWarehouseBuilder
         ConveyorRun("Transfer conveyor",new Vector3(-3,.78f,-2.5f),new Vector3(0,0,5.5f),1.0f);
         ConveyorRun("Pack feed conveyor",new Vector3(-3,.78f,3),new Vector3(12,0,0),1.0f);
         // Cell discharge spurs connect the actual outfeed tote positions to the feed line.
-        ConveyorRun("Packing cell A takeaway spur",new Vector3(5.35f,.78f,1.0f),new Vector3(0,0,2.0f),.72f);
-        ConveyorRun("Packing cell B takeaway spur",new Vector3(11.35f,.78f,1.0f),new Vector3(0,0,2.0f),.72f);
-        ConveyorRun("Packing cell B return merge",new Vector3(11.35f,.78f,3.0f),new Vector3(-2.35f,0,0),.72f);
+        ConveyorRun("Packing cell A takeaway spur",new Vector3(5.55f,.78f,1.42f),new Vector3(0,0,1.58f),.72f);
+        ConveyorRun("Packing cell B takeaway spur",new Vector3(11.55f,.78f,1.42f),new Vector3(0,0,1.58f),.72f);
+        ConveyorRun("Packing cell B return merge",new Vector3(11.55f,.78f,3.0f),new Vector3(-2.55f,0,0),.72f);
+        BuildBallTransferUnit("Packing cell A takeaway transfer",new Vector3(5.55f,.78f,3.0f),.72f);
+        BuildBallTransferUnit("Packing cell B takeaway transfer",new Vector3(11.55f,.78f,3.0f),.72f);
         BuildBallTransferUnit("Inbound 90 degree ball transfer",new Vector3(-3,.78f,-2.5f),1.0f);
         BuildBallTransferUnit("Pack-feed 90 degree ball transfer",new Vector3(9,.78f,3),1.0f);
         // The conveyor itself is the WIP buffer; remove the former row of eight
@@ -704,9 +706,9 @@ public static class OCRAWarehouseBuilder
 
         // The same open tote geometry is used at source and destination. The base rests
         // on the adjustable lift platform; the carton sits on the base without clipping.
-        BuildOpenTote("Infeed tote",new Vector3(-1.35f,.65f,0f),plastic,cell);
-        BuildOpenTote("Outfeed tote",new Vector3(1.35f,.65f,0f),plastic,cell);
-        var test=Box("5KG_OCRA_TEST_CARTON",new Vector3(-1.35f,.83f,0),new Vector3(.36f,.28f,.30f),carton,cell);
+        BuildOpenTote("Infeed tote",new Vector3(-1.55f,.65f,0f),plastic,cell);
+        BuildOpenTote("Outfeed tote",new Vector3(1.55f,.65f,0f),plastic,cell);
+        var test=Box("5KG_OCRA_TEST_CARTON",new Vector3(-1.55f,.83f,0),new Vector3(.36f,.28f,.30f),carton,cell);
         var rb=test.AddComponent<Rigidbody>();
         rb.mass=5f;
         rb.interpolation=RigidbodyInterpolation.Interpolate;
@@ -871,11 +873,11 @@ public static class OCRAWarehouseBuilder
             Box("OCRA operator standing mat", new Vector3(x, .055f, -1.15f),
                 new Vector3(.85f, .035f, .65f), darkSteel);
             // Adjustable lift table / source tote platform to reduce low-level pickup.
-            Box("Height adjustable source lift platform", new Vector3(x - 1.35f, .56f, 0f),
+            Box("Height adjustable source lift platform", new Vector3(x - 1.55f, .56f, 0f),
                 new Vector3(.88f, .10f, .88f), stainless);
-            Box("Lift table scissor support", new Vector3(x - 1.35f, .30f, 0f),
+            Box("Lift table scissor support", new Vector3(x - 1.55f, .30f, 0f),
                 new Vector3(.55f, .42f, .08f), darkSteel);
-            Box("Height adjustable destination stand", new Vector3(x + 1.35f, .56f, 0f),
+            Box("Height adjustable destination stand", new Vector3(x + 1.55f, .56f, 0f),
                 new Vector3(.88f, .10f, .88f), stainless);
             // Runtime hand poses come from the worker rig; no static floating hand markers.
         }
@@ -942,11 +944,11 @@ public static class OCRAWarehouseBuilder
     {
         // Main pedestrian aisle sits between the south wall and south portal-column row.
         // Direct access spurs lead to the two manual cells via dedicated barrier gates.
-        Box("MAIN_GREEN_PEDESTRIAN_SPINE",new Vector3(0,.018f,-13.55f),new Vector3(39,.018f,1.2f),green);
-        for(int x=-19;x<=19;x+=2)
+        Box("MAIN_GREEN_PEDESTRIAN_SPINE",new Vector3(0,.018f,-13.55f),new Vector3(39,.018f,1.6f),green);
+        for(int x=-19;x<=25;x+=2)
         {
-            Box("Walkway edge marking",new Vector3(x,.034f,-12.88f),new Vector3(1.1f,.012f,.035f),white);
-            Box("Walkway edge marking",new Vector3(x,.034f,-14.22f),new Vector3(1.1f,.012f,.035f),white);
+            Box("Walkway edge marking",new Vector3(x,.034f,-12.75f),new Vector3(1.1f,.012f,.035f),white);
+            Box("Walkway edge marking",new Vector3(x,.034f,-14.35f),new Vector3(1.1f,.012f,.035f),white);
         }
         foreach(float stationX in new float[]{4f,10f})
         {
@@ -959,8 +961,8 @@ public static class OCRAWarehouseBuilder
         AddFloorDirectionArrow("Inbound process direction marking",new Vector3(-8f,0,-3.28f),Vector3.right,.62f,.28f,white);
         AddFloorDirectionArrow("Transfer process direction marking",new Vector3(-3.78f,0,.20f),Vector3.forward,.62f,.28f,white);
         AddFloorDirectionArrow("Pack feed process direction marking",new Vector3(1f,0,4.12f),Vector3.right,.62f,.28f,white);
-        AddFloorDirectionArrow("Cell A takeaway direction marking",new Vector3(5.95f,0,.42f),Vector3.forward,.54f,.24f,white);
-        AddFloorDirectionArrow("Cell B takeaway direction marking",new Vector3(11.95f,0,.42f),Vector3.forward,.54f,.24f,white);
+        AddFloorDirectionArrow("Cell A takeaway direction marking",new Vector3(6.15f,0,.70f),Vector3.forward,.54f,.24f,white);
+        AddFloorDirectionArrow("Cell B takeaway direction marking",new Vector3(12.15f,0,.70f),Vector3.forward,.54f,.24f,white);
         AddFloorDirectionArrow("Sealer merge direction marking",new Vector3(9.82f,0,4.55f),Vector3.forward,.62f,.28f,white);
         AddFloorDirectionArrow("Inspection line direction marking",new Vector3(12.4f,0,7.12f),Vector3.right,.62f,.28f,white);
         AddFloorDirectionArrow("Reject spur direction marking",new Vector3(15.05f,0,6.78f),new Vector3(1f,0f,1.4f),.48f,.22f,safetyYellow);
