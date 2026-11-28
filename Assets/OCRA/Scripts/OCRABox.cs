@@ -109,8 +109,37 @@ public class OCRABox : MonoBehaviour
             }
         }
 
+        // A tracked kinematic carton must not tunnel through a table, tote wall,
+        // conveyor frame or guard. Sample both translation and yaw along the path.
+        if(!CanMoveTrackedPose(body,targetPosition,targetRotation))
+            return;
+
         body.MovePosition(targetPosition);
         body.MoveRotation(targetRotation);
+    }
+
+    bool CanMoveTrackedPose(Rigidbody body,Vector3 targetPosition,Quaternion targetRotation)
+    {
+        BoxCollider boxCollider=GetComponent<BoxCollider>();
+        if(boxCollider==null) return false;
+        Vector3 scaled=Vector3.Scale(boxCollider.size,transform.lossyScale);
+        Vector3 halfExtents=new Vector3(Mathf.Abs(scaled.x),Mathf.Abs(scaled.y),Mathf.Abs(scaled.z))*.48f;
+        const int samples=6;
+        for(int i=1;i<=samples;i++)
+        {
+            float t=(float)i/samples;
+            Vector3 samplePosition=Vector3.Lerp(body.position,targetPosition,t);
+            Quaternion sampleRotation=Quaternion.Slerp(body.rotation,targetRotation,t);
+            Collider[] overlaps=Physics.OverlapBox(samplePosition,halfExtents,sampleRotation,
+                Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore);
+            foreach(Collider hit in overlaps)
+            {
+                if(hit==null || hit.isTrigger) continue;
+                if(hit.transform==transform || hit.transform.IsChildOf(transform)) continue;
+                return false;
+            }
+        }
+        return true;
     }
 
     void Awake()
