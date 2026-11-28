@@ -255,14 +255,7 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         var k = Keyboard.current;
         if (k == null) return;
 
-        // Production controls remain available while the worker is under direct control.
-        if (k.f5Key.wasPressedThisFrame) productionLine?.StartLine();
-        if (k.f6Key.wasPressedThisFrame) productionLine?.StopLine();
-        if (k.f7Key.wasPressedThisFrame) productionLine?.SpawnAccepted();
-        if (k.f8Key.wasPressedThisFrame) productionLine?.SpawnRejected();
-        if (k.f9Key.wasPressedThisFrame) productionLine?.TriggerEmergencyStop();
-        if (k.f10Key.wasPressedThisFrame) productionLine?.ResetEmergencyStop();
-        if (k.tabKey.wasPressedThisFrame) Cursor.lockState = CursorLockMode.None;
+        if(k.tabKey.wasPressedThisFrame) Cursor.lockState=CursorLockMode.None;
 
         if (actionBusy) return;
         if (heldBox != null && k.rKey.wasPressedThisFrame)
@@ -911,8 +904,8 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         GUI.Box(new Rect(12, Screen.height - 166, 390, 154), "OCRA — MANUAL PACKING / ORDER CONSOLIDATION");
         GUI.Label(new Rect(24, Screen.height - 136, 366, 20), "WASD: walk   Mouse: look   C: crouch   Shift: slow");
         GUI.Label(new Rect(24,Screen.height-114,366,20),"E: lift/place   R: orient   Q: visual check   F: fold + tape");
-        GUI.Label(new Rect(24, Screen.height - 92, 366, 20), "F5 start  F6 stop  F7 spawn PASS  F8 spawn REJECT");
-        GUI.Label(new Rect(24, Screen.height - 70, 366, 20), "F9 emergency stop  F10 reset   TAB unlock mouse");
+        GUI.Label(new Rect(24,Screen.height-92,366,20),"F5 start  F6 stop  F7 PASS  F8 REJECT");
+        GUI.Label(new Rect(24,Screen.height-70,366,20),"F9 E-stop  F10 reset   TAB unlock mouse");
         GUI.Label(new Rect(24, Screen.height - 44, 366, 36), taskPrompt);
         if (heldBox != null)
             GUI.Label(new Rect(24, Screen.height - 22, 366, 18),
