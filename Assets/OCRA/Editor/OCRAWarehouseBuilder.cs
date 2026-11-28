@@ -811,7 +811,9 @@ public static class OCRAWarehouseBuilder
         // Dedicated OCRA observation envelope around the two manual packing cells.
         // The workbenches and 5 kg test cartons are created by BuildProcessFlow/PackingStation.
         // This method adds measurable reference geometry and task-location markers only.
-        Box("OCRA workcell observation boundary front", new Vector3(7, .045f, -2.35f), new Vector3(14.5f, .035f, .06f), safetyYellow);
+        Box("OCRA workcell observation boundary front west", new Vector3(1.625f, .045f, -2.35f), new Vector3(3.75f, .035f, .06f), safetyYellow);
+        Box("OCRA workcell observation boundary front centre", new Vector3(7f, .045f, -2.35f), new Vector3(5f, .035f, .06f), safetyYellow);
+        Box("OCRA workcell observation boundary front east", new Vector3(12.375f, .045f, -2.35f), new Vector3(3.75f, .035f, .06f), safetyYellow);
         Box("OCRA workcell observation boundary rear", new Vector3(7, .045f, 4.55f), new Vector3(14.5f, .035f, .06f), safetyYellow);
         Box("OCRA workcell observation boundary left", new Vector3(-.25f, .045f, 1.1f), new Vector3(.06f, .035f, 6.9f), safetyYellow);
         Box("OCRA workcell observation boundary right", new Vector3(14.25f, .045f, 1.1f), new Vector3(.06f, .035f, 6.9f), safetyYellow);
@@ -892,7 +894,9 @@ public static class OCRAWarehouseBuilder
         }
 
         // Slip/trip and manual-handling boundary markers around the pack-cell approach.
-        Box("Keep-clear floor boundary", new Vector3(7f, .07f, -2.15f), new Vector3(13f, .025f, .08f), red);
+        Box("Keep-clear floor boundary west", new Vector3(2f, .07f, -2.15f), new Vector3(3f, .025f, .08f), red);
+        Box("Keep-clear floor boundary centre", new Vector3(7f, .07f, -2.15f), new Vector3(5f, .025f, .08f), red);
+        Box("Keep-clear floor boundary east", new Vector3(12f, .07f, -2.15f), new Vector3(3f, .025f, .08f), red);
         Box("Keep-clear floor boundary", new Vector3(7f, .07f, 4.5f), new Vector3(13f, .025f, .08f), red);
         Box("Trip hazard floor marker", new Vector3(-5f, .065f, -4.0f), new Vector3(1.1f, .025f, .16f), safetyYellow);
         Box("Trip hazard floor marker", new Vector3(15.8f, .065f, -4.0f), new Vector3(1.1f, .025f, .16f), safetyYellow);
@@ -951,7 +955,7 @@ public static class OCRAWarehouseBuilder
         AddFloorDirectionArrow("Cell B takeaway direction marking",new Vector3(11.95f,0,.42f),Vector3.forward,.54f,.24f,white);
         AddFloorDirectionArrow("Sealer merge direction marking",new Vector3(9.82f,0,4.55f),Vector3.forward,.62f,.28f,white);
         AddFloorDirectionArrow("Inspection line direction marking",new Vector3(12.4f,0,7.12f),Vector3.right,.62f,.28f,white);
-        AddFloorDirectionArrow("Reject spur direction marking",new Vector3(15.05f,0,6.78f),new Vector3(1f,1.4f,0f),.48f,.22f,safetyYellow);
+        AddFloorDirectionArrow("Reject spur direction marking",new Vector3(15.05f,0,6.78f),new Vector3(1f,0f,1.4f),.48f,.22f,safetyYellow);
         AddFloorDirectionArrow("Palletiser infeed direction marking",new Vector3(17.45f,0,7.18f),Vector3.right,.62f,.28f,white);
         AddFloorDirectionArrow("Palletiser outfeed direction marking",new Vector3(21.05f,0,2.85f),Vector3.back,.62f,.28f,white);
         for(int i=0;i<7;i++) Box("Zebra crossing stripe",new Vector3(-1.5f+i*.5f,.065f,-4.8f),new Vector3(.22f,.025f,1.4f),white);
