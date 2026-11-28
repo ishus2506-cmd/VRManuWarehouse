@@ -163,11 +163,11 @@ public static class OCRAWarehouseBuilder
         FloorMarkingBox(name+" floor boundary front",new Vector3(center.x,y,center.z-depth*.5f),
             new Vector3(width,.006f,.045f),marking);
         FloorMarkingBox(name+" floor boundary rear",new Vector3(center.x,y,center.z+depth*.5f),
-            new Vector3(width,.018f,.045f),marking);
+            new Vector3(width,.006f,.045f),marking);
         FloorMarkingBox(name+" floor boundary left",new Vector3(center.x-width*.5f,y,center.z),
             new Vector3(.045f,.006f,depth),marking);
         FloorMarkingBox(name+" floor boundary right",new Vector3(center.x+width*.5f,y,center.z),
-            new Vector3(.045f,.018f,depth),marking);
+            new Vector3(.045f,.006f,depth),marking);
     }
 
     static void BuildProcessFlow()
@@ -902,7 +902,9 @@ public static class OCRAWarehouseBuilder
         FloorMarkingBox("OCRA workcell observation boundary front west",new Vector3(1.625f,.008f,-2.35f),new Vector3(3.75f,.006f,.06f),safetyYellow);
         FloorMarkingBox("OCRA workcell observation boundary front centre",new Vector3(7f,.008f,-2.35f),new Vector3(5f,.006f,.06f),safetyYellow);
         FloorMarkingBox("OCRA workcell observation boundary front east",new Vector3(12.375f,.008f,-2.35f),new Vector3(3.75f,.006f,.06f),safetyYellow);
-        FloorMarkingBox("OCRA workcell observation boundary rear",new Vector3(7,.008f,4.55f),new Vector3(14.5f,.006f,.06f),safetyYellow);
+        // Split the rear observation boundary around the powered merge conveyor at x=9.
+        FloorMarkingBox("OCRA workcell observation boundary rear west",new Vector3(4.075f,.008f,4.55f),new Vector3(8.65f,.006f,.06f),safetyYellow);
+        FloorMarkingBox("OCRA workcell observation boundary rear east",new Vector3(11.925f,.008f,4.55f),new Vector3(4.65f,.006f,.06f),safetyYellow);
         FloorMarkingBox("OCRA workcell observation boundary left",new Vector3(-.25f,.008f,1.1f),new Vector3(.06f,.006f,6.9f),safetyYellow);
         FloorMarkingBox("OCRA workcell observation boundary right",new Vector3(14.25f,.008f,1.1f),new Vector3(.06f,.006f,6.9f),safetyYellow);
 
@@ -924,9 +926,9 @@ public static class OCRAWarehouseBuilder
         // Source and destination reference markers align with the actual tote centres.
         foreach(float x in new float[]{4f,10f})
         {
-            FloorMarkingCylinder("OCRA SOURCE position marker",new Vector3(x-1.55f,.006f,1f),
+            FloorMarkingFloorMarkingCylinder("OCRA SOURCE position marker",new Vector3(x-1.55f,.006f,.48f),
                 new Vector3(.22f,.006f,.22f),green);
-            FloorMarkingCylinder("OCRA PLACE position marker",new Vector3(x+1.55f,.006f,1f),
+            FloorMarkingFloorMarkingCylinder("OCRA PLACE position marker",new Vector3(x+1.55f,.006f,.48f),
                 new Vector3(.22f,.006f,.22f),safetyOrange);
         }
 
@@ -1028,7 +1030,7 @@ public static class OCRAWarehouseBuilder
             new Vector3(0,0,halfL), new Vector3(-width*.95f,0,length*.12f),
             new Vector3(-halfW,0,length*.12f)
         };
-        int[] triangles={0,1,2, 0,2,6, 6,2,3, 6,3,4, 6,4,5};
+        int[] triangles={0,2,1, 0,6,2, 6,3,2, 6,4,3, 6,5,4};
         Mesh mesh=new Mesh(); mesh.name=name+" marking mesh";
         mesh.vertices=vertices; mesh.triangles=triangles; mesh.RecalculateNormals(); mesh.RecalculateBounds();
         arrow.AddComponent<MeshFilter>().sharedMesh=mesh;
