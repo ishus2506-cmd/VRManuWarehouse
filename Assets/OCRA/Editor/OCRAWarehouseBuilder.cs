@@ -878,19 +878,24 @@ public static class OCRAWarehouseBuilder
         }
 
         // Distinct visible pinch / crush hazard locations at conveyor transfers.
-        foreach (float x in new float[] { -3f, 9f, 13.2f })
+        Vector3[] pinchPoints = {
+            new Vector3(-3f,0f,-2.5f),   // inbound-to-transfer elbow
+            new Vector3(9f,0f,3f),      // pack-feed-to-merge elbow
+            new Vector3(14.5f,0f,6.1f)  // inspection/reject diverter
+        };
+        foreach (Vector3 point in pinchPoints)
         {
-            Box("Conveyor pinch hazard yellow black floor marking", new Vector3(x, .075f, 2.45f),
-                new Vector3(.9f, .035f, .22f), safetyYellow);
-            Box("Conveyor pinch hazard black stripe", new Vector3(x, .098f, 2.45f),
-                new Vector3(.12f, .02f, .24f), darkSteel);
-            var hz = new GameObject("HAZARD_VOLUME_CONVEYOR_PINCH");
-            hz.transform.SetParent(root, false);
-            hz.transform.localPosition = new Vector3(x, 1.0f, 2.45f);
-            var bc = hz.AddComponent<BoxCollider>(); bc.isTrigger = true; bc.size = new Vector3(.9f, 1.8f, .8f);
-            var monitor = hz.AddComponent<OCRAHazardVolume>();
-            monitor.hazard = "Conveyor transfer nip / pinch point";
-            monitor.eventCode = "CONVEYOR_PINCH_ZONE_ENTRY";
+            Box("Conveyor pinch hazard yellow black floor marking",
+                new Vector3(point.x,.075f,point.z),new Vector3(.9f,.035f,.22f),safetyYellow);
+            Box("Conveyor pinch hazard black stripe",
+                new Vector3(point.x,.098f,point.z),new Vector3(.12f,.02f,.24f),darkSteel);
+            var hz=new GameObject("HAZARD_VOLUME_CONVEYOR_PINCH");
+            hz.transform.SetParent(root,false);
+            hz.transform.localPosition=new Vector3(point.x,1.0f,point.z);
+            var bc=hz.AddComponent<BoxCollider>(); bc.isTrigger=true; bc.size=new Vector3(.9f,1.8f,.8f);
+            var monitor=hz.AddComponent<OCRAHazardVolume>();
+            monitor.hazard="Conveyor transfer nip / pinch point";
+            monitor.eventCode="CONVEYOR_PINCH_ZONE_ENTRY";
         }
 
         // Slip/trip and manual-handling boundary markers around the pack-cell approach.
@@ -1019,7 +1024,7 @@ public static class OCRAWarehouseBuilder
         }
 
         // Emergency stop stations and visual warning stacks.
-        foreach(float x in new float[]{2.5f,8.5f,13.0f})
+        foreach(float x in new float[]{2.5f,6.5f,13.0f})
         {
             Cylinder("Emergency stop mushroom red",new Vector3(x,1.2f,4.05f),new Vector3(.18f,.12f,.18f),red);
             Box("Emergency stop yellow backing",new Vector3(x,1.05f,4.05f),new Vector3(.38f,.10f,.38f),safetyYellow);
@@ -1051,7 +1056,7 @@ public static class OCRAWarehouseBuilder
     }
     static void BuildLighting()
     {
-        for(int x=-15;x<=15;x+=6) for(int z=-9;z<=9;z+=9)
+        for(int x=-15;x<=25;x+=6) for(int z=-9;z<=9;z+=9)
         {
             // Suspended high-bay luminaire with visible roof mounting hardware.
             Box("LED highbay roof mounting crossbar",new Vector3(x,8.46f,z),
