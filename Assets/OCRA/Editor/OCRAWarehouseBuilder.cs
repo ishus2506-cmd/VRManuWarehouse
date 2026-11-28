@@ -728,6 +728,11 @@ public static class OCRAWarehouseBuilder
             rb.interpolation=RigidbodyInterpolation.Interpolate;
             var boxData=test.AddComponent<OCRABox>();
             BuildCartonFlaps(test,boxData,carton);
+            // The two cartons are stored front-to-back. Hide only the two flap faces
+            // which would intersect the neighbouring carton while both are in the tote.
+            boxData.SetStoredFlapVisibility(cartonIndex==0
+                ? new bool[]{false,true,true,true}
+                : new bool[]{true,false,true,true});
             Box("Carton grip label left",new Vector3(0f,0f,-.153f),
                 new Vector3(.12f,.08f,.006f),white,test.transform);
             Box("Carton grip label right",new Vector3(0f,0f,.153f),
