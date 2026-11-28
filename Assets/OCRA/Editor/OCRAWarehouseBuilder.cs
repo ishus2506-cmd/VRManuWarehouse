@@ -948,16 +948,18 @@ public static class OCRAWarehouseBuilder
             new Vector3(9f,0f,3f),      // pack-feed-to-merge elbow
             new Vector3(14.5f,0f,6.1f)  // inspection/reject diverter
         };
-        foreach (Vector3 point in pinchPoints)
+        // High-contrast diagonal hatch pads sit beside (not on top of) the belts.
+        BuildHazardHatching("Inbound transfer pinch-point hatch",new Vector3(-1.9f,.045f,-2.5f),.90f,.48f);
+        BuildHazardHatching("Pack merge pinch-point hatch",new Vector3(9.85f,.045f,3.0f),.90f,.48f);
+        BuildHazardHatching("Inspection reject-diverter hatch",new Vector3(14.5f,.045f,5.05f),.90f,.48f);
+        foreach(Vector3 point in pinchPoints)
         {
-            Box("Conveyor pinch hazard yellow black floor marking",
-                new Vector3(point.x,.075f,point.z),new Vector3(.9f,.035f,.22f),safetyYellow);
-            Box("Conveyor pinch hazard black stripe",
-                new Vector3(point.x,.098f,point.z),new Vector3(.12f,.02f,.24f),darkSteel);
             var hz=new GameObject("HAZARD_VOLUME_CONVEYOR_PINCH");
             hz.transform.SetParent(root,false);
             hz.transform.localPosition=new Vector3(point.x,1.0f,point.z);
-            var bc=hz.AddComponent<BoxCollider>(); bc.isTrigger=true; bc.size=new Vector3(.9f,1.8f,.8f);
+            var bc=hz.AddComponent<BoxCollider>();
+            bc.isTrigger=true;
+            bc.size=new Vector3(.9f,1.8f,.8f);
             var monitor=hz.AddComponent<OCRAHazardVolume>();
             monitor.hazard="Conveyor transfer nip / pinch point";
             monitor.eventCode="CONVEYOR_PINCH_ZONE_ENTRY";
@@ -974,6 +976,21 @@ public static class OCRAWarehouseBuilder
         monitorRoot.transform.SetParent(root, false);
         var exposure = monitorRoot.AddComponent<OCRAExposureMonitor>();
         exposure.headOrUpperTrunkProxy = null; // assigned to XR camera in BuildQuestStation
+    }
+
+    static void BuildHazardHatching(string name,Vector3 centre,float length,float width)
+    {
+        // Alternate yellow/black diagonal bars form a compact machinery boundary pad.
+        const int count=7;
+        float pitch=length/count;
+        for(int i=0;i<count;i++)
+        {
+            Material stripe=(i%2==0) ? safetyYellow : darkSteel;
+            GameObject bar=Box(name+" diagonal safety stripe",
+                new Vector3(centre.x-length*.5f+pitch*(i+.5f),centre.y,centre.z),
+                new Vector3(pitch*.58f,.012f,width),stripe);
+            bar.transform.rotation=Quaternion.Euler(0f,35f,0f);
+        }
     }
 
     static void AddFloorDirectionArrow(string name,Vector3 centre,Vector3 direction,float length,float width,Material material)
@@ -1003,18 +1020,17 @@ public static class OCRAWarehouseBuilder
         // Main pedestrian aisle sits between the south wall and south portal-column row.
         // Direct access spurs lead to the two manual cells via dedicated barrier gates.
         Box("MAIN_GREEN_PEDESTRIAN_SPINE",new Vector3(0,.018f,-13.55f),new Vector3(39,.018f,1.6f),green);
-        for(int x=-19;x<=19;x+=2)
-        {
-            Box("Walkway edge marking",new Vector3(x,.034f,-12.75f),new Vector3(1.1f,.012f,.035f),white);
-            Box("Walkway edge marking",new Vector3(x,.034f,-14.35f),new Vector3(1.1f,.012f,.035f),white);
-        }
+        // Continuous 50 mm white boundary lines define the walkway edges.
+        Box("Pedestrian spine edge north",new Vector3(0,.034f,-12.75f),new Vector3(39f,.012f,.05f),white);
+        Box("Pedestrian spine edge south",new Vector3(0,.034f,-14.35f),new Vector3(39f,.012f,.05f),white);
         foreach(float stationX in new float[]{4f,10f})
         {
-            // The spine feeds a dedicated 780 mm access spur through each guarded
-            // gate and terminates at the anti-fatigue standing mat.
-            Box("Pedestrian aisle access spur",new Vector3(stationX,.019f,-7.50f),new Vector3(.78f,.018f,12.0f),green);
+            // 1 m clear pedestrian spurs run from the perimeter spine through the
+            // designated gates to the operator standing mats at the workcells.
+            Box("Pedestrian aisle access spur",new Vector3(stationX,.019f,-7.10f),new Vector3(1.0f,.018f,12.8f),green);
             for(int i=0;i<5;i++)
-                Box("Pedestrian gate threshold stripe",new Vector3(stationX-.30f+i*.15f,.036f,-1.82f),new Vector3(.10f,.012f,.58f),white);
+                Box("Pedestrian gate threshold stripe",new Vector3(stationX-.36f+i*.18f,.036f,-1.82f),new Vector3(.10f,.012f,.58f),white);
+            AddFloorDirectionArrow("Pedestrian access spur direction",new Vector3(stationX,0f,-6.0f),Vector3.forward,.52f,.24f,white);
         }
         // Small direction chevrons identify the actual material sequence. No oversized
         // wall text: arrows sit beside the relevant conveyor, transfer and work zone.
@@ -1100,7 +1116,7 @@ public static class OCRAWarehouseBuilder
             Cylinder("Stack light green",new Vector3(x,2.28f,4.2f),new Vector3(.12f,.12f,.12f),green);
         }
         // Hazard floor hatching around machinery; visually distinct from the pedestrian lane.
-        for(int i=0;i<18;i++) Box("Yellow hazard hatch",new Vector3(-1+i*.75f,.07f,5.15f),new Vector3(.28f,.025f,.08f),safetyYellow);
+        // Hazard hatch pads are generated beside the actual transfer and diverter points.
         Label("PPE REQUIRED",new Vector3(-18,3.4f,14.82f),new Vector3(0,180,0),.25f,Color.red);
         Label("MANUAL HANDLING CELL  /  5 kg TEST LOAD",new Vector3(7,3.4f,14.82f),new Vector3(0,180,0),.22f,Color.black);
         Label("NO VEHICLE ROUTE THROUGH OCRA CELL",new Vector3(17,3.4f,14.82f),new Vector3(0,180,0),.18f,Color.red);
