@@ -163,11 +163,12 @@ public static class OCRAWarehouseBuilder
             PalletLoad("Inbound pallet load",new Vector3(x,.08f,z),1.2f,1.0f,1.35f,3,2);
             Box("Inbound pallet location border",new Vector3(x,.025f,z),new Vector3(1.45f,.03f,1.25f),safetyYellow);
         }
-        // Inspection bench with scale, scan post, reject chute and quality status lights.
+        // Manual sample/exception inspection bench. Barcode reading is handled by
+        // the automatic reader arch downstream, not by a repeated handheld scan.
         Bench("Inspection bench",new Vector3(-5,.9f,-7),new Vector3(3.2f,.12f,1.25f));
         Box("Industrial weighing scale",new Vector3(-5.45f,1.04f,-7),new Vector3(.72f,.10f,.65f),stainless);
-        Box("Barcode scanner pedestal",new Vector3(-4.0f,1.35f,-7.35f),new Vector3(.12f,.65f,.12f),darkSteel);
-        Box("Barcode scanner head",new Vector3(-4.0f,1.68f,-7.35f),new Vector3(.28f,.16f,.22f),red);
+        Box("Manual component go-no-go inspection fixture",new Vector3(-4.0f,1.12f,-7.35f),new Vector3(.34f,.16f,.28f),darkSteel);
+        Box("Manual sample inspection gauge",new Vector3(-4.0f,1.22f,-7.35f),new Vector3(.22f,.04f,.18f),safetyYellow);
         // Open-top reject tote rests directly on the inspection bench; its floor is
         // aligned with the bench top rather than being a solid floating red block.
         Box("Reject tote bottom",new Vector3(-5.9f,1.055f,-7.65f),new Vector3(.65f,.07f,.55f),red);
@@ -188,34 +189,17 @@ public static class OCRAWarehouseBuilder
         ConveyorRun("Inbound powered roller conveyor",new Vector3(-12,.78f,-2.5f),new Vector3(9,0,0),1.0f);
         ConveyorRun("Transfer conveyor",new Vector3(-3,.78f,-2.5f),new Vector3(0,0,5.5f),1.0f);
         ConveyorRun("Pack feed conveyor",new Vector3(-3,.78f,3),new Vector3(12,0,0),1.0f);
-        ConveyorRun("Pack outfeed conveyor",new Vector3(9,.78f,3),new Vector3(0,0,-7),1.0f);
-        // Reinforced square transfer decks bridge each 90-degree conveyor junction.
-        Box("Inbound 90 degree transfer plate",new Vector3(-3,.83f,-2.5f),new Vector3(1.12f,.08f,1.12f),stainless);
-        Box("Pack feed 90 degree transfer plate",new Vector3(9,.83f,3),new Vector3(1.12f,.08f,1.12f),stainless);
-        // Work-in-process accumulation lane, side guides, roller details.
-        for(int i=0;i<8;i++)
-        {
-            float x=-1.9f+i*.75f;
-            // Belt top is y=.845 m. Tote bottom is aligned exactly to that surface.
-            Box("WIP tote on feed conveyor",new Vector3(x,1.055f,3),new Vector3(.58f,.42f,.68f),plastic);
-            Box("WIP tote contents",new Vector3(x,1.305f,3),new Vector3(.38f,.08f,.35f),carton);
-        }
-        // Packing equipment and two packing stations, sealer, label printer, scale.
+        // Cell discharge spurs connect the actual outfeed tote positions to the feed line.
+        ConveyorRun("Packing cell A takeaway spur",new Vector3(5.35f,.78f,1.0f),new Vector3(0,0,2.0f),.72f);
+        ConveyorRun("Packing cell B takeaway spur",new Vector3(11.35f,.78f,1.0f),new Vector3(0,0,2.0f),.72f);
+        ConveyorRun("Packing cell B return merge",new Vector3(11.35f,.78f,3.0f),new Vector3(-2.35f,0,0),.72f);
+        BuildBallTransferUnit("Inbound 90 degree ball transfer",new Vector3(-3,.78f,-2.5f),1.0f);
+        BuildBallTransferUnit("Pack-feed 90 degree ball transfer",new Vector3(9,.78f,3),1.0f);
+        // The conveyor itself is the WIP buffer; remove the former row of eight
+        // solid totes that obstructed the belt and moving carton path.
         PackingStation("PACK_CELL_A",new Vector3(4.0f,0,1.0f));
         PackingStation("PACK_CELL_B",new Vector3(10.0f,0,1.0f));
-        Box("Automatic carton taper / sealer",new Vector3(13.2f,1.15f,3),new Vector3(1.8f,1.2f,1.1f),blue);
-        // Four floor-anchored machine legs meet the casing underside (y=.55 m).
-        for(int sx=-1;sx<=1;sx+=2) for(int sz=-1;sz<=1;sz+=2)
-        {
-            float lx=13.2f+sx*.72f, lz=3f+sz*.40f;
-            Box("Carton sealer floor support leg",new Vector3(lx,.295f,lz),
-                new Vector3(.10f,.51f,.10f),darkSteel);
-            Box("Carton sealer anchor foot",new Vector3(lx,.045f,lz),
-                new Vector3(.22f,.07f,.22f),steel);
-        }
-        Box("Sealer infeed roller",new Vector3(12.0f,.78f,3),new Vector3(1.0f,.12f,1.1f),darkSteel);
-        Box("Sealer outfeed roller",new Vector3(14.4f,.78f,3),new Vector3(1.0f,.12f,1.1f),darkSteel);
-        Box("Label print and apply",new Vector3(13.2f,2.0f,2.4f),new Vector3(.55f,.45f,.45f),stainless);
+        BuildOpenPortalSealer(new Vector3(9.0f,0f,4.55f));
         // Finished pallet staging and outbound buffer.
         for(int i=0;i<4;i++)
         {
@@ -223,8 +207,8 @@ public static class OCRAWarehouseBuilder
             PalletLoad("Finished goods pallet",new Vector3(x,.08f,-9),1.2f,1.0f,1.2f,3,2);
             Box("Finished pallet floor boundary",new Vector3(x,.025f,-9),new Vector3(1.45f,.03f,1.25f),safetyYellow);
         }
-        // Selective pallet racking only in finished goods/overstock, not the whole scene.
-        BuildRackRow(new Vector3(16,0,6),4,3);
+        // Retain racking only in the west overstock aisle. The former east rack row
+        // was inside the guarded palletiser envelope.
         BuildRackRow(new Vector3(-15,0,6),3,2);
     }
 
