@@ -156,9 +156,11 @@ public class OCRAProductionLineController : MonoBehaviour
             bodyStyle = new GUIStyle(GUI.skin.label) { fontSize = 12, normal = { textColor = Color.white } };
         }
         GUILayout.BeginArea(new Rect(12, 12, 300, 300), panelStyle);
-        GUILayout.Label("OCRA LINE COMMISSIONING", headingStyle);
+        // Keep line controls available while the worker is being driven. The panel is
+        // deliberately compact and remains independent from worker input/coroutines.
+        GUILayout.Label("PRODUCTION LINE", headingStyle);
         GUILayout.Label(emergencyStopped ? "STATUS: EMERGENCY STOPPED" : (lineRunning ? "STATUS: RUNNING" : "STATUS: STOPPED"), bodyStyle);
-        GUILayout.Label("In transit: " + inTransitCount + "   Accepted: " + acceptedCount + "   Rejected: " + rejectedCount, bodyStyle);
+        GUILayout.Label("In transit: " + inTransitCount + "   PASS: " + acceptedCount + "   REJECT: " + rejectedCount, bodyStyle);
         GUILayout.Space(6);
         GUILayout.BeginHorizontal();
         if (GUILayout.Button("START", GUILayout.Height(30))) StartLine();
@@ -170,7 +172,7 @@ public class OCRAProductionLineController : MonoBehaviour
         GUILayout.EndHorizontal();
         if (GUILayout.Button("EMERGENCY STOP", GUILayout.Height(34))) TriggerEmergencyStop();
         if (GUILayout.Button("Reset E-stop (line remains stopped)")) ResetEmergencyStop();
-        GUILayout.Label("Cartons are a workflow test. Select PASS/REJECT manually; this does not simulate X-ray detection.", bodyStyle);
+        GUILayout.Label("PASS / REJECT are operator-selected workflow outcomes; no inspection result is fabricated.", bodyStyle);
         GUILayout.EndArea();
     }
 }
