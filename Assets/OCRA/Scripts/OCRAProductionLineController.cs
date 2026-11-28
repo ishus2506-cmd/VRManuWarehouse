@@ -328,6 +328,18 @@ public class OCRAProductionLineController : MonoBehaviour
         Keyboard keyboard = Keyboard.current;
         if (keyboard != null)
         {
+            // Letter/number controls work on compact Mac keyboards without requiring
+            // function-layer keys. The colored physical buttons remain available too.
+            if (keyboard.pKey.wasPressedThisFrame)
+            {
+                if (lineRunning) StopLine(); else StartLine();
+            }
+            if (keyboard.digit1Key.wasPressedThisFrame) SpawnAccepted();
+            if (keyboard.digit2Key.wasPressedThisFrame) SpawnRejected();
+            if (keyboard.oKey.wasPressedThisFrame) TriggerEmergencyStop();
+            if (keyboard.lKey.wasPressedThisFrame) ResetEmergencyStop();
+
+            // Function-key aliases for full-size desktop keyboards.
             if (keyboard.f5Key.wasPressedThisFrame)
             {
                 if (lineRunning) StopLine(); else StartLine();
