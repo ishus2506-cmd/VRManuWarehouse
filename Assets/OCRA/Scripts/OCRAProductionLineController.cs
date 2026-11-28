@@ -184,7 +184,7 @@ public class OCRAProductionLineController : MonoBehaviour
         controlsRoot.position = new Vector3(5.45f, 1.24f, -2.55f);
         controlsRoot.rotation = Quaternion.identity;
 
-        Material panelMat = MakeMaterial("Operator panel graphite", new Color(.12f, .15f, .17f), .72f);
+        Material panelMat = MakeMaterial("Operator panel graphite", new Color(.12f, .15f, .17f));
         Material startMat = MakeMaterial("Operator green pushbutton", new Color(.06f, .72f, .18f));
         Material stopMat = MakeMaterial("Operator amber pushbutton", new Color(.95f, .56f, .04f));
         Material emergencyMat = MakeMaterial("Operator red mushroom button", new Color(.82f, .035f, .025f));
