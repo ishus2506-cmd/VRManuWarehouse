@@ -747,10 +747,10 @@ public static class OCRAWarehouseBuilder
         // The bottom face is at y=.69 m, matching the top of the lift table platform.
         Box(name+" base",centre,new Vector3(.78f,.08f,.78f),toteMaterial,parent);
         float wallY=centre.y+.31f;
-        // A 460 mm central access aperture lets the operator grip the carton from
-        // the front. The two 160 mm side cheeks retain the tote structure.
-        Box(name+" front wall left cheek",new Vector3(centre.x-.31f,wallY,centre.z-.365f),new Vector3(.16f,.62f,.05f),toteMaterial,parent);
-        Box(name+" front wall right cheek",new Vector3(centre.x+.31f,wallY,centre.z-.365f),new Vector3(.16f,.62f,.05f),toteMaterial,parent);
+        // A 620 mm central access aperture lets the operator grip the carton from
+        // the front without the glove mesh clipping the tote cheeks.
+        Box(name+" front wall left cheek",new Vector3(centre.x-.35f,wallY,centre.z-.365f),new Vector3(.08f,.62f,.05f),toteMaterial,parent);
+        Box(name+" front wall right cheek",new Vector3(centre.x+.35f,wallY,centre.z-.365f),new Vector3(.08f,.62f,.05f),toteMaterial,parent);
         // The source retains a rear stop; the outfeed is fully open toward its conveyor spur.
         if(!openRear)
             Box(name+" rear retaining wall",new Vector3(centre.x,wallY,centre.z+.365f),
