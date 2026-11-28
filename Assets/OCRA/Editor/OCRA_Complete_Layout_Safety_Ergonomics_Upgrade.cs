@@ -12,48 +12,12 @@ public static class OCRA_Complete_Layout_Safety_Ergonomics_Upgrade
     static Transform root;
     static Material steel, dark, yellow, green, red, amber, white, blue, floorGreen, floorRed, orange;
 
-    [MenuItem("OCRA Lab/Layout Improvements/Complete Process + Safety + Ergonomics Upgrade (SAFE)")]
+    [MenuItem("OCRA Lab/Legacy - Disabled/Complete Process + Safety + Ergonomics Upgrade")]
     public static void Apply()
     {
-        var scene = SceneManager.GetActiveScene();
-        if (!scene.IsValid() || !scene.isLoaded || GameObject.Find("FACTORY_01_PRODUCTION_AND_PACKING") == null)
-        {
-            EditorUtility.DisplayDialog("OCRA upgrade", "Open the existing OCRA_Manufacturing_Warehouse scene. No changes were made.", "OK"); return;
-        }
-        if (!EditorUtility.DisplayDialog("Complete OCRA layout upgrade",
-            "This replaces only the previous OCRA sequence/physical-flow additions. It keeps the existing warehouse equipment, conveyor assets, worker, worker route, XR rig, motion capture and production controller. It adds physical transfer sections, designated worker stations, compact machine-mounted signs, safety devices and assessment zones. Save/commit a backup first.",
-            "Apply complete upgrade", "Cancel")) return;
-
-        DestroyByName(OldSequenceRoot);
-        DestroyByName(OldPhysicalRoot);
-        DestroyByName(RootName);
-        root = new GameObject(RootName).transform;
-        Undo.RegisterCreatedObjectUndo(root.gameObject, "Complete OCRA layout upgrade");
-        root.position = Vector3.zero;
-        steel = Mat("OCRA upgrade stainless", new Color(.48f,.54f,.59f), .72f);
-        dark = Mat("OCRA upgrade dark steel", new Color(.10f,.13f,.16f), .55f);
-        yellow = Mat("OCRA upgrade safety yellow", new Color(1f,.66f,.02f));
-        green = Mat("OCRA upgrade safety green", new Color(.05f,.48f,.20f));
-        red = Mat("OCRA upgrade safety red", new Color(.72f,.035f,.025f));
-        amber = Mat("OCRA upgrade amber", new Color(1f,.38f,.015f));
-        white = Mat("OCRA upgrade white", new Color(.88f,.91f,.92f));
-        blue = Mat("OCRA upgrade machine blue", new Color(.035f,.17f,.34f));
-        floorGreen = Mat("OCRA upgrade green floor", new Color(.06f,.34f,.16f));
-        floorRed = Mat("OCRA upgrade red floor", new Color(.62f,.035f,.025f));
-        orange = Mat("OCRA upgrade amber floor", new Color(1f,.34f,.015f));
-
-        BuildMaterialFlowBridges();
-        BuildWorkerStations();
-        BuildSafetyDevices();
-        BuildAssessmentStations();
-        ReplaceFirstAidAndFirePoints();
-        BuildCompactWayfinding();
-
-        EditorSceneManager.MarkSceneDirty(scene);
-        EditorSceneManager.SaveScene(scene);
-        AssetDatabase.SaveAssets();
-        EditorUtility.DisplayDialog("OCRA upgrade applied",
-            "The complete additive layout has been generated. Inspect from a top-down Scene view and then walk the worker route in Play mode. Assessment zones record exposure events; they do not claim to calculate a validated OCRA score.", "OK");
+        EditorUtility.DisplayDialog("Legacy warehouse tool disabled",
+            "This legacy additive upgrade creates a second set of physical flow bridges and assessment objects. Use the integrated warehouse builder and its diagnostics instead. No changes were made.",
+            "OK");
     }
 
     static void DestroyByName(string n) { var g=GameObject.Find(n); if(g) Undo.DestroyObjectImmediate(g); }

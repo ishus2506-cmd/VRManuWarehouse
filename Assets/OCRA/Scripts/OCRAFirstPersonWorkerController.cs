@@ -17,6 +17,7 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
     public Transform rightTrackedHand;
     public OCRAActionRecorder actionRecorder;
     public OCRAWorkCycleRecorder workCycleRecorder;
+    public OCRAProductionLineController productionLine;
 
     [Header("Desktop walking")]
     public float walkSpeed = 1.55f;
@@ -26,11 +27,13 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
     public float standingCameraHeight = 1.65f;
     public float crouchedCameraHeight = 1.18f;
     public float bodyRadius = 0.24f;
+    public float walkAcceleration = 7.0f;
+    public float walkDeceleration = 10.0f;
 
     [Header("Manual handling")]
     public float pickReach = 1.15f;
     public float pickConeDegrees = 65f;
-    public Vector3 carryOffset = new Vector3(0f, -0.48f, 0.92f);
+    public Vector3 carryOffset = new Vector3(0f,-0.42f,0.58f);
     public float reachDuration = 0.38f;
     public float liftDuration = 0.52f;
     public float placeForwardDistance = 0.82f;
@@ -42,13 +45,19 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
     float pitch;
     float verticalVelocity;
     float cameraHeight;
+    Vector3 cameraRestLocalPosition;
+    float walkCyclePhase;
+    float walkBob;
+    Vector3 horizontalVelocity;
     bool crouchHeld;
     bool xrWasActive;
     bool actionBusy;
+    bool cartonPathBlocked;
     Transform leftArm, rightArm, leftUpperArm, rightUpperArm, leftElbow, rightElbow, leftGlove, rightGlove;
-    bool cartonOrientedForScan;
-    bool barcodeScanConfirmed;
-    string taskPrompt = "Approach the 5 kg carton and press E to grip";
+    bool cartonOrientedForPacking;
+    bool visualQualityInspectionRecorded;
+    bool caseClosedAndTaped;
+    string taskPrompt = "Walk to the source tote and press E to lift the carton";
     Transform leftFinger1, leftFinger2, leftFinger3, rightFinger1, rightFinger2, rightFinger3;
     Material sleeveMat, gloveMat, gloveDetailMat;
     Vector3 leftHandRestLocal, rightHandRestLocal;
@@ -65,6 +74,8 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
             GameObject recorderObject = new GameObject("OCRA_WorkCycleRecorder");
             workCycleRecorder = recorderObject.AddComponent<OCRAWorkCycleRecorder>();
         }
+        if (productionLine == null)
+            productionLine = FindFirstObjectByType<OCRAProductionLineController>();
         if (leftTrackedHand == null || rightTrackedHand == null)
         {
             var q = GetComponent<QuestTrackingRig>();
@@ -77,7 +88,10 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         rigBody = GetComponent<Rigidbody>();
 
         cameraHeight = standingCameraHeight;
-        var lp = workerCamera.transform.localPosition; lp.y = standingCameraHeight; workerCamera.transform.localPosition = lp;
+        var lp = workerCamera.transform.localPosition;
+        lp.y = standingCameraHeight;
+        workerCamera.transform.localPosition = lp;
+        cameraRestLocalPosition = workerCamera.transform.localPosition;
         CreateDesktopArms();
         xrWasActive = XRSettings.isDeviceActive;
         SetXRProxyVisibility(xrWasActive);
@@ -100,17 +114,59 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         SetDesktopArmsVisible(true);
         HandleMouseLook();
         HandleMovement();
+        UpdateWalkingFeel();
         HandleTaskInput();
         UpdateHeldBox();
         UpdateArms();
+    }
+
+    void UpdateWalkingFeel()
+    {
+        // Small head and hand motion makes keyboard locomotion feel like walking
+        // without changing the physical tracking path when a Quest HMD is active.
+        float speedFraction = Mathf.Clamp01(horizontalVelocity.magnitude / Mathf.Max(.1f, walkSpeed));
+        bool walking = speedFraction > .025f && heldBox == null;
+        if (walking)
+            walkCyclePhase += Time.deltaTime * Mathf.Lerp(7.5f, 11.0f, speedFraction);
+
+        float targetBob = walking ? Mathf.Sin(walkCyclePhase * 2f) * .018f * speedFraction : 0f;
+        walkBob = Mathf.Lerp(walkBob, targetBob, Time.deltaTime * 10f);
+
+        Vector3 cameraPosition = workerCamera.transform.localPosition;
+        cameraPosition.x = Mathf.Lerp(cameraPosition.x,
+            cameraRestLocalPosition.x + (walking ? Mathf.Sin(walkCyclePhase) * .006f * speedFraction : 0f),
+            Time.deltaTime * 10f);
+        cameraPosition.y = cameraHeight + walkBob;
+        float targetZ = cameraRestLocalPosition.z +
+            (walking ? Mathf.Cos(walkCyclePhase * 2f) * .006f * speedFraction : 0f);
+        cameraPosition.z = Mathf.Lerp(cameraPosition.z, targetZ, Time.deltaTime * 10f);
+        workerCamera.transform.localPosition = cameraPosition;
+
+        if (heldBox == null && leftGlove != null && rightGlove != null)
+        {
+            float swing = walking ? Mathf.Sin(walkCyclePhase) * .028f * speedFraction : 0f;
+            Vector3 leftTarget = leftHandRestLocal + Vector3.forward * swing;
+            Vector3 rightTarget = rightHandRestLocal - Vector3.forward * swing;
+            leftGlove.localPosition = Vector3.Lerp(leftGlove.localPosition, leftTarget, Time.deltaTime * 12f);
+            rightGlove.localPosition = Vector3.Lerp(rightGlove.localPosition, rightTarget, Time.deltaTime * 12f);
+            UpdateArmGeometry();
+        }
     }
 
     void HandleMouseLook()
     {
         var mouse = Mouse.current;
         if (mouse == null) return;
-        if (mouse.leftButton.wasPressedThisFrame) Cursor.lockState = CursorLockMode.Locked;
-        if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame) Cursor.lockState = CursorLockMode.None;
+        if (mouse.leftButton.wasPressedThisFrame)
+        {
+            Vector2 mousePosition = mouse.position.ReadValue();
+            Vector2 guiPosition = new Vector2(mousePosition.x, Screen.height - mousePosition.y);
+            // Do not lock the pointer when the operator is clicking the production-line panel.
+            if (!new Rect(12f, 12f, 300f, 300f).Contains(guiPosition))
+                Cursor.lockState = CursorLockMode.Locked;
+        }
+        if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
+            Cursor.lockState = CursorLockMode.None;
         if (Cursor.lockState != CursorLockMode.Locked) return;
         Vector2 d = mouse.delta.ReadValue() * mouseSensitivity;
         transform.Rotate(0f, d.x, 0f, Space.World);
@@ -139,14 +195,14 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         if (k.aKey.isPressed) input.x -= 1;
         input = Vector2.ClampMagnitude(input, 1f);
         float speed = k.leftShiftKey.isPressed ? slowWalkSpeed : walkSpeed;
-        Vector3 planar = (transform.forward * input.y + transform.right * input.x) * speed;
-        Vector3 displacement = planar * Time.deltaTime;
+        Vector3 targetVelocity = (transform.forward * input.y + transform.right * input.x) * speed;
+        float rate = input.sqrMagnitude > 0.001f ? walkAcceleration : walkDeceleration;
+        horizontalVelocity = Vector3.MoveTowards(horizontalVelocity, targetVelocity, rate * Time.deltaTime);
+        Vector3 displacement = horizontalVelocity * Time.deltaTime;
         if (displacement.sqrMagnitude > 0.000001f)
         {
-            Vector3 bottom = transform.position + Vector3.up * (crouchHeld ? .22f : .24f);
-            Vector3 top = transform.position + Vector3.up * (crouchHeld ? 1.12f : 1.48f);
-            float distance = displacement.magnitude;
-            Vector3 direction = displacement / distance;
+            Vector3 bottom=transform.position+Vector3.up*.24f;
+            Vector3 top=transform.position+Vector3.up*(crouchHeld ? 1.04f : 1.48f);
             // Sweep-and-slide in up to two passes. Ignore this rig's own colliders;
             // the old single cast could hit its own trigger and still move through pillars.
             Vector3 remaining = displacement;
@@ -197,27 +253,40 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
     void HandleTaskInput()
     {
         var k = Keyboard.current;
-        if (k == null || actionBusy) return;
+        if (k == null) return;
 
+        if(k.tabKey.wasPressedThisFrame) Cursor.lockState=CursorLockMode.None;
+
+        if (actionBusy) return;
         if (heldBox != null && k.rKey.wasPressedThisFrame)
         {
-            if (!cartonOrientedForScan) StartCoroutine(OrientCartonForScan());
+            if (!cartonOrientedForPacking) StartCoroutine(OrientCartonForPacking());
             return;
         }
-        if (heldBox != null && k.fKey.wasPressedThisFrame)
+        if(heldBox!=null && k.qKey.wasPressedThisFrame)
         {
-            if (!cartonOrientedForScan)
+            if(cartonOrientedForPacking && !visualQualityInspectionRecorded)
             {
-                taskPrompt = "Rotate carton with R before barcode verification";
-                Debug.Log("[OCRA Task] Rotate carton with R before confirming the scan.", this);
-                return;
+                visualQualityInspectionRecorded=true;
+                heldBox.manualInspectionRecorded=true;
+                workCycleRecorder?.RegisterPhase("MANUAL_VISUAL_QUALITY_INSPECTION");
+                taskPrompt="Manual visual / go-no-go check recorded — press F to close and tape";
+                Debug.Log("[OCRA Task] Manual package/component condition check recorded. Barcode identification remains an automated line function.",this);
             }
-            if (!barcodeScanConfirmed)
+            return;
+        }
+        if(heldBox!=null && k.fKey.wasPressedThisFrame)
+        {
+            if(!visualQualityInspectionRecorded)
+                taskPrompt="Press Q to perform the manual visual / go-no-go check first";
+            else if(!caseClosedAndTaped)
             {
-                barcodeScanConfirmed = true;
-                workCycleRecorder?.RegisterPhase("BARCODE_SCAN_CONFIRM");
-                taskPrompt = "Barcode verified — press E to place carton";
-                Debug.Log("[OCRA Task] Simulated barcode verification confirmed. This is a task event, not a hardware scanner reading.", this);
+                caseClosedAndTaped=true;
+                heldBox.manualCaseClosed=true;
+                heldBox.CloseCartonFlaps();
+                workCycleRecorder?.RegisterPhase("MANUAL_CASE_CLOSURE_AND_TAPE");
+                taskPrompt="Carton flaps closing and taped — wait, then press E to place";
+                Debug.Log("[OCRA Task] Manual case closure/taping recorded. Barcode identification remains an automated line function.",this);
             }
             return;
         }
@@ -225,10 +294,23 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
 
         if (heldBox == null)
             StartCoroutine(PickSequence());
-        else if (!barcodeScanConfirmed)
+        else if (!cartonOrientedForPacking)
         {
-            taskPrompt = "Complete orientation (R) and barcode verification (F) before placing";
-            Debug.Log("[OCRA Task] Complete carton orientation (R) and simulated scan (F) before placement.", this);
+            taskPrompt = "Press R to orient the carton for packing";
+            Debug.Log("[OCRA Task] Complete carton orientation before closing and placing.", this);
+        }
+        else if(!visualQualityInspectionRecorded)
+        {
+            taskPrompt="Press Q to perform the manual visual / go-no-go check";
+        }
+        else if(!caseClosedAndTaped)
+        {
+            taskPrompt="Press F to close the carton flaps and apply tape";
+            Debug.Log("[OCRA Task] Complete manual case closure/taping before placement.",this);
+        }
+        else if (!heldBox.FlapsClosed)
+        {
+            taskPrompt = "Finish closing the carton flaps before placing";
         }
         else
             StartCoroutine(PlaceSequence());
@@ -243,89 +325,230 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
             yield break;
         }
         actionBusy = true;
-        cartonOrientedForScan = false;
-        barcodeScanConfirmed = false;
-        taskPrompt = "Grip established — carry carton, then press R to present barcode";
+        cartonOrientedForPacking = false;
+        visualQualityInspectionRecorded=false;
+        caseClosedAndTaped=false;
+        taskPrompt = "Lift the carton to waist height; press R to orient for packing";
         workCycleRecorder?.RegisterPickStart(candidate);
-        // Hands approach the two side faces; fingertips stop at the carton surface.
+        // Hands approach the two side faces; the source tote has a clear front access
+        // opening so the operator can reach the carton without reaching through its wall.
         yield return MoveHandsToWorldBox(candidate, reachDuration);
         workCycleRecorder?.RegisterPhase("BILATERAL_GRIP_ESTABLISHED");
         heldBox = candidate;
         heldBody = heldBox.GetComponent<Rigidbody>();
-        if (heldBody != null) { heldBody.linearVelocity = Vector3.zero; heldBody.angularVelocity = Vector3.zero; heldBody.isKinematic = true; }
-        heldBox.held = true;
+        if (heldBody != null)
+        {
+            heldBody.linearVelocity = Vector3.zero;
+            heldBody.angularVelocity = Vector3.zero;
+            heldBody.isKinematic = true;
+        }
+        heldBox.held=true;
+        heldBox.manualOrientationRecorded=false;
+        heldBox.manualInspectionRecorded=false;
+        heldBox.manualCaseClosed=false;
         actionRecorder?.BeginPick(heldBox);
+
         Vector3 startPos = heldBox.transform.position;
         Quaternion startRot = heldBox.transform.rotation;
-        Vector3 endPos = workerCamera.transform.TransformPoint(carryOffset);
-        Quaternion endRot = Quaternion.Euler(0f, transform.eulerAngles.y, 0f);
-        float t = 0f;
-        while (t < 1f)
-        {
-            t += Time.deltaTime / Mathf.Max(.05f, liftDuration);
-            float eased = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(t));
-            heldBox.transform.SetPositionAndRotation(Vector3.Lerp(startPos, endPos, eased), Quaternion.Slerp(startRot, endRot, eased));
-            SetHandsForCarry();
-            yield return null;
-        }
-        heldBox.transform.SetPositionAndRotation(endPos, endRot);
+        Quaternion carryRot = Quaternion.Euler(0f, heldBox.transform.eulerAngles.y, 0f);
+        Vector3 carryPos = workerCamera.transform.TransformPoint(carryOffset);
+
+        // Lift above the tote rim first, then translate at a height that clears the
+        // 900 mm bench and the tote walls. Only then lower to the close-to-body carry pose.
+        Vector3 liftClear = new Vector3(startPos.x, Mathf.Max(1.45f, startPos.y + .65f), startPos.z);
+        Vector3 transferClear = new Vector3(carryPos.x, liftClear.y, carryPos.z);
+        yield return MoveHeldCarton(startPos, liftClear, startRot, startRot, .42f);
+        if (cartonPathBlocked) { AbortPick("The carton is obstructed inside the source tote"); yield break; }
+        heldBox.ShowOpenCartonFlaps();
+        yield return MoveHeldCarton(liftClear, transferClear, startRot, carryRot, liftDuration);
+        if (cartonPathBlocked) { AbortPick("The carry path is obstructed"); yield break; }
+        yield return MoveHeldCarton(transferClear, carryPos, carryRot, carryRot, .28f);
+        if (cartonPathBlocked) { AbortPick("The carry position is obstructed"); yield break; }
+
         workCycleRecorder?.RegisterPhase("LIFT_AND_TRANSFER_START");
         actionBusy = false;
     }
 
-    IEnumerator OrientCartonForScan()
+    IEnumerator OrientCartonForPacking()
     {
         if (heldBox == null) yield break;
         actionBusy = true;
         Quaternion from = heldBox.transform.rotation;
         Quaternion to = from * Quaternion.Euler(0f, 90f, 0f);
         Vector3 pos = heldBox.transform.position;
-        float t = 0f;
-        while (t < 1f)
+        float t=0f;
+        while(t<1f)
         {
-            t += Time.deltaTime / .45f;
-            float e = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(t));
-            heldBox.transform.SetPositionAndRotation(pos, Quaternion.Slerp(from, to, e));
+            t+=Time.deltaTime/.55f;
+            float e=Mathf.SmoothStep(0f,1f,Mathf.Clamp01(t));
+            Quaternion candidate=Quaternion.Slerp(from,to,e);
+            if(!IsCartonPoseClear(pos,candidate))
+            {
+                taskPrompt="Carton rotation is obstructed — clear nearby fixtures before turning";
+                actionBusy=false;
+                yield break;
+            }
+            heldBox.transform.SetPositionAndRotation(pos,candidate);
             SetHandsForCarry();
             yield return null;
         }
-        heldBox.transform.rotation = to;
+        if(!IsCartonPoseClear(pos,to))
+        {
+            taskPrompt="Carton rotation is obstructed — clear nearby fixtures before turning";
+            actionBusy=false;
+            yield break;
+        }
+        heldBox.transform.SetPositionAndRotation(pos,to);
         SetHandsForCarry();
-        cartonOrientedForScan = true;
-        workCycleRecorder?.RegisterPhase("CARTON_ORIENTED_FOR_SCAN");
-        taskPrompt = "Barcode presented — press F to verify";
+        cartonOrientedForPacking = true;
+        heldBox.manualOrientationRecorded=true;
+        workCycleRecorder?.RegisterPhase("CARTON_ORIENTED_FOR_MANUAL_PACKING");
+        taskPrompt="Oriented for packing — press Q for manual visual / go-no-go check";
         actionBusy = false;
     }
 
     IEnumerator PlaceSequence()
     {
+        if (!TryGetDestinationPose(heldBox, out Vector3 target, out Quaternion endRot))
+        {
+            taskPrompt = "Destination tote is missing — no release performed";
+            yield break;
+        }
+        if (!IsPlacementClear(heldBox, target, endRot))
+        {
+            taskPrompt = "Destination is obstructed — move the obstruction before placing";
+            yield break;
+        }
+
         actionBusy = true;
         Vector3 start = heldBox.transform.position;
-        Vector3 target = FindPlacementCenter(heldBox);
+        Vector3 hover = target + Vector3.up * .40f;
         Quaternion startRot = heldBox.transform.rotation;
-        Quaternion endRot = Quaternion.Euler(0f, transform.eulerAngles.y, 0f);
-        float t = 0f;
-        while (t < 1f)
+
+        // First raise the carton vertically at the source, then traverse above the
+        // 900 mm bench with the carton bottom clear of its top surface. Finally lower
+        // vertically into the destination tote; do not sweep the carton through the bench.
+        Vector3 clearance = new Vector3(start.x, Mathf.Max(1.25f, hover.y), start.z);
+        yield return MoveHeldCarton(start, clearance, startRot, startRot, .42f);
+        if(cartonPathBlocked) { actionBusy=false; taskPrompt="Clear the lift path before placing"; yield break; }
+        yield return MoveHeldCarton(clearance, hover, startRot, endRot, liftDuration);
+        if(cartonPathBlocked) { actionBusy=false; taskPrompt="Clear the transfer path before placing"; yield break; }
+        yield return MoveHeldCarton(hover, target, endRot, endRot, .42f);
+        if(cartonPathBlocked) { actionBusy=false; taskPrompt="Clear the tote opening before lowering the carton"; yield break; }
+
+        var placed = heldBox;
+        placed.transform.SetPositionAndRotation(target, endRot);
+        workCycleRecorder?.RegisterPhase("PLACE_AND_RELEASE");
+        placed.held = false;
+        if (heldBody != null)
         {
-            t += Time.deltaTime / Mathf.Max(.05f, liftDuration);
-            float eased = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(t));
-            heldBox.transform.SetPositionAndRotation(Vector3.Lerp(start, target, eased), Quaternion.Slerp(startRot, endRot, eased));
+            heldBody.linearVelocity=Vector3.zero;
+            heldBody.angularVelocity=Vector3.zero;
+            heldBody.collisionDetectionMode=CollisionDetectionMode.ContinuousDynamic;
+            heldBody.isKinematic=false;
+            heldBody.WakeUp();
+        }
+        actionRecorder?.EndPlace(placed);
+        workCycleRecorder?.RegisterPlaceComplete(placed);
+        heldBox = null;
+        heldBody = null;
+        cartonOrientedForPacking=false;
+        visualQualityInspectionRecorded=false;
+        caseClosedAndTaped=false;
+        taskPrompt="Cycle complete — return to the source tote for the next carton";
+        yield return ReturnHandsToRest(.24f);
+        actionBusy = false;
+    }
+
+    IEnumerator MoveHeldCarton(Vector3 from, Vector3 to, Quaternion fromRot, Quaternion toRot, float duration)
+    {
+        cartonPathBlocked=false;
+        float t=0f;
+        Vector3 previous=heldBox.transform.position;
+        while(t<1f)
+        {
+            t+=Time.deltaTime/Mathf.Max(.05f,duration);
+            float e=Mathf.SmoothStep(0f,1f,Mathf.Clamp01(t));
+            Vector3 next=Vector3.Lerp(from,to,e);
+            Quaternion nextRotation=Quaternion.Slerp(fromRot,toRot,e);
+            if(!CanSweepHeldCarton(previous,next,nextRotation))
+            {
+                cartonPathBlocked=true;
+                yield break;
+            }
+            heldBox.transform.SetPositionAndRotation(next,nextRotation);
+            previous=next;
             SetHandsForCarry();
             yield return null;
         }
-        var placed = heldBox;
-        placed.transform.position = target;
-        workCycleRecorder?.RegisterPhase("PLACE_AND_RELEASE");
-        placed.held = false;
-        if (heldBody != null) heldBody.isKinematic = false;
-        actionRecorder?.EndPlace(placed);
-        workCycleRecorder?.RegisterPlaceComplete(placed);
-        heldBox = null; heldBody = null;
-        cartonOrientedForScan = false;
-        barcodeScanConfirmed = false;
-        taskPrompt = "Cycle complete — approach next 5 kg carton and press E";
-        yield return ReturnHandsToRest(.24f);
-        actionBusy = false;
+        if(CanSweepHeldCarton(previous,to,toRot))
+        {
+            heldBox.transform.SetPositionAndRotation(to,toRot);
+            SetHandsForCarry();
+        }
+        else cartonPathBlocked=true;
+    }
+
+    bool IsCartonPoseClear(Vector3 position,Quaternion rotation)
+    {
+        if(heldBox==null) return false;
+        Vector3 halfExtents=GetBoxLocalHalfExtents(heldBox,.04f);
+        Physics.SyncTransforms();
+        Collider[] overlaps=Physics.OverlapBox(position,halfExtents,rotation,
+            Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore);
+        foreach(Collider hit in overlaps)
+        {
+            if(hit==null || hit.isTrigger) continue;
+            if(hit.transform==heldBox.transform || hit.transform.IsChildOf(heldBox.transform)) continue;
+            if(hit.transform==transform || hit.transform.IsChildOf(transform)) continue;
+            return false;
+        }
+        return true;
+    }
+
+    bool CanSweepHeldCarton(Vector3 from,Vector3 to,Quaternion rotation)
+    {
+        if(heldBox==null) return false;
+        Vector3 delta=to-from;
+        float distance=delta.magnitude;
+        if(distance<.001f) return true;
+        Vector3 halfExtents=GetBoxLocalHalfExtents(heldBox,.06f);
+        Physics.SyncTransforms();
+        RaycastHit[] hits=Physics.BoxCastAll(from,halfExtents,delta/distance,rotation,distance,
+            Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore);
+        foreach(RaycastHit hit in hits)
+        {
+            if(hit.collider==null || hit.collider.isTrigger) continue;
+            Transform hitTransform=hit.collider.transform;
+            if(hitTransform==heldBox.transform || hitTransform.IsChildOf(heldBox.transform)) continue;
+            if(hitTransform==transform || hitTransform.IsChildOf(transform)) continue;
+            // Contact with the intended source/destination tote is allowed. Other
+            // tables, benches, pillars, rack legs and machines block the carton.
+            if(hit.collider.name.StartsWith("Infeed tote") ||
+               hit.collider.name.StartsWith("Outfeed tote")) continue;
+            return false;
+        }
+        return true;
+    }
+
+    void AbortPick(string reason)
+    {
+        if(heldBox!=null)
+        {
+            workCycleRecorder?.CancelCurrentCycle(reason);
+            heldBox.held=false;
+            if(heldBody!=null)
+            {
+                heldBody.linearVelocity=Vector3.zero;
+                heldBody.angularVelocity=Vector3.zero;
+                heldBody.isKinematic=false;
+                heldBody.collisionDetectionMode=CollisionDetectionMode.ContinuousDynamic;
+            }
+        }
+        heldBox=null;
+        heldBody=null;
+        taskPrompt=reason+" — grip cancelled";
+        actionBusy=false;
     }
 
     IEnumerator ReturnHandsToRest(float duration)
@@ -406,32 +629,58 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
 
     Bounds GetBoxBounds(OCRABox box)
     {
-        Collider c = box.GetComponentInChildren<Collider>();
-        if (c != null) return c.bounds;
-        Renderer r = box.GetComponentInChildren<Renderer>();
-        if (r != null) return r.bounds;
-        return new Bounds(box.transform.position, new Vector3(.4f,.3f,.3f));
+        // The main carton collider defines the handling envelope. Child labels and
+        // decorative flaps must not replace it with a tiny first-child collider.
+        Collider bodyCollider=box.GetComponent<Collider>();
+        if(bodyCollider!=null) return bodyCollider.bounds;
+        Renderer bodyRenderer=box.GetComponent<Renderer>();
+        if(bodyRenderer!=null) return bodyRenderer.bounds;
+        return new Bounds(box.transform.position,new Vector3(.36f,.28f,.30f));
     }
 
-    Vector3 FindPlacementCenter(OCRABox box)
+    Vector3 GetBoxLocalHalfExtents(OCRABox box,float inset=.0f)
     {
-        Bounds bounds = GetBoxBounds(box);
-        Vector3 probe = heldBox != null
-            ? heldBox.transform.position + transform.forward * .18f + Vector3.up * .45f
-            : workerCamera.transform.position + transform.forward * placeForwardDistance;
-        probe.y = Mathf.Max(probe.y, workerCamera.transform.position.y + .15f);
-        RaycastHit[] hits = Physics.RaycastAll(probe, Vector3.down, 4f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
-        System.Array.Sort(hits, (a,b) => a.distance.CompareTo(b.distance));
-        foreach (RaycastHit hit in hits)
+        BoxCollider boxCollider=box.GetComponent<BoxCollider>();
+        if(boxCollider==null) return GetBoxBounds(box).extents*(1f-inset);
+        Vector3 scaled=Vector3.Scale(boxCollider.size,box.transform.lossyScale);
+        return new Vector3(Mathf.Abs(scaled.x),Mathf.Abs(scaled.y),Mathf.Abs(scaled.z))*.5f*(1f-inset);
+    }
+
+    bool TryGetDestinationPose(OCRABox box, out Vector3 position, out Quaternion rotation)
+    {
+        position = Vector3.zero;
+        rotation = Quaternion.identity;
+        if (box == null || box.transform.parent == null) return false;
+        Transform cell = box.transform.parent;
+        if (!cell.name.StartsWith("PACK_CELL_")) return false;
+        // Stack each subsequent carton on the previous outfeed carton. The source
+        // cartons are on the negative-X side; only already placed positive-X cartons
+        // contribute to the stack height.
+        int stackCount=0;
+        foreach(OCRABox other in cell.GetComponentsInChildren<OCRABox>(true))
         {
-            if (hit.collider == null) continue;
-            if (hit.collider.transform == transform || hit.collider.transform.IsChildOf(transform)) continue;
-            if (hit.collider.transform == box.transform || hit.collider.transform.IsChildOf(box.transform)) continue;
-            if (hit.collider.isTrigger) continue;
-            // Only use a surface in front of the worker, not a distant floor behind the station.
-            return new Vector3(probe.x, hit.point.y + bounds.extents.y + .015f, probe.z);
+            if(other==null || other==box) continue;
+            if(other.transform.localPosition.x>1.2f) stackCount++;
         }
-        return new Vector3(probe.x, Mathf.Max(.75f, workerCamera.transform.position.y - .72f), probe.z);
+        position = cell.TransformPoint(new Vector3(1.55f,.985f+stackCount*.28f,0f));
+        rotation = Quaternion.Euler(0f, cell.eulerAngles.y, 0f);
+        return true;
+    }
+
+    bool IsPlacementClear(OCRABox box, Vector3 position, Quaternion rotation)
+    {
+        Vector3 halfExtents=GetBoxLocalHalfExtents(box,.06f);
+        Collider[] overlaps = Physics.OverlapBox(position,halfExtents,rotation,
+            Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+        foreach (Collider hit in overlaps)
+        {
+            if (hit == null) continue;
+            if (hit.transform == box.transform || hit.transform.IsChildOf(box.transform)) continue;
+            if (hit.transform == transform || hit.transform.IsChildOf(transform)) continue;
+            if (hit.name.StartsWith("Outfeed tote")) continue; // intended container contact
+            return false;
+        }
+        return true;
     }
 
     OCRABox FindReachableBox()
@@ -441,7 +690,10 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         Vector3 origin = workerCamera.transform.position;
         foreach (var b in boxes)
         {
-            if (b == null || b.held) continue;
+            if (b == null || b.held || b.transform.parent == null) continue;
+            if (!b.transform.parent.name.StartsWith("PACK_CELL_")) continue;
+            // Only cartons waiting in the source tote are pick candidates.
+            if (b.transform.localPosition.x >= 0f) continue;
             Bounds bounds = GetBoxBounds(b);
             Vector3 closest = bounds.ClosestPoint(origin + workerCamera.transform.forward * .25f);
             Vector3 delta = closest - origin;
@@ -449,6 +701,13 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
             if (dist > pickReach) continue;
             float angle = Vector3.Angle(workerCamera.transform.forward, bounds.center - origin);
             if (angle > pickConeDegrees) continue;
+            Vector3 toBox = bounds.center - origin;
+            if (Physics.Raycast(origin, toBox.normalized, out RaycastHit obstruction,
+                toBox.magnitude, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+            {
+                if (obstruction.collider.transform != b.transform &&
+                    !obstruction.collider.transform.IsChildOf(b.transform)) continue;
+            }
             float score = dist + angle * .012f;
             if (score < bestScore) { bestScore = score; best = b; }
         }
@@ -457,8 +716,17 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
 
     void UpdateHeldBox()
     {
-        if (heldBox == null || actionBusy) return;
-        heldBox.transform.SetPositionAndRotation(workerCamera.transform.TransformPoint(carryOffset), Quaternion.Euler(0f, transform.eulerAngles.y, 0f));
+        if(heldBox==null || actionBusy) return;
+        Vector3 target=workerCamera.transform.TransformPoint(carryOffset);
+        Quaternion targetRotation=Quaternion.Euler(0f,heldBox.transform.eulerAngles.y,0f);
+        Vector3 current=heldBox.transform.position;
+        if(!CanSweepHeldCarton(current,target,targetRotation))
+        {
+            taskPrompt="Carton movement is obstructed — clear the path before walking";
+            horizontalVelocity=Vector3.zero;
+            return;
+        }
+        heldBox.transform.SetPositionAndRotation(target,targetRotation);
         SetHandsForCarry();
     }
 
@@ -663,12 +931,14 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
     void OnGUI()
     {
         if (!enabled || (XRSettings.isDeviceActive)) return;
-        GUI.Box(new Rect(12, Screen.height - 142, 360, 130), "OCRA — ORDER CONSOLIDATION TASK");
-        GUI.Label(new Rect(24, Screen.height - 112, 336, 22), "WASD: walk   Mouse: look   C: crouch   Shift: slow");
-        GUI.Label(new Rect(24, Screen.height - 90, 336, 22), "E: grip / place     R: present barcode     F: confirm simulated scan");
-        GUI.Label(new Rect(24, Screen.height - 62, 336, 42), taskPrompt);
+        GUI.Box(new Rect(12, Screen.height - 166, 390, 154), "OCRA — MANUAL PACKING / ORDER CONSOLIDATION");
+        GUI.Label(new Rect(24, Screen.height - 136, 366, 20), "WASD: walk   Mouse: look   C: crouch   Shift: slow");
+        GUI.Label(new Rect(24,Screen.height-114,366,20),"E: lift/place   R: orient   Q: visual check   F: fold + tape");
+        GUI.Label(new Rect(24,Screen.height-92,366,20),"F5 start  F6 stop  F7 PASS  F8 REJECT");
+        GUI.Label(new Rect(24,Screen.height-70,366,20),"F9 E-stop  F10 reset   TAB unlock mouse");
+        GUI.Label(new Rect(24, Screen.height - 44, 366, 36), taskPrompt);
         if (heldBox != null)
-            GUI.Label(new Rect(24, Screen.height - 38, 336, 22),
+            GUI.Label(new Rect(24, Screen.height - 22, 366, 18),
                 "Load: " + (workCycleRecorder != null ? workCycleRecorder.nominalBoxMassKg.ToString("F1") : "5.0") + " kg");
     }
 

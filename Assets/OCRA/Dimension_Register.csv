@@ -1,9 +1,9 @@
 Element,Value,Classification,Source/Notes
-Main hall footprint,36 m x 24 m,Engineering assumption,Not measured from video
-Structural clear height,7.6 m,Engineering assumption,Not measured from video
-Rack frame height,5.6 m,Engineering assumption,Not manufacturer data
+Main hall footprint,48 m x 30 m,Engineering assumption,Extended east bay to contain palletiser; not measured from video
+Structural clear height,8.47 m,Engineering assumption,Model clearance to underside of roof purlin; not surveyed
+Rack frame height,5.4 m,Engineering assumption,Builder rack upright geometry; not manufacturer data
 Packing bench height,0.90 m,Engineering assumption,Ergonomic starting value; verify against anthropometry and actual task
-Conveyor working height,0.78 m,Engineering assumption,Design starting value
+Conveyor surface height,0.845 m,Engineering assumption,Belt top: 0.78 m centre + 0.065 m half-thickness
 Test carton mass,5.0 kg,Experimental task setting,User-specified OCRA study load; not an OCRA threshold
-Test carton size,380 x 280 x 300 mm,Engineering assumption,Placeholder dimensions; measure actual package
-Pedestrian lane width,1.6 m,Engineering assumption,Verify against applicable site/occupancy rules
+Test carton size,360 x 280 x 300 mm,Engineering assumption,BoxCollider dimensions in PackingStation; measure actual package
+Pedestrian lane width,1.2 m,Engineering assumption,Perimeter spine; verify against applicable site/occupancy rules
