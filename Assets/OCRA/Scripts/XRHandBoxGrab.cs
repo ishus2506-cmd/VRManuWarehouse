@@ -1,14 +1,21 @@
 using UnityEngine;
 using UnityEngine.XR;
-using System.Collections.Generic;
 
-public class XRHandBoxGrab : MonoBehaviour {
-    [Header("Tracked hand input (Quest controller grip; hand tracking can drive the same grip state through Meta integration)")]
+/// <summary>
+/// Quest controller-grip interaction for the warehouse study carton.
+/// The tracked hand proxy supplies the pose; the held carton is moved through
+/// the Rigidbody kinematic path and returned to continuous dynamic physics on release.
+/// </summary>
+[DisallowMultipleComponent]
+public sealed class XRHandBoxGrab : MonoBehaviour
+{
+    [Header("Tracked hand input")]
     public XRNode handNode = XRNode.RightHand;
     public Transform handVisual;
-    public float grabRadius = 0.16f;
+    [Min(0.03f)] public float grabRadius = 0.16f;
     public LayerMask grabbableMask = ~0;
     public OCRAActionRecorder recorder;
+
     InputDevice device;
     OCRABox held;
     Rigidbody heldBody;
@@ -16,32 +23,118 @@ public class XRHandBoxGrab : MonoBehaviour {
     Quaternion localHoldRotation;
     bool wasPressed;
 
-    void Update(){
-        if(!device.isValid) device=InputDevices.GetDeviceAtXRNode(handNode);
-        if(device.isValid && device.TryGetFeatureValue(CommonUsages.gripButton,out bool pressed)){
-            if(pressed && !wasPressed && held==null) TryGrab();
-            if(!pressed && wasPressed && held!=null) Release();
-            wasPressed=pressed;
-        }
-        if(held!=null && handVisual!=null){
-            held.transform.position=handVisual.TransformPoint(localHoldOffset);
-            held.transform.rotation=handVisual.rotation*localHoldRotation;
-        }
+    void Update()
+    {
+        if (!device.isValid)
+            device = InputDevices.GetDeviceAtXRNode(handNode);
+
+        if (!device.isValid ||
+            !device.TryGetFeatureValue(CommonUsages.gripButton, out bool pressed))
+            return;
+
+        if (pressed && !wasPressed && held == null)
+            TryGrab();
+
+        if (!pressed && wasPressed && held != null)
+            Release();
+
+        wasPressed = pressed;
     }
-    void TryGrab(){
-        if(handVisual==null)return;
-        var hits=Physics.OverlapSphere(handVisual.position,grabRadius,grabbableMask);
-        float best=float.MaxValue; OCRABox candidate=null;
-        foreach(var h in hits){var b=h.GetComponentInParent<OCRABox>(); if(b==null||b.held)continue; float d=(b.transform.position-handVisual.position).sqrMagnitude;if(d<best){best=d;candidate=b;}}
-        if(candidate==null)return;
-        held=candidate; held.held=true; heldBody=held.GetComponent<Rigidbody>();
-        heldBody.isKinematic=true; localHoldOffset=handVisual.InverseTransformPoint(held.transform.position);
-        localHoldRotation=Quaternion.Inverse(handVisual.rotation)*held.transform.rotation;
+
+    void FixedUpdate()
+    {
+        if (held == null || heldBody == null || handVisual == null)
+            return;
+
+        Vector3 targetPosition = handVisual.TransformPoint(localHoldOffset);
+        Quaternion targetRotation = handVisual.rotation * localHoldRotation;
+
+        // Move a kinematic Rigidbody, not just its Transform, so the physics
+        // world receives a swept pose and can maintain consistent collision state.
+        heldBody.MovePosition(targetPosition);
+        heldBody.MoveRotation(targetRotation);
+    }
+
+    void TryGrab()
+    {
+        if (handVisual == null)
+            return;
+
+        Collider[] hits = Physics.OverlapSphere(handVisual.position, grabRadius,
+            grabbableMask, QueryTriggerInteraction.Ignore);
+
+        float bestDistance = float.MaxValue;
+        OCRABox candidate = null;
+
+        foreach (Collider hit in hits)
+        {
+            if (hit == null) continue;
+            OCRABox box = hit.GetComponentInParent<OCRABox>();
+            if (box == null || box.held) continue;
+
+            Rigidbody body = box.GetComponent<Rigidbody>();
+            if (body == null) continue;
+
+            float distance = (box.transform.position - handVisual.position).sqrMagnitude;
+            if (distance < bestDistance)
+            {
+                bestDistance = distance;
+                candidate = box;
+            }
+        }
+
+        if (candidate == null)
+            return;
+
+        heldBody = candidate.GetComponent<Rigidbody>();
+        if (heldBody == null)
+        {
+            candidate.held = false;
+            return;
+        }
+
+        held = candidate;
+        held.held = true;
+
+        heldBody.linearVelocity = Vector3.zero;
+        heldBody.angularVelocity = Vector3.zero;
+        heldBody.isKinematic = true;
+
+        localHoldOffset = handVisual.InverseTransformPoint(held.transform.position);
+        localHoldRotation = Quaternion.Inverse(handVisual.rotation) * held.transform.rotation;
+
         recorder?.BeginPick(held);
     }
-    void Release(){
-        if(held==null)return;
-        var box=held; box.held=false; heldBody.isKinematic=false;
-        recorder?.EndPlace(box); held=null;heldBody=null;
+
+    void Release()
+    {
+        if (held == null)
+            return;
+
+        OCRABox released = held;
+        Rigidbody body = heldBody;
+
+        held = null;
+        heldBody = null;
+        released.held = false;
+
+        if (body != null)
+        {
+            body.linearVelocity = Vector3.zero;
+            body.angularVelocity = Vector3.zero;
+            body.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
+            body.isKinematic = false;
+            body.WakeUp();
+        }
+
+        recorder?.EndPlace(released);
+    }
+
+    void OnDisable()
+    {
+        // Do not leave the carton kinematic if the hand component is disabled
+        // during a scene transition or XR device reconnect.
+        if (held != null)
+            Release();
     }
 }
