@@ -662,7 +662,7 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
             if(other==null || other==box) continue;
             if(other.transform.localPosition.x>1.2f) stackCount++;
         }
-        position = cell.TransformPoint(new Vector3(1.55f,.985f+stackCount*.29f,0f));
+        position = cell.TransformPoint(new Vector3(1.55f,.985f+stackCount*.28f,0f));
         rotation = Quaternion.Euler(0f, cell.eulerAngles.y, 0f);
         return true;
     }
