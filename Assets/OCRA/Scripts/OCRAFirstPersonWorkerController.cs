@@ -273,6 +273,7 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
             if (!caseClosedAndTaped)
             {
                 caseClosedAndTaped = true;
+                heldBox.CloseCartonFlaps();
                 workCycleRecorder?.RegisterPhase("MANUAL_CASE_CLOSURE_AND_TAPE");
                 taskPrompt = "Carton flaps closed and taped — press E to place";
                 Debug.Log("[OCRA Task] Manual case closure/taping recorded. Barcode identification remains an automated line function.", this);
@@ -515,9 +516,16 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         if (box == null || box.transform.parent == null) return false;
         Transform cell = box.transform.parent;
         if (!cell.name.StartsWith("PACK_CELL_")) return false;
-        // The destination is the centre of this cell's outfeed tote, not the first
-        // arbitrary surface found by a downward raycast.
-        position = cell.TransformPoint(new Vector3(1.55f, .83f, 0f));
+        // Stack each subsequent carton on the previous outfeed carton. The source
+        // cartons are on the negative-X side; only already placed positive-X cartons
+        // contribute to the stack height.
+        int stackCount=0;
+        foreach(OCRABox other in cell.GetComponentsInChildren<OCRABox>(true))
+        {
+            if(other==null || other==box) continue;
+            if(other.transform.localPosition.x>1.2f) stackCount++;
+        }
+        position = cell.TransformPoint(new Vector3(1.55f, .83f + stackCount*.29f, 0f));
         rotation = Quaternion.Euler(0f, cell.eulerAngles.y, 0f);
         return true;
     }
@@ -544,7 +552,10 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         Vector3 origin = workerCamera.transform.position;
         foreach (var b in boxes)
         {
-            if (b == null || b.held) continue;
+            if (b == null || b.held || b.transform.parent == null) continue;
+            if (!b.transform.parent.name.StartsWith("PACK_CELL_")) continue;
+            // Only cartons waiting in the source tote are pick candidates.
+            if (b.transform.localPosition.x >= 0f) continue;
             Bounds bounds = GetBoxBounds(b);
             Vector3 closest = bounds.ClosestPoint(origin + workerCamera.transform.forward * .25f);
             Vector3 delta = closest - origin;
