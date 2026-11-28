@@ -16,53 +16,11 @@ public static class OCRA_NonDestructive_ProcessAndAssessmentUpgrade
     static Transform root;
     static Material dark, yellow, red, green, white, orange;
 
-    [MenuItem("OCRA Lab/Layout Improvements/Add Process Sequence and Assessment Setups (SAFE)")]
+    [MenuItem("OCRA Lab/Legacy - Disabled/Add Process Sequence and Assessment Setups")]
     public static void Apply()
     {
-        Scene scene = SceneManager.GetActiveScene();
-        if (!scene.IsValid() || !scene.isLoaded)
-        {
-            EditorUtility.DisplayDialog("OCRA additive upgrade", "Open the existing OCRA warehouse scene first.", "OK");
-            return;
-        }
-
-        // Safety check: refuse to run in an empty/unrelated scene.
-        if (GameObject.Find("FACTORY_01_PRODUCTION_AND_PACKING") == null ||
-            GameObject.Find("OCRA_PRODUCTION_LINE_CONTROLLER") == null)
-        {
-            EditorUtility.DisplayDialog("OCRA additive upgrade",
-                "The expected OCRA warehouse root and production-line controller were not found. Nothing was changed.",
-                "OK");
-            return;
-        }
-
-        if (!EditorUtility.DisplayDialog("Additive OCRA upgrade",
-            "Adds only a dedicated process/assessment root. Existing equipment, scene objects, worker route, XR rig and controls are not moved or deleted. Continue?",
-            "Add safely", "Cancel")) return;
-
-        GameObject old = GameObject.Find(RootName);
-        if (old != null) Undo.DestroyObjectImmediate(old);
-
-        root = new GameObject(RootName).transform;
-        Undo.RegisterCreatedObjectUndo(root.gameObject, "Add OCRA process and assessment setup");
-        root.position = Vector3.zero;
-
-        dark = MakeMat("OCRA addition dark", new Color(.10f,.13f,.15f));
-        yellow = MakeMat("OCRA addition safety yellow", new Color(1f,.68f,.02f));
-        red = MakeMat("OCRA addition hazard red", new Color(.72f,.035f,.025f));
-        green = MakeMat("OCRA addition process green", new Color(.035f,.32f,.14f));
-        white = MakeMat("OCRA addition sign white", new Color(.92f,.93f,.89f));
-        orange = MakeMat("OCRA addition process orange", new Color(1f,.28f,.02f));
-
-        AddSequenceSigns();
-        AddPhysicalHazardCuesAndVolumes();
-        AddManualHandlingAssessmentReferences();
-
-        EditorSceneManager.MarkSceneDirty(scene);
-        EditorSceneManager.SaveScene(scene);
-        AssetDatabase.SaveAssets();
-        EditorUtility.DisplayDialog("OCRA additive upgrade complete",
-            "Added process sequence signs, hazard identification/monitoring volumes and manual-handling assessment references. Existing warehouse objects were preserved. Review the scene before running the simulation.",
+        EditorUtility.DisplayDialog("Legacy warehouse tool disabled",
+            "This legacy add-on places text-heavy sequence signs and additional assessment volumes. The current builder uses compact floor arrows and dedicated workcell markings. No changes were made.",
             "OK");
     }
 
