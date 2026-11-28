@@ -2,9 +2,9 @@ using UnityEngine;
 using UnityEngine.XR;
 
 /// <summary>
-/// Quest controller-grip interaction for the warehouse study carton.
-/// The tracked hand proxy supplies the pose; the held carton is moved through
-/// the Rigidbody kinematic path and returned to continuous dynamic physics on release.
+/// Quest controller-grip interaction for the warehouse study cartons.
+/// Either hand can pick up a carton; the second hand can join for a bilateral
+/// lift. OCRABox owns the shared kinematic pose while one or both hands hold it.
 /// </summary>
 [DisallowMultipleComponent]
 public sealed class XRHandBoxGrab : MonoBehaviour
@@ -21,170 +21,174 @@ public sealed class XRHandBoxGrab : MonoBehaviour
     InputDevice device;
     OCRABox held;
     Rigidbody heldBody;
-    Vector3 localHoldOffset;
-    Quaternion localHoldRotation;
     bool wasPressed;
     bool wasPrimaryPressed;
     bool wasSecondaryPressed;
-    bool cartonOriented;
-    bool caseClosed;
 
     void Awake()
     {
-        if (handPose == null)
-            handPose = GetComponent<OCRAHandPose>();
+        if(handPose==null)
+            handPose=GetComponent<OCRAHandPose>();
     }
 
     void Update()
     {
-        if (!device.isValid)
-            device = InputDevices.GetDeviceAtXRNode(handNode);
+        if(!device.isValid)
+            device=InputDevices.GetDeviceAtXRNode(handNode);
 
-        if (!device.isValid)
+        if(!device.isValid)
         {
-            if (held != null) Release();
-            wasPressed = false;
+            if(held!=null) Release();
+            ResetButtonEdges();
             return;
         }
 
-        if (!device.TryGetFeatureValue(CommonUsages.gripButton, out bool pressed))
+        if(!device.TryGetFeatureValue(CommonUsages.gripButton,out bool pressed))
         {
-            if (held != null) Release();
-            wasPressed = false;
-            wasPrimaryPressed = false;
-            wasSecondaryPressed = false;
+            if(held!=null) Release();
+            ResetButtonEdges();
             return;
         }
 
-        bool primary = device.TryGetFeatureValue(CommonUsages.primaryButton,out bool primaryValue) && primaryValue;
-        bool secondary = device.TryGetFeatureValue(CommonUsages.secondaryButton,out bool secondaryValue) && secondaryValue;
+        bool primary=device.TryGetFeatureValue(CommonUsages.primaryButton,out bool primaryValue) && primaryValue;
+        bool secondary=device.TryGetFeatureValue(CommonUsages.secondaryButton,out bool secondaryValue) && secondaryValue;
 
-        if (pressed && !wasPressed && held == null)
+        if(pressed && !wasPressed && held==null)
             TryGrab();
 
-        if (held != null && primary && !wasPrimaryPressed && !cartonOriented)
+        if(held!=null && primary && !wasPrimaryPressed && !held.manualOrientationRecorded)
         {
-            held.transform.rotation = Quaternion.AngleAxis(90f,Vector3.up) * held.transform.rotation;
-            localHoldRotation = Quaternion.Inverse(handVisual.rotation) * held.transform.rotation;
-            cartonOriented = true;
+            held.RotateGripYaw(90f);
+            held.manualOrientationRecorded=true;
             workCycleRecorder?.RegisterPhase("CARTON_ORIENTED_FOR_MANUAL_PACKING");
         }
 
-        if (held != null && secondary && !wasSecondaryPressed && cartonOriented && !caseClosed)
+        if(held!=null && secondary && !wasSecondaryPressed &&
+            held.manualOrientationRecorded && !held.manualCaseClosed)
         {
-            caseClosed = true;
+            held.manualCaseClosed=true;
             held.CloseCartonFlaps();
             workCycleRecorder?.RegisterPhase("MANUAL_CASE_CLOSURE_AND_TAPE");
         }
 
-        if (!pressed && wasPressed && held != null)
+        if(!pressed && wasPressed && held!=null)
             Release();
 
-        wasPressed = pressed;
-        wasPrimaryPressed = primary;
-        wasSecondaryPressed = secondary;
+        wasPressed=pressed;
+        wasPrimaryPressed=primary;
+        wasSecondaryPressed=secondary;
     }
 
-    void FixedUpdate()
+    void ResetButtonEdges()
     {
-        if (held == null || heldBody == null || handVisual == null)
-            return;
-
-        Vector3 targetPosition = handVisual.TransformPoint(localHoldOffset);
-        Quaternion targetRotation = handVisual.rotation * localHoldRotation;
-
-        // Move a kinematic Rigidbody, not just its Transform, so the physics
-        // world receives a swept pose and can maintain consistent collision state.
-        heldBody.MovePosition(targetPosition);
-        heldBody.MoveRotation(targetRotation);
+        wasPressed=false;
+        wasPrimaryPressed=false;
+        wasSecondaryPressed=false;
     }
 
     void TryGrab()
     {
-        if (handVisual == null)
+        if(handVisual==null)
             return;
 
-        Collider[] hits = Physics.OverlapSphere(handVisual.position, grabRadius,
-            grabbableMask, QueryTriggerInteraction.Ignore);
+        bool isLeft=handNode==XRNode.LeftHand;
+        Collider[] hits=Physics.OverlapSphere(handVisual.position,grabRadius,
+            grabbableMask,QueryTriggerInteraction.Ignore);
 
-        float bestDistance = float.MaxValue;
-        OCRABox candidate = null;
+        float bestDistance=float.MaxValue;
+        OCRABox candidate=null;
 
-        foreach (Collider hit in hits)
+        foreach(Collider hit in hits)
         {
-            if (hit == null) continue;
-            OCRABox box = hit.GetComponentInParent<OCRABox>();
-            if (box == null || box.held) continue;
+            if(hit==null) continue;
+            OCRABox box=hit.GetComponentInParent<OCRABox>();
+            if(box==null || !box.CanAttachTrackedHand(handVisual,isLeft)) continue;
 
-            Rigidbody body = box.GetComponent<Rigidbody>();
-            if (body == null) continue;
+            Rigidbody body=box.GetComponent<Rigidbody>();
+            if(body==null) continue;
 
-            Vector3 toBox = box.transform.position - handVisual.position;
-            float distance = toBox.sqrMagnitude;
-            if (distance > 0.0001f && Physics.Raycast(handVisual.position,toBox.normalized,
+            Vector3 toBox=box.transform.position-handVisual.position;
+            float distance=toBox.sqrMagnitude;
+            if(distance>.0001f && Physics.Raycast(handVisual.position,toBox.normalized,
                 out RaycastHit obstruction,toBox.magnitude,Physics.DefaultRaycastLayers,
                 QueryTriggerInteraction.Ignore))
             {
-                if (obstruction.collider.transform != box.transform &&
+                if(obstruction.collider.transform!=box.transform &&
                     !obstruction.collider.transform.IsChildOf(box.transform)) continue;
             }
-            if (distance < bestDistance)
+
+            if(distance<bestDistance)
             {
-                bestDistance = distance;
-                candidate = box;
+                bestDistance=distance;
+                candidate=box;
             }
         }
 
-        if (candidate == null)
+        if(candidate==null)
             return;
 
-        heldBody = candidate.GetComponent<Rigidbody>();
-        if (heldBody == null)
+        bool alreadyHeld=candidate.held;
+        if(!candidate.AttachTrackedHand(handVisual,isLeft))
+            return;
+
+        held=candidate;
+        heldBody=held.GetComponent<Rigidbody>();
+
+        if(heldBody==null)
         {
-            candidate.held = false;
+            held.DetachTrackedHand(handVisual);
+            held=null;
             return;
         }
 
-        held = candidate;
-        held.held = true;
+        if(!alreadyHeld)
+        {
+            heldBody.linearVelocity=Vector3.zero;
+            heldBody.angularVelocity=Vector3.zero;
+            heldBody.isKinematic=true;
+            held.held=true;
+            held.manualOrientationRecorded=false;
+            held.manualCaseClosed=false;
+            workCycleRecorder?.RegisterPickStart(held);
+            recorder?.BeginPick(held);
+        }
+        else
+        {
+            // The other controller has joined the lift: record a true bilateral grip.
+            workCycleRecorder?.RegisterPhase("BILATERAL_GRIP_ESTABLISHED");
+        }
 
-        heldBody.linearVelocity = Vector3.zero;
-        heldBody.angularVelocity = Vector3.zero;
-        heldBody.isKinematic = true;
-
-        localHoldOffset = handVisual.InverseTransformPoint(held.transform.position);
-        localHoldRotation = Quaternion.Inverse(handVisual.rotation) * held.transform.rotation;
-
-        cartonOriented = false;
-        caseClosed = false;
-        workCycleRecorder?.RegisterPickStart(held);
-        workCycleRecorder?.RegisterPhase("BILATERAL_GRIP_ESTABLISHED");
         handPose?.SetGripping(true);
-        recorder?.BeginPick(held);
     }
 
     void Release()
     {
-        if (held == null)
+        if(held==null)
             return;
 
-        OCRABox released = held;
-        Rigidbody body = heldBody;
+        OCRABox released=held;
+        Rigidbody body=heldBody;
+        held=null;
+        heldBody=null;
 
-        held = null;
-        heldBody = null;
-        released.held = false;
+        released.DetachTrackedHand(handVisual);
+        handPose?.SetGripping(false);
 
-        if (body != null)
+        // If the other hand still holds the carton, keep it kinematic and do not
+        // write a place event yet. The final hand release completes the cycle.
+        if(released.HasTrackedHands)
+            return;
+
+        released.held=false;
+        if(body!=null)
         {
-            body.linearVelocity = Vector3.zero;
-            body.angularVelocity = Vector3.zero;
-            body.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
-            body.isKinematic = false;
+            body.linearVelocity=Vector3.zero;
+            body.angularVelocity=Vector3.zero;
+            body.collisionDetectionMode=CollisionDetectionMode.ContinuousDynamic;
+            body.isKinematic=false;
             body.WakeUp();
         }
 
-        handPose?.SetGripping(false);
         workCycleRecorder?.RegisterPhase("PLACE_AND_RELEASE");
         workCycleRecorder?.RegisterPlaceComplete(released);
         recorder?.EndPlace(released);
@@ -192,9 +196,8 @@ public sealed class XRHandBoxGrab : MonoBehaviour
 
     void OnDisable()
     {
-        // Do not leave the carton kinematic if the hand component is disabled
-        // during a scene transition or XR device reconnect.
-        if (held != null)
+        // Do not leave the carton kinematic if a tracked hand component is disabled.
+        if(held!=null)
             Release();
     }
 }
