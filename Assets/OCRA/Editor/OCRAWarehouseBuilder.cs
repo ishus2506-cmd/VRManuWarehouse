@@ -97,6 +97,22 @@ public static class OCRAWarehouseBuilder
         t.characterSize=Mathf.Clamp(size * 0.12f, 0.012f, 0.035f);
         t.anchor=TextAnchor.MiddleCenter; t.alignment=TextAlignment.Center; t.color=c;
     }
+    static GameObject FloorMarkingBox(string name,Vector3 position,Vector3 size,Material material,Transform parent=null)
+    {
+        GameObject g=Box(name,position,size,material,parent);
+        Collider collider=g.GetComponent<Collider>();
+        if(collider!=null) Object.DestroyImmediate(collider);
+        return g;
+    }
+
+    static GameObject FloorMarkingCylinder(string name,Vector3 position,Vector3 size,Material material,Transform parent=null)
+    {
+        GameObject g=Cylinder(name,position,size,material,parent);
+        Collider collider=g.GetComponent<Collider>();
+        if(collider!=null) Object.DestroyImmediate(collider);
+        return g;
+    }
+
     static void BuildArchitecture()
     {
         // 48 m x 30 m x 9 m hall; the east bay contains the complete palletiser
@@ -144,14 +160,14 @@ public static class OCRAWarehouseBuilder
     static void ZoneBoundary(string name, Vector3 center, float width, float depth, Material marking)
     {
         float y = .045f;
-        Box(name + " floor boundary front", new Vector3(center.x, y, center.z - depth * .5f),
-            new Vector3(width, .018f, .045f), marking);
-        Box(name + " floor boundary rear", new Vector3(center.x, y, center.z + depth * .5f),
-            new Vector3(width, .018f, .045f), marking);
-        Box(name + " floor boundary left", new Vector3(center.x - width * .5f, y, center.z),
-            new Vector3(.045f, .018f, depth), marking);
-        Box(name + " floor boundary right", new Vector3(center.x + width * .5f, y, center.z),
-            new Vector3(.045f, .018f, depth), marking);
+        FloorMarkingBox(name+" floor boundary front",new Vector3(center.x,y,center.z-depth*.5f),
+            new Vector3(width,.018f,.045f),marking);
+        FloorMarkingBox(name+" floor boundary rear",new Vector3(center.x,y,center.z+depth*.5f),
+            new Vector3(width,.018f,.045f),marking);
+        FloorMarkingBox(name+" floor boundary left",new Vector3(center.x-width*.5f,y,center.z),
+            new Vector3(.045f,.018f,depth),marking);
+        FloorMarkingBox(name+" floor boundary right",new Vector3(center.x+width*.5f,y,center.z),
+            new Vector3(.045f,.018f,depth),marking);
     }
 
     static void BuildProcessFlow()
@@ -161,7 +177,7 @@ public static class OCRAWarehouseBuilder
         {
             float x=-17+col*3.2f, z=-10+row*3.1f;
             PalletLoad("Inbound pallet load",new Vector3(x,.08f,z),1.2f,1.0f,1.35f,3,2);
-            Box("Inbound pallet location border",new Vector3(x,.025f,z),new Vector3(1.45f,.03f,1.25f),safetyYellow);
+            FloorMarkingBox("Inbound pallet location border",new Vector3(x,.025f,z),new Vector3(1.45f,.03f,1.25f),safetyYellow);
         }
         // Manual sample/exception inspection bench. Barcode reading is handled by
         // the automatic reader arch downstream, not by a repeated handheld scan.
@@ -207,7 +223,7 @@ public static class OCRAWarehouseBuilder
         {
             float x=13+i*2.0f;
             PalletLoad("Finished goods pallet",new Vector3(x,.08f,-9),1.2f,1.0f,1.2f,3,2);
-            Box("Finished pallet floor boundary",new Vector3(x,.025f,-9),new Vector3(1.45f,.03f,1.25f),safetyYellow);
+            FloorMarkingBox("Finished pallet floor boundary",new Vector3(x,.025f,-9),new Vector3(1.45f,.03f,1.25f),safetyYellow);
         }
         // Retain racking only in the west overstock aisle. The former east rack row
         // was inside the guarded palletiser envelope.
@@ -698,7 +714,7 @@ public static class OCRAWarehouseBuilder
         Box("Height-adjustable packing bench top",new Vector3(0,.92f,0),new Vector3(2.2f,.12f,1.1f),stainless,cell);
         for(int x=-1;x<=1;x+=2) for(int z=-1;z<=1;z+=2)
             Box("Bench leg",new Vector3(x*.92f,.45f,z*.42f),new Vector3(.08f,.9f,.08f),darkSteel,cell);
-        Box("Anti-fatigue mat",new Vector3(0,.025f,-1.05f),new Vector3(2.4f,.04f,1.0f),darkSteel,cell);
+        FloorMarkingBox("Anti-fatigue mat",new Vector3(0,.025f,-1.05f),new Vector3(2.4f,.04f,1.0f),darkSteel,cell);
 
         // Defined manual packing work: component checking, carton blank handling,
         // flap folding and hand-tape application. Identification remains automatic.
@@ -882,34 +898,34 @@ public static class OCRAWarehouseBuilder
         // Dedicated OCRA observation envelope around the two manual packing cells.
         // The workbenches and 5 kg test cartons are created by BuildProcessFlow/PackingStation.
         // This method adds measurable reference geometry and task-location markers only.
-        Box("OCRA workcell observation boundary front west", new Vector3(1.625f, .045f, -2.35f), new Vector3(3.75f, .035f, .06f), safetyYellow);
-        Box("OCRA workcell observation boundary front centre", new Vector3(7f, .045f, -2.35f), new Vector3(5f, .035f, .06f), safetyYellow);
-        Box("OCRA workcell observation boundary front east", new Vector3(12.375f, .045f, -2.35f), new Vector3(3.75f, .035f, .06f), safetyYellow);
-        Box("OCRA workcell observation boundary rear", new Vector3(7, .045f, 4.55f), new Vector3(14.5f, .035f, .06f), safetyYellow);
-        Box("OCRA workcell observation boundary left", new Vector3(-.25f, .045f, 1.1f), new Vector3(.06f, .035f, 6.9f), safetyYellow);
-        Box("OCRA workcell observation boundary right", new Vector3(14.25f, .045f, 1.1f), new Vector3(.06f, .035f, 6.9f), safetyYellow);
+        FloorMarkingBox("OCRA workcell observation boundary front west",new Vector3(1.625f,.045f,-2.35f),new Vector3(3.75f,.035f,.06f),safetyYellow);
+        FloorMarkingBox("OCRA workcell observation boundary front centre",new Vector3(7f,.045f,-2.35f),new Vector3(5f,.035f,.06f),safetyYellow);
+        FloorMarkingBox("OCRA workcell observation boundary front east",new Vector3(12.375f,.045f,-2.35f),new Vector3(3.75f,.035f,.06f),safetyYellow);
+        FloorMarkingBox("OCRA workcell observation boundary rear",new Vector3(7,.045f,4.55f),new Vector3(14.5f,.035f,.06f),safetyYellow);
+        FloorMarkingBox("OCRA workcell observation boundary left",new Vector3(-.25f,.045f,1.1f),new Vector3(.06f,.035f,6.9f),safetyYellow);
+        FloorMarkingBox("OCRA workcell observation boundary right",new Vector3(14.25f,.045f,1.1f),new Vector3(.06f,.035f,6.9f),safetyYellow);
 
         // Compact 2 m x 2 m calibration square is kept in the clear west-side
         // survey pocket, not beneath the conveyors or packing benches.
         for(int i=0;i<=4;i++)
         {
             float x=-20f+i*.5f;
-            Box("Mocap calibration grid longitudinal",new Vector3(x,.034f,3f),
+            FloorMarkingBox("Mocap calibration grid longitudinal",new Vector3(x,.034f,3f),
                 new Vector3(.012f,.012f,2f),white);
         }
         for(int j=0;j<=4;j++)
         {
             float z=2f+j*.5f;
-            Box("Mocap calibration grid transverse",new Vector3(-19f,.036f,z),
+            FloorMarkingBox("Mocap calibration grid transverse",new Vector3(-19f,.036f,z),
                 new Vector3(2f,.012f,.012f),white);
         }
 
         // Source and destination reference markers align with the actual tote centres.
         foreach(float x in new float[]{4f,10f})
         {
-            Cylinder("OCRA SOURCE position marker",new Vector3(x-1.55f,.07f,1f),
+            FloorMarkingCylinder("OCRA SOURCE position marker",new Vector3(x-1.55f,.07f,1f),
                 new Vector3(.22f,.04f,.22f),green);
-            Cylinder("OCRA PLACE position marker",new Vector3(x+1.55f,.07f,1f),
+            FloorMarkingCylinder("OCRA PLACE position marker",new Vector3(x+1.55f,.07f,1f),
                 new Vector3(.22f,.04f,.22f),safetyOrange);
         }
 
@@ -929,12 +945,12 @@ public static class OCRAWarehouseBuilder
         foreach (float x in new float[] { 4f, 10f })
         {
             // Floor reach-distance bands around the operator's standing position.
-            Cylinder("OCRA neutral reach reference", new Vector3(x, .045f, -.25f),
-                new Vector3(1.0f, .018f, 1.0f), green);
-            Cylinder("OCRA extended reach reference", new Vector3(x, .048f, -.25f),
-                new Vector3(1.65f, .018f, 1.65f), safetyYellow);
-            Box("OCRA operator standing mat", new Vector3(x, .055f, -1.15f),
-                new Vector3(.85f, .035f, .65f), darkSteel);
+            FloorMarkingCylinder("OCRA neutral reach reference",new Vector3(x,.045f,-.25f),
+                new Vector3(1.0f,.018f,1.0f),green);
+            FloorMarkingCylinder("OCRA extended reach reference",new Vector3(x,.048f,-.25f),
+                new Vector3(1.65f,.018f,1.65f),safetyYellow);
+            FloorMarkingBox("OCRA operator standing mat",new Vector3(x,.055f,-1.15f),
+                new Vector3(.85f,.035f,.65f),darkSteel);
             // Adjustable lift table / source tote platform to reduce low-level pickup.
             Box("Height adjustable source lift platform",new Vector3(x-1.55f,.715f,0f),
                 new Vector3(.88f,.10f,.88f),stainless);
@@ -989,7 +1005,7 @@ public static class OCRAWarehouseBuilder
         for(int i=0;i<count;i++)
         {
             Material stripe=(i%2==0) ? safetyYellow : darkSteel;
-            GameObject bar=Box(name+" diagonal safety stripe",
+            GameObject bar=FloorMarkingBox(name+" diagonal safety stripe",
                 new Vector3(centre.x-length*.5f+pitch*(i+.5f),centre.y,centre.z),
                 new Vector3(pitch*.58f,.012f,width),stripe);
             bar.transform.rotation=Quaternion.Euler(0f,35f,0f);
@@ -1022,17 +1038,17 @@ public static class OCRAWarehouseBuilder
     {
         // Main pedestrian aisle sits between the south wall and south portal-column row.
         // Direct access spurs lead to the two manual cells via dedicated barrier gates.
-        Box("MAIN_GREEN_PEDESTRIAN_SPINE",new Vector3(0,.018f,-13.55f),new Vector3(39,.018f,1.6f),green);
+        FloorMarkingBox("MAIN_GREEN_PEDESTRIAN_SPINE",new Vector3(0,.018f,-13.55f),new Vector3(39,.018f,1.6f),green);
         // Continuous 50 mm white boundary lines define the walkway edges.
-        Box("Pedestrian spine edge north",new Vector3(0,.034f,-12.75f),new Vector3(39f,.012f,.05f),white);
-        Box("Pedestrian spine edge south",new Vector3(0,.034f,-14.35f),new Vector3(39f,.012f,.05f),white);
+        FloorMarkingBox("Pedestrian spine edge north",new Vector3(0,.034f,-12.75f),new Vector3(39f,.012f,.05f),white);
+        FloorMarkingBox("Pedestrian spine edge south",new Vector3(0,.034f,-14.35f),new Vector3(39f,.012f,.05f),white);
         foreach(float stationX in new float[]{4f,10f})
         {
             // 1 m clear pedestrian spurs run from the perimeter spine through the
             // designated gates to the operator standing mats at the workcells.
-            Box("Pedestrian aisle access spur",new Vector3(stationX,.019f,-7.10f),new Vector3(1.0f,.018f,12.8f),green);
+            FloorMarkingBox("Pedestrian aisle access spur",new Vector3(stationX,.019f,-7.10f),new Vector3(1.0f,.018f,12.8f),green);
             for(int i=0;i<5;i++)
-                Box("Pedestrian gate threshold stripe",new Vector3(stationX-.36f+i*.18f,.036f,-1.82f),new Vector3(.10f,.012f,.58f),white);
+                FloorMarkingBox("Pedestrian gate threshold stripe",new Vector3(stationX-.36f+i*.18f,.036f,-1.82f),new Vector3(.10f,.012f,.58f),white);
             AddFloorDirectionArrow("Pedestrian access spur direction",new Vector3(stationX,0f,-6.0f),Vector3.forward,.52f,.24f,white);
         }
         // Small direction chevrons identify the actual material sequence. No oversized
@@ -1102,9 +1118,8 @@ public static class OCRAWarehouseBuilder
         // across the belt at x=-2 or x=8.
         foreach (float xPortal in new float[] { guardStartX, guardEndX })
         {
-            Box("Pack conveyor portal warning floor line",
-                new Vector3(xPortal, .025f, 3.0f),
-                new Vector3(.06f, .025f, 1.35f), safetyYellow);
+            FloorMarkingBox("Pack conveyor portal warning floor line",new Vector3(xPortal,.025f,3.0f),
+                new Vector3(.06f,.025f,1.35f),safetyYellow);
         }
 
         // Emergency stop stations and visual warning stacks.
