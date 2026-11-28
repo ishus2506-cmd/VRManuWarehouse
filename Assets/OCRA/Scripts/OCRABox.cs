@@ -15,6 +15,7 @@ public class OCRABox : MonoBehaviour
     Quaternion[] closedFlapRotations;
     GameObject tapeStrip;
     bool flapsClosed;
+    bool flapsWereRevealed;
     Coroutine flapAnimation;
 
     Transform leftGripHand;
@@ -27,6 +28,7 @@ public class OCRABox : MonoBehaviour
 
     public bool HasTrackedHands { get { return leftGripHand!=null || rightGripHand!=null; } }
     public bool FlapsClosed { get { return cartonFlaps==null || flapsClosed; } }
+    public bool FlapsWereRevealed { get { return flapsWereRevealed; } }
 
     public bool HasOtherTrackedHand(Transform hand)
     {
@@ -139,9 +141,10 @@ public class OCRABox : MonoBehaviour
 
     public void ShowOpenCartonFlaps()
     {
-        if(cartonFlaps==null) return;
+        if(cartonFlaps==null || flapsWereRevealed) return;
         for(int i=0;i<cartonFlaps.Length;i++)
             if(cartonFlaps[i]!=null) cartonFlaps[i].gameObject.SetActive(true);
+        flapsWereRevealed=true;
     }
 
     /// <summary>Animate the open carton flaps into a closed case and expose the tape strip.</summary>
