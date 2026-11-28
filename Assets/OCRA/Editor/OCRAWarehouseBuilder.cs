@@ -881,40 +881,37 @@ public static class OCRAWarehouseBuilder
         Box("OCRA workcell observation boundary left", new Vector3(-.25f, .045f, 1.1f), new Vector3(.06f, .035f, 6.9f), safetyYellow);
         Box("OCRA workcell observation boundary right", new Vector3(14.25f, .045f, 1.1f), new Vector3(.06f, .035f, 6.9f), safetyYellow);
 
-        // Floor reference grid at 0.5 m spacing for camera/mocap calibration and reach analysis.
-        for (int i = 0; i <= 12; i++)
+        // Compact 2 m x 2 m calibration square is kept in the clear west-side
+        // survey pocket, not beneath the conveyors or packing benches.
+        for(int i=0;i<=4;i++)
         {
-            float x = .5f + i * 1.0f;
-            Box("OCRA floor calibration longitudinal", new Vector3(x, .035f, 1.1f),
-                new Vector3(.012f, .012f, 5.8f), white);
+            float x=-20f+i*.5f;
+            Box("Mocap calibration grid longitudinal",new Vector3(x,.034f,3f),
+                new Vector3(.012f,.012f,2f),white);
         }
-        for (int j = 0; j <= 6; j++)
+        for(int j=0;j<=4;j++)
         {
-            float z = -1.8f + j * 1.0f;
-            Box("OCRA floor calibration transverse", new Vector3(7f, .036f, z),
-                new Vector3(13.0f, .012f, .012f), white);
-        }
-
-        // Source, hand-transfer and destination markers at each packing cell.
-        foreach (float x in new float[] { 4f, 10f })
-        {
-            Cylinder("OCRA SOURCE position marker", new Vector3(x - 1.35f, .07f, 1f),
-                new Vector3(.22f, .04f, .22f), green);
-            Cylinder("OCRA PLACE position marker", new Vector3(x + 1.35f, .07f, 1f),
-                new Vector3(.22f, .04f, .22f), safetyOrange);
-            Label("PICK", new Vector3(x - 1.35f, .10f, .72f), new Vector3(90, 0, 0), .10f, Color.white);
-            Label("PLACE", new Vector3(x + 1.35f, .10f, .72f), new Vector3(90, 0, 0), .10f, Color.black);
+            float z=2f+j*.5f;
+            Box("Mocap calibration grid transverse",new Vector3(-19f,.036f,z),
+                new Vector3(2f,.012f,.012f),white);
         }
 
-        // A calibration mast and reference spheres for external motion-capture alignment.
-        Box("Mocap calibration mast", new Vector3(-.1f, 1.4f, 4.0f),
-            new Vector3(.06f, 2.8f, .06f), darkSteel);
-        Cylinder("Mocap calibration target upper", new Vector3(-.1f, 2.75f, 4.0f),
-            new Vector3(.12f, .12f, .12f), red);
-        Cylinder("Mocap calibration target lower", new Vector3(-.1f, .25f, 4.0f),
-            new Vector3(.12f, .12f, .12f), green);
-        Label("MOCAP ORIGIN / CALIBRATION", new Vector3(-.1f, 3.0f, 4.0f),
-            new Vector3(0, 90, 0), .10f, Color.black);
+        // Source and destination reference markers align with the actual tote centres.
+        foreach(float x in new float[]{4f,10f})
+        {
+            Cylinder("OCRA SOURCE position marker",new Vector3(x-1.55f,.07f,1f),
+                new Vector3(.22f,.04f,.22f),green);
+            Cylinder("OCRA PLACE position marker",new Vector3(x+1.55f,.07f,1f),
+                new Vector3(.22f,.04f,.22f),safetyOrange);
+        }
+
+        // External motion-capture reference mast stays inside the calibration pocket.
+        Box("Mocap calibration mast",new Vector3(-19f,1.4f,3f),
+            new Vector3(.06f,2.8f,.06f),darkSteel);
+        Cylinder("Mocap calibration target upper",new Vector3(-19f,2.75f,3f),
+            new Vector3(.12f,.12f,.12f),red);
+        Cylinder("Mocap calibration target lower",new Vector3(-19f,.25f,3f),
+            new Vector3(.12f,.12f,.12f),green);
     }
 
 
