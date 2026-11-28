@@ -718,9 +718,11 @@ public static class OCRAWarehouseBuilder
         // Two discrete 5 kg cartons support repeated pick/pack/place cycles.
         for(int cartonIndex=0;cartonIndex<2;cartonIndex++)
         {
-            float cartonY=.83f+cartonIndex*.29f;
+            // Two 360 x 300 mm cartons fit side-by-side in the 680 mm internal
+            // tote length. This avoids an open carton flap intersecting the next load.
+            float cartonZ=cartonIndex==0 ? -.16f : .16f;
             var test=Box("5KG_OCRA_TEST_CARTON_"+(cartonIndex+1),
-                new Vector3(-1.55f,cartonY,0),new Vector3(.36f,.28f,.30f),carton,cell);
+                new Vector3(-1.55f,.83f,cartonZ),new Vector3(.36f,.28f,.30f),carton,cell);
             var rb=test.AddComponent<Rigidbody>();
             rb.mass=5f;
             rb.interpolation=RigidbodyInterpolation.Interpolate;
@@ -740,7 +742,10 @@ public static class OCRAWarehouseBuilder
         // The bottom face is at y=.69 m, matching the top of the lift table platform.
         Box(name+" base",centre,new Vector3(.78f,.08f,.78f),toteMaterial,parent);
         float wallY=centre.y+.31f;
-        Box(name+" front wall",new Vector3(centre.x,wallY,centre.z-.365f),new Vector3(.78f,.62f,.05f),toteMaterial,parent);
+        // A 460 mm central access aperture lets the operator grip the carton from
+        // the front. The two 160 mm side cheeks retain the tote structure.
+        Box(name+" front wall left cheek",new Vector3(centre.x-.31f,wallY,centre.z-.365f),new Vector3(.16f,.62f,.05f),toteMaterial,parent);
+        Box(name+" front wall right cheek",new Vector3(centre.x+.31f,wallY,centre.z-.365f),new Vector3(.16f,.62f,.05f),toteMaterial,parent);
         Box(name+" rear wall",new Vector3(centre.x,wallY,centre.z+.365f),new Vector3(.78f,.62f,.05f),toteMaterial,parent);
         Box(name+" left wall",new Vector3(centre.x-.365f,wallY,centre.z),new Vector3(.05f,.62f,.68f),toteMaterial,parent);
         Box(name+" right wall",new Vector3(centre.x+.365f,wallY,centre.z),new Vector3(.05f,.62f,.68f),toteMaterial,parent);
@@ -957,12 +962,10 @@ public static class OCRAWarehouseBuilder
         }
 
         // Slip/trip and manual-handling boundary markers around the pack-cell approach.
-        Box("Keep-clear floor boundary west", new Vector3(2f, .07f, -2.15f), new Vector3(3f, .025f, .08f), red);
-        Box("Keep-clear floor boundary centre", new Vector3(7f, .07f, -2.15f), new Vector3(5f, .025f, .08f), red);
-        Box("Keep-clear floor boundary east", new Vector3(12f, .07f, -2.15f), new Vector3(3f, .025f, .08f), red);
-        Box("Keep-clear floor boundary", new Vector3(7f, .07f, 4.5f), new Vector3(13f, .025f, .08f), red);
-        Box("Trip hazard floor marker", new Vector3(-5f, .065f, -4.0f), new Vector3(1.1f, .025f, .16f), safetyYellow);
-        Box("Trip hazard floor marker", new Vector3(15.8f, .065f, -4.0f), new Vector3(1.1f, .025f, .16f), safetyYellow);
+        // Pinch-point warning hatching is localized beside the conveyor transfers.
+        // Remove the old long red bars that crossed process flow and pedestrian access.
+        AddFloorDirectionArrow("Pedestrian gate entry marking A",new Vector3(4f,0,-1.25f),Vector3.forward,.40f,.20f,white);
+        AddFloorDirectionArrow("Pedestrian gate entry marking B",new Vector3(10f,0,-1.25f),Vector3.forward,.40f,.20f,white);
 
         // Runtime exposure monitor samples hand height and reach proxy; not a validated OCRA score.
         var monitorRoot = new GameObject("OCRA_EXPOSURE_MONITOR");
@@ -1005,9 +1008,11 @@ public static class OCRAWarehouseBuilder
         }
         foreach(float stationX in new float[]{4f,10f})
         {
-            Box("Pedestrian aisle access spur",new Vector3(stationX,.019f,-7.65f),new Vector3(.78f,.018f,11.7f),green);
+            // The spine feeds a dedicated 780 mm access spur through each guarded
+            // gate and terminates at the anti-fatigue standing mat.
+            Box("Pedestrian aisle access spur",new Vector3(stationX,.019f,-7.50f),new Vector3(.78f,.018f,12.0f),green);
             for(int i=0;i<5;i++)
-                Box("Pedestrian access crossing stripe",new Vector3(stationX-.30f+i*.15f,.036f,-2.58f),new Vector3(.10f,.012f,.58f),white);
+                Box("Pedestrian gate threshold stripe",new Vector3(stationX-.30f+i*.15f,.036f,-1.82f),new Vector3(.10f,.012f,.58f),white);
         }
         // Small direction chevrons identify the actual material sequence. No oversized
         // wall text: arrows sit beside the relevant conveyor, transfer and work zone.
@@ -1018,10 +1023,10 @@ public static class OCRAWarehouseBuilder
         AddFloorDirectionArrow("Cell B takeaway direction marking",new Vector3(12.15f,0,.70f),Vector3.forward,.54f,.24f,white);
         AddFloorDirectionArrow("Sealer merge direction marking",new Vector3(9.82f,0,4.55f),Vector3.forward,.62f,.28f,white);
         AddFloorDirectionArrow("Inspection line direction marking",new Vector3(12.4f,0,7.12f),Vector3.right,.62f,.28f,white);
-        AddFloorDirectionArrow("Reject spur direction marking",new Vector3(15.05f,0,6.78f),new Vector3(1f,0f,1.4f),.48f,.22f,safetyYellow);
+        AddFloorDirectionArrow("Reject spur direction marking",new Vector3(15.53f,0,6.42f),new Vector3(1f,0f,1.4f),.48f,.22f,safetyYellow);
         AddFloorDirectionArrow("Palletiser infeed direction marking",new Vector3(17.45f,0,7.18f),Vector3.right,.62f,.28f,white);
         AddFloorDirectionArrow("Palletiser outfeed direction marking",new Vector3(21.05f,0,2.85f),Vector3.back,.62f,.28f,white);
-        for(int i=0;i<7;i++) Box("Zebra crossing stripe",new Vector3(-1.5f+i*.5f,.065f,-4.8f),new Vector3(.22f,.025f,1.4f),white);
+        // No zebra stripes are painted across a conveyor where there is no pedestrian crossing.
         // Fixed conveyor guard arranged PARALLEL to the pack-feed belt.
         // The previous single transverse fence visually cut across the production route.
         // The belt centreline is z=3.0 m; belt width is 1.0 m. Guard panels sit outside
