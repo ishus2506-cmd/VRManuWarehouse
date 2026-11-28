@@ -166,25 +166,25 @@ public static class OCRAWarehouseBuilder
         // Manual sample/exception inspection bench. Barcode reading is handled by
         // the automatic reader arch downstream, not by a repeated handheld scan.
         Bench("Inspection bench",new Vector3(-5,.9f,-7),new Vector3(3.2f,.12f,1.25f));
-        Box("Industrial weighing scale",new Vector3(-5.45f,1.04f,-7),new Vector3(.72f,.10f,.65f),stainless);
-        Box("Manual component go-no-go inspection fixture",new Vector3(-4.0f,1.12f,-7.35f),new Vector3(.34f,.16f,.28f),darkSteel);
-        Box("Manual sample inspection gauge",new Vector3(-4.0f,1.22f,-7.35f),new Vector3(.22f,.04f,.18f),safetyYellow);
-        // Open-top reject tote rests directly on the inspection bench; its floor is
-        // aligned with the bench top rather than being a solid floating red block.
-        Box("Reject tote bottom",new Vector3(-5.9f,1.055f,-7.65f),new Vector3(.65f,.07f,.55f),red);
-        Box("Reject tote front wall",new Vector3(-5.9f,1.22f,-7.91f),new Vector3(.65f,.33f,.035f),red);
-        Box("Reject tote rear wall",new Vector3(-5.9f,1.22f,-7.39f),new Vector3(.65f,.33f,.035f),red);
-        Box("Reject tote left wall",new Vector3(-6.2075f,1.22f,-7.65f),new Vector3(.035f,.33f,.49f),red);
-        Box("Reject tote right wall",new Vector3(-5.5925f,1.22f,-7.65f),new Vector3(.035f,.33f,.49f),red);
+        Box("Industrial weighing scale",new Vector3(-5.45f,1.01f,-7),new Vector3(.72f,.10f,.65f),stainless);
+        Box("Manual component go-no-go inspection fixture",new Vector3(-4.0f,1.04f,-7.35f),new Vector3(.34f,.16f,.28f),darkSteel);
+        Box("Manual sample inspection gauge",new Vector3(-4.0f,1.14f,-7.35f),new Vector3(.22f,.04f,.18f),safetyYellow);
+        // Open-top reject tote is on the far-left portion of the bench, clear of the
+        // weighing scale and inspection fixture. Its base is flush with the bench top.
+        Box("Reject tote bottom",new Vector3(-6.25f,.995f,-7.1f),new Vector3(.65f,.07f,.55f),red);
+        Box("Reject tote front wall",new Vector3(-6.25f,1.16f,-7.36f),new Vector3(.65f,.33f,.035f),red);
+        Box("Reject tote rear wall",new Vector3(-6.25f,1.16f,-6.84f),new Vector3(.65f,.33f,.035f),red);
+        Box("Reject tote left wall",new Vector3(-6.5575f,1.16f,-7.1f),new Vector3(.035f,.33f,.49f),red);
+        Box("Reject tote right wall",new Vector3(-5.9425f,1.16f,-7.1f),new Vector3(.035f,.33f,.49f),red);
 
-        // Task light is now a real bench-mounted fixture: two uprights bolted to
-        // the rear edge of the bench carry the crossbar. No unsupported white rod.
-        Box("Inspection task light left foot",new Vector3(-6.12f,1.045f,-7.52f),new Vector3(.16f,.05f,.16f),darkSteel);
-        Box("Inspection task light right foot",new Vector3(-3.88f,1.045f,-7.52f),new Vector3(.16f,.05f,.16f),darkSteel);
-        Box("Inspection task light left upright",new Vector3(-6.12f,1.44f,-7.52f),new Vector3(.055f,.78f,.055f),steel);
-        Box("Inspection task light right upright",new Vector3(-3.88f,1.44f,-7.52f),new Vector3(.055f,.78f,.055f),steel);
-        Box("Inspection task light crossbar",new Vector3(-5.0f,1.84f,-7.52f),new Vector3(2.32f,.07f,.10f),darkSteel);
-        Box("Inspection task light diffuser",new Vector3(-5.0f,1.79f,-7.52f),new Vector3(2.12f,.035f,.075f),white);
+        // Rear-edge inspection luminaire: feet meet the bench surface, uprights meet
+        // the feet, and the crossbar rests directly on the uprights.
+        Box("Inspection task light left foot",new Vector3(-6.12f,.985f,-6.48f),new Vector3(.16f,.05f,.16f),darkSteel);
+        Box("Inspection task light right foot",new Vector3(-3.88f,.985f,-6.48f),new Vector3(.16f,.05f,.16f),darkSteel);
+        Box("Inspection task light left upright",new Vector3(-6.12f,1.39f,-6.48f),new Vector3(.055f,.80f,.055f),steel);
+        Box("Inspection task light right upright",new Vector3(-3.88f,1.39f,-6.48f),new Vector3(.055f,.80f,.055f),steel);
+        Box("Inspection task light crossbar",new Vector3(-5.0f,1.825f,-6.48f),new Vector3(2.32f,.07f,.10f),darkSteel);
+        Box("Inspection task light diffuser",new Vector3(-5.0f,1.79f,-6.48f),new Vector3(2.12f,.035f,.075f),white);
         // Powered roller conveyor path: inbound transfer to feed buffer, then pack line.
         ConveyorRun("Inbound powered roller conveyor",new Vector3(-12,.78f,-2.5f),new Vector3(9,0,0),1.0f);
         ConveyorRun("Transfer conveyor",new Vector3(-3,.78f,-2.5f),new Vector3(0,0,5.5f),1.0f);
@@ -587,7 +587,7 @@ public static class OCRAWarehouseBuilder
             Vector3 left=p+sideAxis*(width*.43f), right=p-sideAxis*(width*.43f);
             var cross=Box(name+" structural cross member",new Vector3(p.x,.665f,p.z),
                 new Vector3(width+.24f,.10f,.10f),steel);
-            cross.transform.rotation=across;
+            cross.transform.rotation=along;
             foreach(Vector3 leg in new Vector3[]{left,right})
             {
                 Box(name+" full height floor anchored leg",new Vector3(leg.x,.355f,leg.z),
