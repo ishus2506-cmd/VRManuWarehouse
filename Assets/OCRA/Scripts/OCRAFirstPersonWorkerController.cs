@@ -45,6 +45,8 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
     bool crouchHeld;
     bool xrWasActive;
     bool actionBusy;
+    bool rightMouseLookActive;
+    bool suppressRightMouseLookUntilRelease;
     Transform leftArm, rightArm, leftUpperArm, rightUpperArm, leftElbow, rightElbow, leftGlove, rightGlove;
     bool cartonOrientedForScan;
     bool barcodeScanConfirmed;
@@ -113,8 +115,44 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
     {
         var mouse = Mouse.current;
         if (mouse == null) return;
-        if (mouse.leftButton.wasPressedThisFrame) Cursor.lockState = CursorLockMode.Locked;
-        if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame) Cursor.lockState = CursorLockMode.None;
+
+        var keyboard = Keyboard.current;
+        if (keyboard != null && keyboard.escapeKey.wasPressedThisFrame)
+        {
+            suppressRightMouseLookUntilRelease = mouse.rightButton.isPressed;
+            rightMouseLookActive = false;
+            Cursor.lockState = CursorLockMode.None;
+            Cursor.visible = true;
+            return;
+        }
+
+        // The production-line START/STOP panel is an IMGUI mouse interface.
+        // Never capture the cursor on left-click: it must remain available to that panel.
+        if (suppressRightMouseLookUntilRelease)
+        {
+            if (!mouse.rightButton.isPressed)
+                suppressRightMouseLookUntilRelease = false;
+            return;
+        }
+
+        if (!mouse.rightButton.isPressed)
+        {
+            if (rightMouseLookActive)
+            {
+                rightMouseLookActive = false;
+                Cursor.lockState = CursorLockMode.None;
+                Cursor.visible = true;
+            }
+            return;
+        }
+
+        if (!rightMouseLookActive)
+        {
+            rightMouseLookActive = true;
+            Cursor.lockState = CursorLockMode.Locked;
+            Cursor.visible = false;
+        }
+
         if (Cursor.lockState != CursorLockMode.Locked) return;
         Vector2 d = mouse.delta.ReadValue() * mouseSensitivity;
         transform.Rotate(0f, d.x, 0f, Space.World);
@@ -681,7 +719,7 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
     {
         if (!enabled || (XRSettings.isDeviceActive)) return;
         GUI.Box(new Rect(12, Screen.height - 154, 390, 142), "OCRA — GOODS-TO-PERSON SKU PICK");
-        GUI.Label(new Rect(24, Screen.height - 124, 366, 22), "WASD: walk   Mouse: look   C: crouch   Shift: slow");
+        GUI.Label(new Rect(24, Screen.height - 124, 366, 22), "WASD: walk   Hold right mouse: look   C: crouch   Shift: slow");
         GUI.Label(new Rect(24, Screen.height - 102, 366, 22), "E: pick / put     F: wearable ring-scan confirmation");
         GUI.Label(new Rect(24, Screen.height - 74, 366, 38), taskPrompt);
         GUI.Label(new Rect(24, Screen.height - 40, 366, 22), "SKU: 0.5 kg   |   Experimental maximum load: 5.0 kg");
