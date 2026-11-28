@@ -81,6 +81,16 @@ public sealed class OCRAWorkCycleRecorder : MonoBehaviour
         File.AppendAllText(eventPath, row + "\r\n");
     }
 
+    public void CancelCurrentCycle(string reason)
+    {
+        if(pickStartTime<0f) return;
+        RegisterPhase("PICK_ABORTED: "+reason);
+        pickStartTime=-1f;
+        activeBoxId="";
+        orientationRecorded=false;
+        caseClosureRecorded=false;
+    }
+
     public void RegisterPlaceComplete(OCRABox box)
     {
         if (pickStartTime < 0f) return;
