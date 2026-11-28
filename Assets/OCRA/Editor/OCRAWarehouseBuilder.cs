@@ -220,12 +220,15 @@ public static class OCRAWarehouseBuilder
         // barcode sortation, robotic palletizing, stretch wrapping and automatic pallet feed.
         // This is a spatial reconstruction of the visible process sequence, not a surveyed plant.
 
-        // A continuous powered roller trunk takes packed cartons from the manual cells
-        // to inspection and barcode sortation before the guarded palletizer.
+        // The vertical merge passes through the open sealer portal, then turns east
+        // through X-ray/barcode inspection and a guarded side aperture into palletising.
         ConveyorRun("Packing merge conveyor", new Vector3(9.0f, .78f, 3.0f),
             new Vector3(0, 0, 3.1f), 1.0f);
         ConveyorRun("Inspection and sortation mainline", new Vector3(9.0f, .78f, 6.1f),
             new Vector3(7.0f, 0, 0), 1.0f);
+        ConveyorRun("Accepted cartons into palletiser cell", new Vector3(16.0f, .78f, 6.1f),
+            new Vector3(3.0f, 0, 0), .92f);
+        BuildPalletiserSideTransferGuard();
 
         // Inline X-ray inspection tunnel: OPEN portal around the existing conveyor.
         // Conveyor runs along X at belt top y=0.845 m. Keep the belt/product path clear.
@@ -375,8 +378,10 @@ public static class OCRAWarehouseBuilder
         // Side and rear mesh infill.
         for (float z = gz0 + .2f; z < gz1; z += .25f)
         {
-            Box("Palletizer left side mesh vertical wire", new Vector3(gx0, 1.1f, z),
-                new Vector3(.012f, 1.85f, .012f), darkSteel);
+            // Retain a guarded transfer aperture through the west side at z=6.1.
+            if (z < 5.35f || z > 6.85f)
+                Box("Palletizer left side mesh vertical wire", new Vector3(gx0, 1.1f, z),
+                    new Vector3(.012f, 1.85f, .012f), darkSteel);
             Box("Palletizer rear mesh vertical wire", new Vector3(gx1, 1.1f, z),
                 new Vector3(.012f, 1.85f, .012f), darkSteel);
         }
@@ -410,8 +415,16 @@ public static class OCRAWarehouseBuilder
         // Side/rear mesh horizontal wires.
         for (float y = .30f; y < 2.0f; y += .18f)
         {
-            Box("Palletizer left side horizontal mesh", new Vector3(gx0, y, 7.5f),
-                new Vector3(.012f, .012f, 6.9f), darkSteel);
+            if (y < .76f || y > 1.35f)
+                Box("Palletizer left side horizontal mesh", new Vector3(gx0, y, 7.5f),
+                    new Vector3(.012f, .012f, 6.9f), darkSteel);
+            else
+            {
+                Box("Palletizer left side horizontal mesh lower", new Vector3(gx0, y, 4.675f),
+                    new Vector3(.012f, .012f, 1.35f), darkSteel);
+                Box("Palletizer left side horizontal mesh upper", new Vector3(gx0, y, 8.925f),
+                    new Vector3(.012f, .012f, 4.15f), darkSteel);
+            }
             Box("Palletizer right side horizontal mesh", new Vector3(gx1, y, 7.5f),
                 new Vector3(.012f, .012f, 6.9f), darkSteel);
             Box("Palletizer rear horizontal mesh", new Vector3(20, y, gz1),
@@ -839,15 +852,20 @@ public static class OCRAWarehouseBuilder
 
     static void BuildSafetyAndSignage()
     {
-        // Continuous green pedestrian spine, zebra crossings and protected pedestrian route.
-        Box("MAIN_GREEN_PEDESTRIAN_SPINE",new Vector3(0,.025f,-12.0f),new Vector3(39,.05f,1.6f),green);
+        // Main pedestrian aisle sits between the south wall and south portal-column row.
+        // Direct access spurs lead to the two manual cells via dedicated barrier gates.
+        Box("MAIN_GREEN_PEDESTRIAN_SPINE",new Vector3(0,.018f,-13.55f),new Vector3(39,.018f,1.2f),green);
         for(int x=-19;x<=19;x+=2)
         {
-            Box("Walkway edge marking",new Vector3(x,.06f,-11.12f),new Vector3(1.1f,.025f,.07f),white);
-            Box("Walkway edge marking",new Vector3(x,.06f,-12.88f),new Vector3(1.1f,.025f,.07f),white);
+            Box("Walkway edge marking",new Vector3(x,.034f,-12.88f),new Vector3(1.1f,.012f,.035f),white);
+            Box("Walkway edge marking",new Vector3(x,.034f,-14.22f),new Vector3(1.1f,.012f,.035f),white);
         }
-        Label("PEDESTRIAN ONLY  /  KEEP CLEAR",new Vector3(0,.08f,-12),new Vector3(90,0,0),.18f,Color.white);
-        // Marked pedestrian crossings across conveyor transfer route.
+        foreach(float stationX in new float[]{4f,10f})
+        {
+            Box("Pedestrian aisle access spur",new Vector3(stationX,.019f,-8.05f),new Vector3(.78f,.018f,10.9f),green);
+            for(int i=0;i<5;i++)
+                Box("Pedestrian access crossing stripe",new Vector3(stationX-.30f+i*.15f,.036f,-2.58f),new Vector3(.10f,.012f,.58f),white);
+        }
         for(int i=0;i<7;i++) Box("Zebra crossing stripe",new Vector3(-1.5f+i*.5f,.065f,-4.8f),new Vector3(.22f,.025f,1.4f),white);
         // Fixed conveyor guard arranged PARALLEL to the pack-feed belt.
         // The previous single transverse fence visually cut across the production route.
@@ -928,10 +946,11 @@ public static class OCRAWarehouseBuilder
         for(int x=1;x<=13;x+=2)
         {
             Box("OCRA cell barrier post",new Vector3(x,.7f,-1.8f),new Vector3(.07f,1.4f,.07f),safetyYellow);
-            if(x<12) Box("OCRA cell barrier rail",new Vector3(x+1,.9f,-1.8f),new Vector3(2,.06f,.06f),safetyYellow);
+            int railCentre=x+1;
+            // Purpose-built access openings align with the pedestrian spurs.
+            if(x<12 && railCentre!=4 && railCentre!=10)
+                Box("OCRA cell barrier rail",new Vector3(railCentre,.9f,-1.8f),new Vector3(2,.06f,.06f),safetyYellow);
         }
-        Box("OCRA cell access gate",new Vector3(0,.65f,-1.8f),new Vector3(.9f,1.3f,.06f),green);
-        Label("CONTROLLED ACCESS",new Vector3(7,1.8f,-1.8f),new Vector3(0,0,0),.13f,Color.black);
         // Fire extinguishers and first-aid station.
         Box("Fire extinguisher cabinet",new Vector3(-19,1.0f,12.8f),new Vector3(.65f,1.4f,.3f),red);
         Label("FIRE",new Vector3(-19,1.85f,12.6f),new Vector3(0,0,0),.12f,Color.red);
@@ -982,7 +1001,7 @@ public static class OCRAWarehouseBuilder
         controller.startPoint = new Vector3(-12f, 1.02f, -2.5f);
         controller.xrayPoint = new Vector3(11f, 1.02f, 6.1f);
         controller.rejectPoint = new Vector3(15.7f, .255f, 7.55f);
-        controller.acceptedPoint = new Vector3(15.55f, 1.02f, 6.1f);
+        controller.acceptedPoint = new Vector3(19.0f, 1.02f, 6.1f);
     }
 
     static void BuildQuestStation()
