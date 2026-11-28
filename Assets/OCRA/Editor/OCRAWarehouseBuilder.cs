@@ -212,10 +212,10 @@ public static class OCRAWarehouseBuilder
         ConveyorRun("Pack feed conveyor",new Vector3(-3,.78f,3),new Vector3(12,0,0),1.0f);
         // Cell discharge spurs connect the actual outfeed tote positions to the feed line.
         // Cell A transfers directly to the near edge of the main pack-feed belt.
-        ConveyorRun("Packing cell A takeaway spur",new Vector3(5.55f,.78f,1.39f),new Vector3(0,0,.61f),.72f);
+        ConveyorRun("Packing cell A takeaway spur",new Vector3(5.55f,.78f,1.39f),new Vector3(0,0,.75f),.72f);
         // Cell B reaches the same line via a short perpendicular return section.
-        ConveyorRun("Packing cell B takeaway spur",new Vector3(11.55f,.78f,1.39f),new Vector3(0,0,.25f),.72f);
-        ConveyorRun("Packing cell B return merge",new Vector3(12.05f,.78f,2.14f),new Vector3(-2.55f,0,0),.72f);
+        ConveyorRun("Packing cell B takeaway spur",new Vector3(11.55f,.78f,1.39f),new Vector3(0,0,.39f),.72f);
+        ConveyorRun("Packing cell B return merge",new Vector3(11.91f,.78f,2.14f),new Vector3(-2.55f,0,0),.72f);
         // Ball-transfer units sit at the physical tote-to-spur and spur-to-mainline datums.
         BuildBallTransferUnit("Packing cell A takeaway transfer",new Vector3(5.55f,.78f,2.5f),.72f);
         BuildBallTransferUnit("Packing cell B takeaway transfer",new Vector3(11.55f,.78f,2.14f),.72f);
@@ -490,12 +490,13 @@ public static class OCRAWarehouseBuilder
                 new Vector3(sx, .20f, tunnelZCenter),
                 new Vector3(.06f, .32f, tunnelZLength), steel);
             // Mesh infill stays on the side planes; both end faces remain fully open.
-            for (float z = tunnelZCenter - .98f; z <= tunnelZCenter + .98f; z += .14f)
+            for(float z=tunnelZCenter-tunnelZLength*.5f+.12f;
+                z<=tunnelZCenter+tunnelZLength*.5f-.12f;z+=.14f)
                 Box("Outfeed tunnel side mesh vertical",
                     new Vector3(sx, 1.18f, z), new Vector3(.012f, 1.65f, .012f), darkSteel);
             for (float y = .42f; y <= 1.95f; y += .16f)
                 Box("Outfeed tunnel side mesh horizontal",
-                    new Vector3(sx, y, tunnelZCenter), new Vector3(.012f, .012f, 2.05f), darkSteel);
+                    new Vector3(sx, y, tunnelZCenter), new Vector3(.012f,.012f,tunnelZLength-.12f),darkSteel);
         }
         // Roof mesh is above the load path and open at both conveyor ends.
         Box("Outfeed tunnel roof side rail left",
@@ -1083,7 +1084,7 @@ public static class OCRAWarehouseBuilder
         if(direction.sqrMagnitude<.001f)return;
         GameObject arrow=new GameObject(name);
         arrow.transform.SetParent(root,false);
-        arrow.transform.position=new Vector3(centre.x,.01f,centre.z);
+        arrow.transform.position=new Vector3(centre.x,.004f,centre.z);
         arrow.transform.rotation=Quaternion.LookRotation(direction,Vector3.up);
         float halfW=width*.5f, halfL=length*.5f;
         Vector3[] vertices={
@@ -1103,7 +1104,7 @@ public static class OCRAWarehouseBuilder
     {
         // Main pedestrian aisle sits between the south wall and south portal-column row.
         // Direct access spurs lead to the two manual cells via dedicated barrier gates.
-        FloorMarkingBox("MAIN_GREEN_PEDESTRIAN_SPINE",new Vector3(0,.018f,-13.25f),new Vector3(39,.018f,1.2f),green);
+        FloorMarkingBox("MAIN_GREEN_PEDESTRIAN_SPINE",new Vector3(0,.004f,-13.25f),new Vector3(39,.008f,1.2f),green);
         // Continuous 50 mm white lines contain the walkway between the dock bumpers
         // and the south portal-column row; neither is crossed by the route.
         FloorMarkingBox("Pedestrian spine edge north",new Vector3(0,.034f,-12.65f),new Vector3(39f,.012f,.05f),white);
@@ -1112,7 +1113,7 @@ public static class OCRAWarehouseBuilder
         {
             // 1 m clear pedestrian spurs run from the perimeter spine through the
             // designated gates to the operator standing mats at the workcells.
-            FloorMarkingBox("Pedestrian aisle access spur",new Vector3(stationX,.019f,-7.10f),new Vector3(1.0f,.018f,12.8f),green);
+            FloorMarkingBox("Pedestrian aisle access spur",new Vector3(stationX,.004f,-7.10f),new Vector3(1.0f,.008f,12.8f),green);
             for(int i=0;i<5;i++)
                 FloorMarkingBox("Pedestrian gate threshold stripe",new Vector3(stationX-.36f+i*.18f,.01f,-1.82f),new Vector3(.10f,.006f,.58f),white);
             AddFloorDirectionArrow("Pedestrian access spur direction",new Vector3(stationX,0f,-6.0f),Vector3.forward,.52f,.24f,white);
