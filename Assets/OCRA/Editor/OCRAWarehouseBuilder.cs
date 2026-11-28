@@ -88,15 +88,9 @@ public static class OCRAWarehouseBuilder
         if(m) g.GetComponent<Renderer>().sharedMaterial=m;
         return g;
     }
-    static void Label(string text, Vector3 p, Vector3 euler, float size, Color c)
-    {
-        var g=new GameObject("SIGN_"+text.Replace(" ","_")); g.transform.SetParent(root,false);
-        g.transform.localPosition=p; g.transform.localEulerAngles=euler;
-        var t=g.AddComponent<TextMesh>(); t.text=text; t.fontSize=36;
-        // TextMesh characterSize is in world units; keep all labels small and subordinate to the scene.
-        t.characterSize=Mathf.Clamp(size * 0.12f, 0.012f, 0.035f);
-        t.anchor=TextAnchor.MiddleCenter; t.alignment=TextAlignment.Center; t.color=c;
-    }
+    // Warehouse presentation is deliberately text-free. Communicate the process
+    // through equipment layout, conveyor movement, physical controls and status lights.
+    static void Label(string text, Vector3 p, Vector3 euler, float size, Color c) { }
     static void BuildArchitecture()
     {
         // 42 m x 30 m x 9 m factory shell. Design envelope only, not a surveyed existing facility.
