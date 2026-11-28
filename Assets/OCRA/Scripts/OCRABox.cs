@@ -25,6 +25,13 @@ public class OCRABox : MonoBehaviour
     Quaternion gripRotationOffset=Quaternion.identity;
 
     public bool HasTrackedHands { get { return leftGripHand!=null || rightGripHand!=null; } }
+    public bool FlapsClosed { get { return cartonFlaps==null || flapsClosed; } }
+
+    public bool HasOtherTrackedHand(Transform hand)
+    {
+        return (leftGripHand!=null && leftGripHand!=hand) ||
+               (rightGripHand!=null && rightGripHand!=hand);
+    }
 
     public bool CanAttachTrackedHand(Transform hand,bool isLeft)
     {
