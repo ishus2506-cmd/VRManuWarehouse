@@ -7,6 +7,7 @@ public class OCRABox : MonoBehaviour
     [Min(0.1f)] public float massKg = 5f;
     public bool held;
     public bool manualOrientationRecorded;
+    public bool manualInspectionRecorded;
     public bool manualCaseClosed;
 
     Transform[] cartonFlaps;
