@@ -188,10 +188,10 @@ public static class OCRAWarehouseBuilder
         // Open-top reject tote is on the far-left portion of the bench, clear of the
         // weighing scale and inspection fixture. Its base is flush with the bench top.
         Box("Reject tote bottom",new Vector3(-6.25f,.995f,-7.1f),new Vector3(.65f,.07f,.55f),red);
-        Box("Reject tote front wall",new Vector3(-6.25f,1.16f,-7.36f),new Vector3(.65f,.33f,.035f),red);
-        Box("Reject tote rear wall",new Vector3(-6.25f,1.16f,-6.84f),new Vector3(.65f,.33f,.035f),red);
-        Box("Reject tote left wall",new Vector3(-6.5575f,1.16f,-7.1f),new Vector3(.035f,.33f,.49f),red);
-        Box("Reject tote right wall",new Vector3(-5.9425f,1.16f,-7.1f),new Vector3(.035f,.33f,.49f),red);
+        Box("Reject tote front wall",new Vector3(-6.25f,1.195f,-7.36f),new Vector3(.65f,.33f,.035f),red);
+        Box("Reject tote rear wall",new Vector3(-6.25f,1.195f,-6.84f),new Vector3(.65f,.33f,.035f),red);
+        Box("Reject tote left wall",new Vector3(-6.5575f,1.195f,-7.1f),new Vector3(.035f,.33f,.49f),red);
+        Box("Reject tote right wall",new Vector3(-5.9425f,1.195f,-7.1f),new Vector3(.035f,.33f,.49f),red);
 
         // Rear-edge inspection luminaire: feet meet the bench surface, uprights meet
         // the feet, and the crossbar rests directly on the uprights.
@@ -358,13 +358,13 @@ public static class OCRAWarehouseBuilder
         // The 720 mm reject spur enters the open top with clearance to the tote walls.
         Box("Reject collection bin floor", new Vector3(15.35f, .08f, 7.55f),
             new Vector3(1.1f, .12f, 1.0f), darkSteel);
-        Box("Reject collection bin front wall", new Vector3(15.35f, .53f, 7.05f),
+        Box("Reject collection bin front wall", new Vector3(15.35f, .59f, 7.05f),
             new Vector3(1.1f, .9f, .06f), red);
-        Box("Reject collection bin rear wall", new Vector3(15.35f, .53f, 8.05f),
+        Box("Reject collection bin rear wall", new Vector3(15.35f, .59f, 8.05f),
             new Vector3(1.1f, .9f, .06f), red);
-        Box("Reject collection bin left wall", new Vector3(14.80f, .53f, 7.55f),
+        Box("Reject collection bin left wall", new Vector3(14.80f, .59f, 7.55f),
             new Vector3(.06f, .9f, 1.0f), red);
-        Box("Reject collection bin right wall", new Vector3(15.90f, .53f, 7.55f),
+        Box("Reject collection bin right wall", new Vector3(15.90f, .59f, 7.55f),
             new Vector3(.06f, .9f, 1.0f), red);
         Box("Reject bin label plate", new Vector3(15.35f, 1.02f, 7.03f),
             new Vector3(.55f, .12f, .025f), white);
@@ -718,14 +718,14 @@ public static class OCRAWarehouseBuilder
 
         // Defined manual packing work: component checking, carton blank handling,
         // flap folding and hand-tape application. Identification remains automatic.
-        Box("Packing parts tray left",new Vector3(-.72f,1.12f,.05f),new Vector3(.42f,.25f,.45f),plastic,cell);
-        Box("Packing dunnage tray right",new Vector3(.72f,1.12f,.05f),new Vector3(.42f,.25f,.45f),plastic,cell);
-        Box("Hand tape dispenser",new Vector3(.82f,1.18f,-.25f),new Vector3(.28f,.24f,.3f),red,cell);
-        Box("Manual component go-no-go inspection fixture",new Vector3(-.82f,1.12f,-.3f),new Vector3(.30f,.16f,.22f),darkSteel,cell);
+        Box("Packing parts tray left",new Vector3(-.72f,1.105f,.05f),new Vector3(.42f,.25f,.45f),plastic,cell);
+        Box("Packing dunnage tray right",new Vector3(.72f,1.105f,.05f),new Vector3(.42f,.25f,.45f),plastic,cell);
+        Box("Hand tape dispenser",new Vector3(.82f,1.10f,-.25f),new Vector3(.28f,.24f,.3f),red,cell);
+        Box("Manual component go-no-go inspection fixture",new Vector3(-.82f,1.06f,-.3f),new Vector3(.30f,.16f,.22f),darkSteel,cell);
         Box("Flat-pack carton blank stack",new Vector3(-.30f,1.03f,.22f),new Vector3(.48f,.10f,.36f),carton,cell);
         Box("Carton flap-folding gauge",new Vector3(.30f,1.02f,.18f),new Vector3(.30f,.08f,.28f),stainless,cell);
-        Box("Task light arm",new Vector3(0,1.8f,.48f),new Vector3(1.7f,.06f,.06f),steel,cell);
-        Box("LED task luminaire",new Vector3(0,1.75f,.48f),new Vector3(.65f,.06f,.28f),white,cell);
+        // Task illumination is supplied by the mounted spotlights in BuildLighting;
+        // remove the old unsupported arm and luminaire bars that floated above the bench.
 
         // The same open tote geometry is used at source and destination. The base rests
         // on the adjustable lift platform; the carton sits on the base without clipping.
@@ -754,7 +754,7 @@ public static class OCRAWarehouseBuilder
             FloorMarkingBox("Carton grip label right",new Vector3(0f,0f,.153f),
                 new Vector3(.12f,.08f,.006f),white,test.transform);
         }
-        Label(name+"  /  5 kg HANDLING STUDY",origin+new Vector3(0,2.35f,.65f),new Vector3(0,0,0),.15f,Color.black);
+        // Workcell is identified by its compact floor boundary and task setup, not a floating wall/text banner.
     }
 
     static void BuildOpenTote(string name,Vector3 centre,Material toteMaterial,Transform parent,bool openRear)
@@ -762,7 +762,7 @@ public static class OCRAWarehouseBuilder
         // Internal opening is 680 x 680 mm and the source carton is 380 x 280 mm.
         // The bottom face is at y=.69 m, matching the top of the lift table platform.
         Box(name+" base",centre,new Vector3(.78f,.08f,.78f),toteMaterial,parent);
-        float wallY=centre.y+.31f;
+        float wallY=centre.y+.35f;
         // A 620 mm central access aperture lets the operator grip the carton from
         // the front without the glove mesh clipping the tote cheeks.
         Box(name+" front wall left cheek",new Vector3(centre.x-.35f,wallY,centre.z-.365f),new Vector3(.08f,.62f,.05f),toteMaterial,parent);
@@ -825,8 +825,9 @@ public static class OCRAWarehouseBuilder
         foreach(int side in new int[]{-1,1})
         foreach(int end in new int[]{-1,1})
         {
-            Vector3 p=new Vector3(x+side*.68f,.4225f,z+end*.68f);
-            Box("Carton sealer floor support leg",p,new Vector3(.10f,.845f,.10f),darkSteel);
+            // Leg top touches the cabinet underside at y=.84 without penetrating it.
+            Vector3 p=new Vector3(x+side*.68f,.42f,z+end*.68f);
+            Box("Carton sealer floor support leg",p,new Vector3(.10f,.84f,.10f),darkSteel);
             Box("Carton sealer anchor foot",new Vector3(p.x,.045f,p.z),new Vector3(.22f,.07f,.22f),steel);
         }
         Box("Sealer automatic vision and tape head",new Vector3(x-.88f,1.42f,z),
