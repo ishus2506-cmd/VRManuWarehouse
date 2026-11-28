@@ -97,21 +97,38 @@ public static class OCRAWarehouseBuilder
         t.characterSize=Mathf.Clamp(size * 0.12f, 0.012f, 0.035f);
         t.anchor=TextAnchor.MiddleCenter; t.alignment=TextAlignment.Center; t.color=c;
     }
+    static GameObject FloorMarkingBox(string name,Vector3 position,Vector3 size,Material material,Transform parent=null)
+    {
+        GameObject g=Box(name,position,size,material,parent);
+        Collider collider=g.GetComponent<Collider>();
+        if(collider!=null) Object.DestroyImmediate(collider);
+        return g;
+    }
+
+    static GameObject FloorMarkingCylinder(string name,Vector3 position,Vector3 size,Material material,Transform parent=null)
+    {
+        GameObject g=Cylinder(name,position,size,material,parent);
+        Collider collider=g.GetComponent<Collider>();
+        if(collider!=null) Object.DestroyImmediate(collider);
+        return g;
+    }
+
     static void BuildArchitecture()
     {
-        // 42 m x 30 m x 9 m factory shell. Design envelope only, not a surveyed existing facility.
-        Box("Continuous sealed factory slab 42x30m",new Vector3(0,-.16f,0),new Vector3(42,.32f,30),concrete);
-        Box("North insulated wall",new Vector3(0,4.5f,15),new Vector3(42,9,.25f),wall);
-        Box("South insulated wall",new Vector3(0,4.5f,-15),new Vector3(42,9,.25f),wall);
+        // 48 m x 30 m x 9 m hall; the east bay contains the complete palletiser
+        // and its service/transfer envelope inside the factory walls.
+        Box("Continuous sealed factory slab 48x30m",new Vector3(3f,-.16f,0),new Vector3(48,.32f,30),concrete);
+        Box("North insulated wall",new Vector3(3f,4.5f,15),new Vector3(48,9,.25f),wall);
+        Box("South insulated wall",new Vector3(3f,4.5f,-15),new Vector3(48,9,.25f),wall);
         Box("West insulated wall",new Vector3(-21,4.5f,0),new Vector3(.25f,9,30),wall);
-        Box("East insulated wall",new Vector3(21,4.5f,0),new Vector3(.25f,9,30),wall);
-        // Portal frame columns and roof trusses at 6 m bays.
-        for(int x=-18;x<=18;x+=6)
+        Box("East insulated wall",new Vector3(27f,4.5f,0),new Vector3(.25f,9,30),wall);
+        // Portal frame columns and roof trusses at 6 m bays, extended east.
+        for(int x=-18;x<=24;x+=6)
         {
             for(int z=-12;z<=12;z+=12) Box("Portal frame column",new Vector3(x,4.35f,z),new Vector3(.28f,8.7f,.28f),steel);
             Box("Roof truss longitudinal",new Vector3(x,8.75f,0),new Vector3(.22f,.28f,29.5f),steel);
         }
-        for(int z=-12;z<=12;z+=6) Box("Roof purlin",new Vector3(0,8.55f,z),new Vector3(41.5f,.16f,.16f),steel);
+        for(int z=-12;z<=12;z+=6) Box("Roof purlin",new Vector3(3f,8.55f,z),new Vector3(47.5f,.16f,.16f),steel);
         // Translucent clerestory strips and roof lights.
         for(int x=-15;x<=15;x+=10) Box("Rooflight panel",new Vector3(x,8.93f,0),new Vector3(3.2f,.04f,8f),glass);
         // Loading dock wall, four dock doors, bumpers and dock aprons.
@@ -131,7 +148,12 @@ public static class OCRAWarehouseBuilder
         ZoneBoundary("INSPECTION", new Vector3(-5, .026f, -7), 5.5f, 7.5f, white);
         ZoneBoundary("PICK_FEED", new Vector3(-8, .026f, 2), 11.5f, 8.5f, safetyYellow);
         ZoneBoundary("PACKING", new Vector3(7, .026f, 1), 14.5f, 11.5f, safetyYellow);
-        ZoneBoundary("FINISHED_GOODS", new Vector3(15, .026f, -8), 9.5f, 9.5f, safetyYellow);
+        // Finished pallet staging has a clear transfer opening where the outfeed rollers arrive.
+        FloorMarkingBox("FINISHED_GOODS rear boundary",new Vector3(17f,.006f,-11.75f),new Vector3(12.5f,.006f,.045f),safetyYellow);
+        FloorMarkingBox("FINISHED_GOODS front boundary west",new Vector3(14.875f,.006f,-4.25f),new Vector3(8.25f,.006f,.045f),safetyYellow);
+        FloorMarkingBox("FINISHED_GOODS front boundary east",new Vector3(22.125f,.006f,-4.25f),new Vector3(2.25f,.006f,.045f),safetyYellow);
+        FloorMarkingBox("FINISHED_GOODS left boundary",new Vector3(10.75f,.006f,-8f),new Vector3(.045f,.006f,7.5f),safetyYellow);
+        FloorMarkingBox("FINISHED_GOODS right boundary",new Vector3(23.25f,.006f,-8f),new Vector3(.045f,.006f,7.5f),safetyYellow);
         Label("RECEIVING / INBOUND",new Vector3(-14,.04f,-8),new Vector3(90,0,0),.28f,Color.white);
         Label("QUALITY INSPECTION",new Vector3(-5,.05f,-7),new Vector3(90,0,0),.22f,Color.black);
         Label("PICK / COMPONENT FEED",new Vector3(-8,.05f,2),new Vector3(90,0,0),.22f,Color.white);
@@ -142,15 +164,15 @@ public static class OCRAWarehouseBuilder
 
     static void ZoneBoundary(string name, Vector3 center, float width, float depth, Material marking)
     {
-        float y = .045f;
-        Box(name + " floor boundary front", new Vector3(center.x, y, center.z - depth * .5f),
-            new Vector3(width, .018f, .045f), marking);
-        Box(name + " floor boundary rear", new Vector3(center.x, y, center.z + depth * .5f),
-            new Vector3(width, .018f, .045f), marking);
-        Box(name + " floor boundary left", new Vector3(center.x - width * .5f, y, center.z),
-            new Vector3(.045f, .018f, depth), marking);
-        Box(name + " floor boundary right", new Vector3(center.x + width * .5f, y, center.z),
-            new Vector3(.045f, .018f, depth), marking);
+        float y=.006f;
+        FloorMarkingBox(name+" floor boundary front",new Vector3(center.x,y,center.z-depth*.5f),
+            new Vector3(width,.006f,.045f),marking);
+        FloorMarkingBox(name+" floor boundary rear",new Vector3(center.x,y,center.z+depth*.5f),
+            new Vector3(width,.006f,.045f),marking);
+        FloorMarkingBox(name+" floor boundary left",new Vector3(center.x-width*.5f,y,center.z),
+            new Vector3(.045f,.006f,depth),marking);
+        FloorMarkingBox(name+" floor boundary right",new Vector3(center.x+width*.5f,y,center.z),
+            new Vector3(.045f,.006f,depth),marking);
     }
 
     static void BuildProcessFlow()
@@ -159,71 +181,62 @@ public static class OCRAWarehouseBuilder
         for(int row=0;row<2;row++) for(int col=0;col<3;col++)
         {
             float x=-17+col*3.2f, z=-10+row*3.1f;
-            PalletLoad("Inbound pallet load",new Vector3(x,.08f,z),1.2f,1.0f,1.35f,3,2);
-            Box("Inbound pallet location border",new Vector3(x,.025f,z),new Vector3(1.45f,.03f,1.25f),safetyYellow);
+            PalletLoad("Inbound pallet load",new Vector3(x,0f,z),1.2f,1.0f,1.35f,3,2);
+            FloorMarkingBox("Inbound pallet location border",new Vector3(x,.006f,z),new Vector3(1.45f,.008f,1.25f),safetyYellow);
         }
-        // Inspection bench with scale, scan post, reject chute and quality status lights.
+        // Manual sample/exception inspection bench. Barcode reading is handled by
+        // the automatic reader arch downstream, not by a repeated handheld scan.
         Bench("Inspection bench",new Vector3(-5,.9f,-7),new Vector3(3.2f,.12f,1.25f));
-        Box("Industrial weighing scale",new Vector3(-5.45f,1.04f,-7),new Vector3(.72f,.10f,.65f),stainless);
-        Box("Barcode scanner pedestal",new Vector3(-4.0f,1.35f,-7.35f),new Vector3(.12f,.65f,.12f),darkSteel);
-        Box("Barcode scanner head",new Vector3(-4.0f,1.68f,-7.35f),new Vector3(.28f,.16f,.22f),red);
-        // Open-top reject tote rests directly on the inspection bench; its floor is
-        // aligned with the bench top rather than being a solid floating red block.
-        Box("Reject tote bottom",new Vector3(-5.9f,1.055f,-7.65f),new Vector3(.65f,.07f,.55f),red);
-        Box("Reject tote front wall",new Vector3(-5.9f,1.22f,-7.91f),new Vector3(.65f,.33f,.035f),red);
-        Box("Reject tote rear wall",new Vector3(-5.9f,1.22f,-7.39f),new Vector3(.65f,.33f,.035f),red);
-        Box("Reject tote left wall",new Vector3(-6.2075f,1.22f,-7.65f),new Vector3(.035f,.33f,.49f),red);
-        Box("Reject tote right wall",new Vector3(-5.5925f,1.22f,-7.65f),new Vector3(.035f,.33f,.49f),red);
+        Box("Industrial weighing scale",new Vector3(-5.45f,1.01f,-7),new Vector3(.72f,.10f,.65f),stainless);
+        Box("Manual component go-no-go inspection fixture",new Vector3(-4.0f,1.04f,-7.35f),new Vector3(.34f,.16f,.28f),darkSteel);
+        Box("Manual sample inspection gauge",new Vector3(-4.0f,1.14f,-7.35f),new Vector3(.22f,.04f,.18f),safetyYellow);
+        // Open-top reject tote is on the far-left portion of the bench, clear of the
+        // weighing scale and inspection fixture. Its base is flush with the bench top.
+        Box("Reject tote bottom",new Vector3(-6.25f,.995f,-7.1f),new Vector3(.65f,.07f,.55f),red);
+        Box("Reject tote front wall",new Vector3(-6.25f,1.195f,-7.36f),new Vector3(.65f,.33f,.035f),red);
+        Box("Reject tote rear wall",new Vector3(-6.25f,1.195f,-6.84f),new Vector3(.65f,.33f,.035f),red);
+        Box("Reject tote left wall",new Vector3(-6.5575f,1.195f,-7.1f),new Vector3(.035f,.33f,.49f),red);
+        Box("Reject tote right wall",new Vector3(-5.9425f,1.195f,-7.1f),new Vector3(.035f,.33f,.49f),red);
 
-        // Task light is now a real bench-mounted fixture: two uprights bolted to
-        // the rear edge of the bench carry the crossbar. No unsupported white rod.
-        Box("Inspection task light left foot",new Vector3(-6.12f,1.045f,-7.52f),new Vector3(.16f,.05f,.16f),darkSteel);
-        Box("Inspection task light right foot",new Vector3(-3.88f,1.045f,-7.52f),new Vector3(.16f,.05f,.16f),darkSteel);
-        Box("Inspection task light left upright",new Vector3(-6.12f,1.44f,-7.52f),new Vector3(.055f,.78f,.055f),steel);
-        Box("Inspection task light right upright",new Vector3(-3.88f,1.44f,-7.52f),new Vector3(.055f,.78f,.055f),steel);
-        Box("Inspection task light crossbar",new Vector3(-5.0f,1.84f,-7.52f),new Vector3(2.32f,.07f,.10f),darkSteel);
-        Box("Inspection task light diffuser",new Vector3(-5.0f,1.79f,-7.52f),new Vector3(2.12f,.035f,.075f),white);
+        // Rear-edge inspection luminaire: feet meet the bench surface, uprights meet
+        // the feet, and the crossbar rests directly on the uprights.
+        Box("Inspection task light left foot",new Vector3(-6.12f,.985f,-6.48f),new Vector3(.16f,.05f,.16f),darkSteel);
+        Box("Inspection task light right foot",new Vector3(-3.88f,.985f,-6.48f),new Vector3(.16f,.05f,.16f),darkSteel);
+        Box("Inspection task light left upright",new Vector3(-6.12f,1.39f,-6.48f),new Vector3(.055f,.80f,.055f),steel);
+        Box("Inspection task light right upright",new Vector3(-3.88f,1.39f,-6.48f),new Vector3(.055f,.80f,.055f),steel);
+        Box("Inspection task light crossbar",new Vector3(-5.0f,1.825f,-6.48f),new Vector3(2.32f,.07f,.10f),darkSteel);
+        Box("Inspection task light diffuser",new Vector3(-5.0f,1.79f,-6.48f),new Vector3(2.12f,.035f,.075f),white);
         // Powered roller conveyor path: inbound transfer to feed buffer, then pack line.
         ConveyorRun("Inbound powered roller conveyor",new Vector3(-12,.78f,-2.5f),new Vector3(9,0,0),1.0f);
         ConveyorRun("Transfer conveyor",new Vector3(-3,.78f,-2.5f),new Vector3(0,0,5.5f),1.0f);
         ConveyorRun("Pack feed conveyor",new Vector3(-3,.78f,3),new Vector3(12,0,0),1.0f);
-        ConveyorRun("Pack outfeed conveyor",new Vector3(9,.78f,3),new Vector3(0,0,-7),1.0f);
-        // Reinforced square transfer decks bridge each 90-degree conveyor junction.
-        Box("Inbound 90 degree transfer plate",new Vector3(-3,.83f,-2.5f),new Vector3(1.12f,.08f,1.12f),stainless);
-        Box("Pack feed 90 degree transfer plate",new Vector3(9,.83f,3),new Vector3(1.12f,.08f,1.12f),stainless);
-        // Work-in-process accumulation lane, side guides, roller details.
-        for(int i=0;i<8;i++)
-        {
-            float x=-1.9f+i*.75f;
-            // Belt top is y=.845 m. Tote bottom is aligned exactly to that surface.
-            Box("WIP tote on feed conveyor",new Vector3(x,1.055f,3),new Vector3(.58f,.42f,.68f),plastic);
-            Box("WIP tote contents",new Vector3(x,1.305f,3),new Vector3(.38f,.08f,.35f),carton);
-        }
-        // Packing equipment and two packing stations, sealer, label printer, scale.
+        // Cell discharge spurs connect the actual outfeed tote positions to the feed line.
+        // Cell A transfers directly to the near edge of the main pack-feed belt.
+        ConveyorRun("Packing cell A takeaway spur",new Vector3(5.55f,.78f,1.39f),new Vector3(0,0,.75f),.72f);
+        // Cell B reaches the same line via a short perpendicular return section.
+        ConveyorRun("Packing cell B takeaway spur",new Vector3(11.55f,.78f,1.39f),new Vector3(0,0,.39f),.72f);
+        ConveyorRun("Packing cell B return merge",new Vector3(11.91f,.78f,2.14f),new Vector3(-2.55f,0,0),.72f);
+        // Ball-transfer units sit at the physical tote-to-spur and spur-to-mainline datums.
+        BuildBallTransferUnit("Packing cell A takeaway transfer",new Vector3(5.55f,.78f,2.5f),.72f);
+        BuildBallTransferUnit("Packing cell B takeaway transfer",new Vector3(11.55f,.78f,2.14f),.72f);
+        BuildBallTransferUnit("Packing cell B merge transfer",new Vector3(9f,.78f,2.14f),.72f);
+        BuildBallTransferUnit("Inbound 90 degree ball transfer",new Vector3(-3,.78f,-2.5f),1.0f);
+        BuildBallTransferUnit("Pack-feed to merge transfer",new Vector3(9,.78f,3.5f),1.0f);
+        // The conveyor itself is the WIP buffer; remove the former row of eight
+        // solid totes that obstructed the belt and moving carton path.
         PackingStation("PACK_CELL_A",new Vector3(4.0f,0,1.0f));
         PackingStation("PACK_CELL_B",new Vector3(10.0f,0,1.0f));
-        Box("Automatic carton taper / sealer",new Vector3(13.2f,1.15f,3),new Vector3(1.8f,1.2f,1.1f),blue);
-        // Four floor-anchored machine legs meet the casing underside (y=.55 m).
-        for(int sx=-1;sx<=1;sx+=2) for(int sz=-1;sz<=1;sz+=2)
-        {
-            float lx=13.2f+sx*.72f, lz=3f+sz*.40f;
-            Box("Carton sealer floor support leg",new Vector3(lx,.295f,lz),
-                new Vector3(.10f,.51f,.10f),darkSteel);
-            Box("Carton sealer anchor foot",new Vector3(lx,.045f,lz),
-                new Vector3(.22f,.07f,.22f),steel);
-        }
-        Box("Sealer infeed roller",new Vector3(12.0f,.78f,3),new Vector3(1.0f,.12f,1.1f),darkSteel);
-        Box("Sealer outfeed roller",new Vector3(14.4f,.78f,3),new Vector3(1.0f,.12f,1.1f),darkSteel);
-        Box("Label print and apply",new Vector3(13.2f,2.0f,2.4f),new Vector3(.55f,.45f,.45f),stainless);
+        BuildOpenPortalSealer(new Vector3(9.0f,0f,4.55f));
         // Finished pallet staging and outbound buffer.
         for(int i=0;i<4;i++)
         {
-            float x=13+i*2.0f;
-            PalletLoad("Finished goods pallet",new Vector3(x,.08f,-9),1.2f,1.0f,1.2f,3,2);
-            Box("Finished pallet floor boundary",new Vector3(x,.025f,-9),new Vector3(1.45f,.03f,1.25f),safetyYellow);
+            float x=14+i*2.0f;
+            // Finished loads are staged at the 845 mm roller-conveyor transfer height.
+            PalletLoad("Finished goods pallet",new Vector3(x,.845f,-8.5f),1.2f,1.0f,1.2f,3,2);
+            FloorMarkingBox("Finished pallet floor boundary",new Vector3(x,.006f,-8.5f),new Vector3(1.45f,.008f,1.25f),safetyYellow);
         }
-        // Selective pallet racking only in finished goods/overstock, not the whole scene.
-        BuildRackRow(new Vector3(16,0,6),4,3);
+        // Retain racking only in the west overstock aisle. The former east rack row
+        // was inside the guarded palletiser envelope.
         BuildRackRow(new Vector3(-15,0,6),3,2);
     }
 
@@ -235,12 +248,18 @@ public static class OCRAWarehouseBuilder
         // barcode sortation, robotic palletizing, stretch wrapping and automatic pallet feed.
         // This is a spatial reconstruction of the visible process sequence, not a surveyed plant.
 
-        // A continuous powered roller trunk takes packed cartons from the manual cells
-        // to inspection and barcode sortation before the guarded palletizer.
-        ConveyorRun("Packing merge conveyor", new Vector3(9.0f, .78f, 3.0f),
-            new Vector3(0, 0, 3.1f), 1.0f);
-        ConveyorRun("Inspection and sortation mainline", new Vector3(9.0f, .78f, 6.1f),
-            new Vector3(7.0f, 0, 0), 1.0f);
+        // The vertical merge passes through the open sealer portal, then turns east
+        // through X-ray/barcode inspection and a guarded side aperture into palletising.
+        ConveyorRun("Packing merge conveyor",new Vector3(9.0f,.78f,3.5f),
+            new Vector3(0,0,2.6f),1.0f);
+        // Inspection line terminates at a defined pass/reject diverter table. The
+        // accepted route starts beyond the diverter; the reject spur leaves diagonally.
+        ConveyorRun("Inspection and sortation mainline",new Vector3(9.0f,.78f,6.1f),
+            new Vector3(5.5f,0,0),1.0f);
+        BuildBallTransferUnit("Inspection pass reject diverter transfer",new Vector3(14.5f,.78f,6.1f),1.0f);
+        ConveyorRun("Accepted cartons into palletiser cell",new Vector3(14.5f,.78f,6.1f),
+            new Vector3(4.5f,0,0),.92f);
+        BuildPalletiserSideTransferGuard();
 
         // Inline X-ray inspection tunnel: OPEN portal around the existing conveyor.
         // Conveyor runs along X at belt top y=0.845 m. Keep the belt/product path clear.
@@ -323,18 +342,20 @@ public static class OCRAWarehouseBuilder
             new Vector3(.09f, .09f, .09f), red);
 
         // Barcode read arch and photoelectric sensors before sortation.
-        Box("Barcode reader arch left", new Vector3(13.1f, 1.75f, 6.1f),
-            new Vector3(.07f, 1.2f, .07f), darkSteel);
-        Box("Barcode reader arch right", new Vector3(14.1f, 1.75f, 6.1f),
-            new Vector3(.07f, 1.2f, .07f), darkSteel);
-        Box("Barcode reader crossbar", new Vector3(13.6f, 2.34f, 6.1f),
-            new Vector3(1.05f, .07f, .07f), darkSteel);
-        Box("Barcode scan head", new Vector3(13.6f, 2.22f, 6.1f),
-            new Vector3(.22f, .14f, .18f), red);
-        Box("Photoeye sensor left", new Vector3(13.0f, .98f, 5.55f),
-            new Vector3(.08f, .12f, .08f), safetyYellow);
-        Box("Photoeye sensor right", new Vector3(14.2f, .98f, 5.55f),
-            new Vector3(.08f, .12f, .08f), safetyYellow);
+        // Barcode reader is a proper portal across the conveyor width: its uprights
+        // sit outside the 1.0 m belt, with a transverse header and scan head above.
+        Box("Barcode reader arch left",new Vector3(13.6f,1.75f,5.55f),
+            new Vector3(.07f,1.2f,.07f),darkSteel);
+        Box("Barcode reader arch right",new Vector3(13.6f,1.75f,6.65f),
+            new Vector3(.07f,1.2f,.07f),darkSteel);
+        Box("Barcode reader crossbar",new Vector3(13.6f,2.34f,6.1f),
+            new Vector3(.07f,.07f,1.18f),darkSteel);
+        Box("Barcode scan head",new Vector3(13.6f,2.22f,6.1f),
+            new Vector3(.22f,.14f,.18f),red);
+        Box("Photoeye infeed left",new Vector3(13.0f,.98f,5.55f),new Vector3(.08f,.12f,.08f),safetyYellow);
+        Box("Photoeye infeed right",new Vector3(13.0f,.98f,6.65f),new Vector3(.08f,.12f,.08f),safetyYellow);
+        Box("Photoeye outfeed left",new Vector3(14.2f,.98f,5.55f),new Vector3(.08f,.12f,.08f),safetyYellow);
+        Box("Photoeye outfeed right",new Vector3(14.2f,.98f,6.65f),new Vector3(.08f,.12f,.08f),safetyYellow);
         Box("Xray infeed pinch guard", new Vector3(10.0f, .90f, 5.56f),
             new Vector3(.55f, .16f, .08f), safetyYellow);
         Box("Xray outfeed pinch guard", new Vector3(12.0f, .90f, 5.56f),
@@ -345,20 +366,22 @@ public static class OCRAWarehouseBuilder
             new Vector3(.16f, .12f, .16f), red);
 
         // Reject spur and reject bin: non-conforming packages do not continue to palletizing.
-        ConveyorRun("Reject spur conveyor", new Vector3(14.5f, .78f, 6.1f),
-            new Vector3(1.0f, 0, 1.4f), .72f);
+        ConveyorRun("Reject spur conveyor",new Vector3(14.5f,.78f,6.1f),
+            new Vector3(1.0f,0,1.4f),.72f);
         // Open reject tote at the spur discharge; the carton can drop into the bin.
-        Box("Reject collection bin floor", new Vector3(15.7f, .08f, 7.55f),
-            new Vector3(.9f, .12f, .9f), darkSteel);
-        Box("Reject collection bin front wall", new Vector3(15.7f, .53f, 7.10f),
-            new Vector3(.9f, .9f, .06f), red);
-        Box("Reject collection bin rear wall", new Vector3(15.7f, .53f, 8.00f),
-            new Vector3(.9f, .9f, .06f), red);
-        Box("Reject collection bin left wall", new Vector3(15.25f, .53f, 7.55f),
-            new Vector3(.06f, .9f, .9f), red);
-        Box("Reject collection bin right wall", new Vector3(16.15f, .53f, 7.55f),
-            new Vector3(.06f, .9f, .9f), red);
-        Box("Reject bin label plate", new Vector3(15.7f, 1.02f, 7.08f),
+        // Reject tote is contained entirely outside the palletiser fence (x<16 m).
+        // The 720 mm reject spur enters the open top with clearance to the tote walls.
+        Box("Reject collection bin floor", new Vector3(15.35f, .08f, 7.55f),
+            new Vector3(1.1f, .12f, 1.0f), darkSteel);
+        Box("Reject collection bin front wall", new Vector3(15.35f, .59f, 7.05f),
+            new Vector3(1.1f, .9f, .06f), red);
+        Box("Reject collection bin rear wall", new Vector3(15.35f, .59f, 8.05f),
+            new Vector3(1.1f, .9f, .06f), red);
+        Box("Reject collection bin left wall", new Vector3(14.80f, .59f, 7.55f),
+            new Vector3(.06f, .9f, 1.0f), red);
+        Box("Reject collection bin right wall", new Vector3(15.90f, .59f, 7.55f),
+            new Vector3(.06f, .9f, 1.0f), red);
+        Box("Reject bin label plate", new Vector3(15.35f, 1.02f, 7.03f),
             new Vector3(.55f, .12f, .025f), white);
 
         // Guarded robotic palletizer cell with mesh-like repeated uprights and rails.
@@ -366,6 +389,9 @@ public static class OCRAWarehouseBuilder
         foreach (float x in new float[] { gx0, gx1 })
         for (float z = gz0; z <= gz1; z += 1.0f)
         {
+            // West transfer aperture spans z=5.35..6.85 m. Keep its two jambs
+            // at z=5 and z=7, but remove the centre post at z=6.
+            if (Mathf.Abs(x-gx0)<.01f && Mathf.Abs(z-6f)<.01f) continue;
             Box("Palletizer perimeter fence post", new Vector3(x, fenceH * .5f, z),
                 new Vector3(.07f, fenceH, .07f), safetyYellow);
         }
@@ -390,8 +416,10 @@ public static class OCRAWarehouseBuilder
         // Side and rear mesh infill.
         for (float z = gz0 + .2f; z < gz1; z += .25f)
         {
-            Box("Palletizer left side mesh vertical wire", new Vector3(gx0, 1.1f, z),
-                new Vector3(.012f, 1.85f, .012f), darkSteel);
+            // Retain a guarded transfer aperture through the west side at z=6.1.
+            if (z < 5.35f || z > 6.85f)
+                Box("Palletizer left side mesh vertical wire", new Vector3(gx0, 1.1f, z),
+                    new Vector3(.012f, 1.85f, .012f), darkSteel);
             Box("Palletizer rear mesh vertical wire", new Vector3(gx1, 1.1f, z),
                 new Vector3(.012f, 1.85f, .012f), darkSteel);
         }
@@ -425,8 +453,16 @@ public static class OCRAWarehouseBuilder
         // Side/rear mesh horizontal wires.
         for (float y = .30f; y < 2.0f; y += .18f)
         {
-            Box("Palletizer left side horizontal mesh", new Vector3(gx0, y, 7.5f),
-                new Vector3(.012f, .012f, 6.9f), darkSteel);
+            if (y < .76f || y > 1.35f)
+                Box("Palletizer left side horizontal mesh", new Vector3(gx0, y, 7.5f),
+                    new Vector3(.012f, .012f, 6.9f), darkSteel);
+            else
+            {
+                Box("Palletizer left side horizontal mesh lower", new Vector3(gx0, y, 4.675f),
+                    new Vector3(.012f, .012f, 1.35f), darkSteel);
+                Box("Palletizer left side horizontal mesh upper", new Vector3(gx0, y, 8.925f),
+                    new Vector3(.012f, .012f, 4.15f), darkSteel);
+            }
             Box("Palletizer right side horizontal mesh", new Vector3(gx1, y, 7.5f),
                 new Vector3(.012f, .012f, 6.9f), darkSteel);
             Box("Palletizer rear horizontal mesh", new Vector3(20, y, gz1),
@@ -437,8 +473,8 @@ public static class OCRAWarehouseBuilder
         // Belt is 1.35 m wide; the mesh tunnel provides 1.65 m clear internal width.
         // Its 1.55 m clear height allows pallet loads to pass while preventing hand access.
         float transferX = 20.0f;
-        float tunnelZCenter = 4.0f;
-        float tunnelZLength = 2.2f;
+        float tunnelZCenter=3.5f;
+        float tunnelZLength=1.2f;
         float tunnelSideX = .84f; // 1.68 m clear width around the 1.35 m roller conveyor.
         foreach (int side in new int[] { -1, 1 })
         {
@@ -454,12 +490,13 @@ public static class OCRAWarehouseBuilder
                 new Vector3(sx, .20f, tunnelZCenter),
                 new Vector3(.06f, .32f, tunnelZLength), steel);
             // Mesh infill stays on the side planes; both end faces remain fully open.
-            for (float z = tunnelZCenter - .98f; z <= tunnelZCenter + .98f; z += .14f)
+            for(float z=tunnelZCenter-tunnelZLength*.5f+.12f;
+                z<=tunnelZCenter+tunnelZLength*.5f-.12f;z+=.14f)
                 Box("Outfeed tunnel side mesh vertical",
                     new Vector3(sx, 1.18f, z), new Vector3(.012f, 1.65f, .012f), darkSteel);
             for (float y = .42f; y <= 1.95f; y += .16f)
                 Box("Outfeed tunnel side mesh horizontal",
-                    new Vector3(sx, y, tunnelZCenter), new Vector3(.012f, .012f, 2.05f), darkSteel);
+                    new Vector3(sx, y, tunnelZCenter), new Vector3(.012f,.012f,tunnelZLength-.12f),darkSteel);
         }
         // Roof mesh is above the load path and open at both conveyor ends.
         Box("Outfeed tunnel roof side rail left",
@@ -504,22 +541,27 @@ public static class OCRAWarehouseBuilder
                 new Vector3(.10f, .06f, .10f), darkSteel);
 
         // Pallet magazine, pallet roller infeed, pallet turntable and finished pallet outfeed.
-        ConveyorRun("Empty pallet magazine roller conveyor", new Vector3(16.2f, .78f, 10.0f),
-            new Vector3(5.0f, 0, 0), 1.35f);
-        for (int n = 0; n < 4; n++)
-        {
-            float px = 17.0f + n * .75f;
-            Box("Empty pallet magazine deck", new Vector3(px, .17f, 10.0f),
-                new Vector3(1.2f, .12f, 1.0f), carton);
-            for (int k = -1; k <= 1; k++)
-                Box("Empty pallet magazine stringer", new Vector3(px, .09f, 10.0f + k * .34f),
-                    new Vector3(1.0f, .08f, .12f), darkSteel);
-        }
-        Cylinder("Palletizer turntable", new Vector3(20, .20f, 5.1f),
-            new Vector3(2.0f, .30f, 2.0f), darkSteel);
+        ConveyorRun("Empty pallet magazine roller conveyor",new Vector3(16.2f,.78f,10.0f),
+            new Vector3(5.0f,0,0),1.35f);
+        // Three real pallet assemblies rest on the roller crown; remove the detached
+        // low-level decks/stringers that previously sat 600 mm below this conveyor.
+        for(int n=0;n<3;n++)
+            BuildEmptyPalletOnRoller(new Vector3(17.0f+n*1.5f,.845f,10.0f));
+        // Turntable top is level with the 845 mm pallet outfeed roller surface.
+        Cylinder("Palletizer turntable support plinth",new Vector3(20,.1225f,5.1f),
+            new Vector3(2.1f,.1225f,2.1f),steel);
+        Cylinder("Palletizer turntable",new Vector3(20,.545f,5.1f),
+            new Vector3(2.0f,.30f,2.0f),darkSteel);
         // Pallet outfeed now crosses the fence at 90 degrees through the guarded tunnel.
-        ConveyorRun("Finished pallet outfeed rollers", new Vector3(20, .78f, 5.1f),
-            new Vector3(0, 0, -4.5f), 1.35f);
+        ConveyorRun("Finished pallet outfeed rollers",new Vector3(20,.78f,4.1f),
+            new Vector3(0,0,-3.5f),1.35f);
+        ConveyorRun("Finished pallet outfeed to staging",new Vector3(20,.78f,.6f),
+            new Vector3(0,0,-9.1f),1.35f);
+        // A 90-degree ball transfer table turns the complete pallet onto a staging
+        // roller line. All four finished-pallet positions sit directly on that line.
+        BuildBallTransferUnit("Finished pallet outfeed 90 degree transfer",new Vector3(20,.78f,-8.5f),1.35f);
+        ConveyorRun("Finished pallet staging conveyor",new Vector3(20,.78f,-8.5f),
+            new Vector3(-6.0f,0,0),1.35f);
 
         // Safety devices remain outside the product path; do not place a light curtain beam
         // across the conveyor opening. Presence sensing is represented by side-mounted scanners.
@@ -541,155 +583,303 @@ public static class OCRAWarehouseBuilder
             Cylinder("Palletizer stack light segment", (Vector3)item, new Vector3(.12f, .12f, .12f), red);
 
         // Physical floor marking defines the robot exclusion zone and operator access route.
-        ZoneBoundary("ROBOT CELL EXCLUSION", new Vector3(20, .025f, 7.5f), 8.5f, 7.5f, safetyYellow);
+        // Robot-cell boundary is interrupted only where the guarded pallet outfeed crosses it.
+        FloorMarkingBox("ROBOT CELL EXCLUSION front west",new Vector3(17.375f,.006f,3.75f),new Vector3(3.25f,.006f,.045f),safetyYellow);
+        FloorMarkingBox("ROBOT CELL EXCLUSION front east",new Vector3(22.625f,.006f,3.75f),new Vector3(3.25f,.006f,.045f),safetyYellow);
+        FloorMarkingBox("ROBOT CELL EXCLUSION rear",new Vector3(20f,.006f,11.25f),new Vector3(8.5f,.006f,.045f),safetyYellow);
+        FloorMarkingBox("ROBOT CELL EXCLUSION west",new Vector3(15.75f,.006f,7.5f),new Vector3(.045f,.006f,7.5f),safetyYellow);
+        FloorMarkingBox("ROBOT CELL EXCLUSION east",new Vector3(24.25f,.006f,7.5f),new Vector3(.045f,.006f,7.5f),safetyYellow);
     }
 
     static void ConveyorRun(string name, Vector3 start, Vector3 delta, float width)
     {
-        // Common datum: conveyor top = 0.845 m, support frame bottom = floor.
-        bool alongX = Mathf.Abs(delta.x) > Mathf.Abs(delta.z);
-        float length = delta.magnitude;
-        Vector3 center = start + delta * .5f;
-        center.y = .78f;
+        // All conveyor parts share one centreline and frame. This also aligns the
+        // diagonal reject spur correctly instead of rendering it as an axis-aligned box.
+        Vector3 travel=new Vector3(delta.x,0f,delta.z);
+        float length=travel.magnitude;
+        if(length<.12f)return;
+        Vector3 direction=travel.normalized;
+        Vector3 sideAxis=Vector3.Cross(Vector3.up,direction).normalized;
+        Quaternion along=Quaternion.LookRotation(direction,Vector3.up);
+        Quaternion across=Quaternion.LookRotation(sideAxis,Vector3.up);
+        Vector3 centre=start+delta*.5f; centre.y=.78f;
 
-        // Continuous belt and structural side channels.
-        Box(name + " continuous belt", center,
-            new Vector3(alongX ? length + .08f : width, .13f, alongX ? width : length + .08f), belt);
-        for (int side = -1; side <= 1; side += 2)
+        // Exact end-to-end length removes the former 80 mm overlap between runs.
+        var bed=Box(name+" continuous belt",centre,new Vector3(width,.13f,length),belt);
+        bed.transform.rotation=along;
+        foreach(int sign in new int[]{-1,1})
         {
-            Vector3 railPos = center + (alongX
-                ? new Vector3(0, 0f, side * (width * .53f))
-                : new Vector3(side * (width * .53f), 0f, 0));
-            Box(name + " steel side channel", railPos,
-                new Vector3(alongX ? length + .08f : .08f, .20f, alongX ? .08f : length + .08f), steel);
+            var rail=Box(name+" steel side channel",centre+sideAxis*(sign*(width*.5f+.04f)),
+                new Vector3(.08f,.20f,length),steel);
+            rail.transform.rotation=along;
         }
 
-        // Closely spaced steel rollers under the belt; their axes run across the belt width.
-        int rollerCount = Mathf.Max(3, Mathf.CeilToInt(length / .22f));
-        for (int i = 0; i <= rollerCount; i++)
+        int rollerCount=Mathf.Max(3,Mathf.CeilToInt(length/.22f));
+        float rollerMargin=Mathf.Min(.12f,length*.18f);
+        Vector3 rollerStart=start+direction*rollerMargin;
+        Vector3 rollerEnd=start+delta-direction*rollerMargin;
+        for(int i=0;i<=rollerCount;i++)
         {
-            float t = (float)i / rollerCount;
-            Vector3 p = start + delta * t;
-            p.y = .69f;
-            var roller = Cylinder(name + " steel roller", p,
-                new Vector3(.075f, width * .94f, .075f), stainless);
-            roller.transform.localRotation = alongX ? Quaternion.Euler(90, 0, 0) : Quaternion.Euler(0, 0, 90);
-            // Bearing blocks at both ends of every roller.
-            for (int side = -1; side <= 1; side += 2)
+            Vector3 p=Vector3.Lerp(rollerStart,rollerEnd,(float)i/rollerCount);
+            p.y=.6775f; // roller crown touches the belt underside at y=.715 m
+            var roller=Cylinder(name+" steel roller",p,new Vector3(.075f,width*.94f,.075f),stainless);
+            roller.transform.rotation=Quaternion.FromToRotation(Vector3.up,sideAxis);
+            foreach(int sign in new int[]{-1,1})
             {
-                Vector3 bearingOffset = alongX ? new Vector3(0, 0, side * width * .48f)
-                                               : new Vector3(side * width * .48f, 0, 0);
-                Box(name + " roller bearing", p + bearingOffset,
-                    new Vector3(.11f, .11f, .11f), darkSteel);
+                var bearing=Box(name+" roller bearing",p+sideAxis*(sign*width*.48f),
+                    new Vector3(.04f,.11f,.11f),darkSteel);
+                bearing.transform.rotation=along;
             }
         }
 
-        // Floor-anchored structural trestles. The former 0.40 m legs stopped
-        // halfway up the gap and made the entire conveyor visibly float.
-        int supports = Mathf.Max(2, Mathf.CeilToInt(length / 1.25f));
-        for (int i = 0; i <= supports; i++)
+        int supports=Mathf.Max(2,Mathf.CeilToInt(length/1.25f));
+        for(int i=0;i<=supports;i++)
         {
-            float t = (float)i / supports;
-            Vector3 p = start + delta * t;
-            // Full-width cross member directly under the conveyor side frame.
-            Box(name + " structural cross member", new Vector3(p.x, .665f, p.z),
-                alongX ? new Vector3(.10f, .10f, width + .24f) : new Vector3(width + .24f, .10f, .10f), darkSteel);
-            for (int side = -1; side <= 1; side += 2)
+            Vector3 p=Vector3.Lerp(start,start+delta,(float)i/supports);
+            Vector3 left=p+sideAxis*(width*.43f), right=p-sideAxis*(width*.43f);
+            var cross=Box(name+" structural cross member",new Vector3(p.x,.665f,p.z),
+                new Vector3(width+.24f,.10f,.10f),steel);
+            cross.transform.rotation=along;
+            foreach(Vector3 leg in new Vector3[]{left,right})
             {
-                Vector3 leg = p + (alongX ? new Vector3(0, 0, side * width * .43f)
-                                          : new Vector3(side * width * .43f, 0, 0));
-                // 650 mm legs rise from the floor to the underside of the conveyor frame.
-                Box(name + " full height floor anchored leg", new Vector3(leg.x, .355f, leg.z),
-                    new Vector3(.09f, .65f, .09f), darkSteel);
-                Box(name + " welded foot plate", new Vector3(leg.x, .035f, leg.z),
-                    new Vector3(.24f, .07f, .24f), steel);
-                Box(name + " anchor bolt", new Vector3(leg.x, .078f, leg.z),
-                    new Vector3(.035f, .035f, .035f), stainless);
+                Box(name+" full height floor anchored leg",new Vector3(leg.x,.355f,leg.z),
+                    new Vector3(.09f,.65f,.09f),darkSteel);
+                Box(name+" welded foot plate",new Vector3(leg.x,.035f,leg.z),
+                    new Vector3(.24f,.07f,.24f),steel);
+                Box(name+" anchor bolt",new Vector3(leg.x,.078f,leg.z),
+                    new Vector3(.035f,.035f,.035f),stainless);
             }
-            // Diagonal bracing prevents a spindly toy-like four-leg appearance.
-            if (i % 2 == 0)
+            if(i%2==0)
             {
-                // Brace across the conveyor width, not along its travel direction.
-                Vector3 braceA = alongX
-                    ? new Vector3(p.x, .18f, p.z - width * .43f)
-                    : new Vector3(p.x - width * .43f, .18f, p.z);
-                Vector3 braceB = alongX
-                    ? new Vector3(p.x, .61f, p.z + width * .43f)
-                    : new Vector3(p.x + width * .43f, .61f, p.z);
-                var brace = Box(name + " diagonal trestle brace", (braceA + braceB) * .5f,
-                    new Vector3(.055f, Vector3.Distance(braceA, braceB), .055f), steel);
-                brace.transform.rotation = Quaternion.FromToRotation(Vector3.up, braceB - braceA);
+                Vector3 a=new Vector3(left.x,.18f,left.z), b=new Vector3(right.x,.61f,right.z);
+                var brace=Box(name+" diagonal trestle brace",(a+b)*.5f,
+                    new Vector3(.055f,Vector3.Distance(a,b),.055f),steel);
+                brace.transform.rotation=Quaternion.FromToRotation(Vector3.up,b-a);
             }
         }
 
-        // Emergency-stop pull-cord support posts and cable along the operator-facing edge.
-        int cordPosts = Mathf.Max(2, Mathf.CeilToInt(length / 2.0f));
-        for (int i = 0; i <= cordPosts; i++)
+        // Pull-cord devices follow the operator-facing outside edge, not the belt top.
+        int cordPosts=Mathf.Max(2,Mathf.CeilToInt(length/2f));
+        for(int i=0;i<=cordPosts;i++)
         {
-            float t = (float)i / cordPosts;
-            Vector3 p = start + delta * t;
-            Vector3 edge = p + (alongX ? new Vector3(0, 0, -width * .68f)
-                                       : new Vector3(-width * .68f, 0, 0));
-            Box(name + " pull cord stanchion", new Vector3(edge.x, .52f, edge.z),
-                new Vector3(.035f, 1.0f, .035f), red);
-            Cylinder(name + " pull cord guide", new Vector3(edge.x, 1.02f, edge.z),
-                new Vector3(.045f, .045f, .045f), safetyYellow);
+            Vector3 p=Vector3.Lerp(start,start+delta,(float)i/cordPosts);
+            Vector3 edge=p-sideAxis*(width*.68f);
+            Box(name+" pull cord stanchion foot",new Vector3(edge.x,.035f,edge.z),new Vector3(.16f,.07f,.16f),steel);
+            Box(name+" pull cord stanchion",new Vector3(edge.x,.52f,edge.z),new Vector3(.035f,1f,.035f),red);
+            Cylinder(name+" pull cord guide",new Vector3(edge.x,1.02f,edge.z),new Vector3(.045f,.045f,.045f),safetyYellow);
+            if(i>0)
+            {
+                Vector3 previous=Vector3.Lerp(start,start+delta,(float)(i-1)/cordPosts);
+                Vector3 previousEdge=previous-sideAxis*(width*.68f)+Vector3.up*1.02f;
+                Vector3 currentEdge=edge+Vector3.up*1.02f;
+                Vector3 cord=currentEdge-previousEdge;
+                var cable=Cylinder(name+" emergency stop pull cord",(currentEdge+previousEdge)*.5f,
+                    new Vector3(.018f,cord.magnitude*.5f,.018f),red);
+                cable.transform.rotation=Quaternion.FromToRotation(Vector3.up,cord.normalized);
+            }
         }
 
-        // Drive package: motor, reduction gearbox, coupling and guarded chain drive.
-        Vector3 drive = center + (alongX ? new Vector3(-length * .28f, -.30f, width * .72f)
-                                         : new Vector3(width * .72f, -.30f, -length * .28f));
-        Box(name + " electric motor body", drive, new Vector3(.34f, .28f, .28f), blue);
-        Cylinder(name + " motor fan cover", drive + new Vector3(0, 0, .17f),
-            new Vector3(.18f, .08f, .18f), darkSteel);
-        Box(name + " reduction gearbox", drive + new Vector3(.28f, .02f, 0),
-            new Vector3(.22f, .24f, .22f), steel);
-        Box(name + " drive chain guard", drive + new Vector3(.14f, .08f, -.17f),
-            new Vector3(.42f, .30f, .055f), safetyYellow);
-        Box(name + " motor junction box", drive + new Vector3(-.20f, .10f, 0),
-            new Vector3(.12f, .16f, .12f), darkSteel);
-
-        // End drums and guards close the belt ends instead of leaving an open-looking cut.
-        foreach (int end in new int[] { 0, 1 })
+        // A compact side-mounted drive exists only on long powered runs.
+        // The sealer merge has its own integrated drive, and the accepted
+        // palletiser transfer has guarded service-side drives outside this opening.
+        // Do not generate generic side motors where they would intrude into those envelopes.
+        bool integratedDrive=name=="Packing merge conveyor" ||
+                             name=="Accepted cartons into palletiser cell" ||
+                             name=="Packing cell B return merge";
+        if(length>1.8f && !integratedDrive)
         {
-            Vector3 p = end == 0 ? start : start + delta;
-            p.y = .70f;
-            var drum = Cylinder(name + " end drum", p,
-                new Vector3(.16f, width * .92f, .16f), darkSteel);
-            drum.transform.localRotation = alongX ? Quaternion.Euler(90, 0, 0) : Quaternion.Euler(0, 0, 90);
-            // Compact end nip guard mounted at the conveyor sides; keep the transfer deck clear.
-            for (int side = -1; side <= 1; side += 2)
-            {
-                Vector3 guardPos = alongX ? new Vector3(p.x, .82f, p.z + side * (width * .52f))
-                                          : new Vector3(p.x + side * (width * .52f), .82f, p.z);
-                Box(name + " end nip guard", guardPos,
-                    alongX ? new Vector3(.16f, .20f, .10f) : new Vector3(.10f, .20f, .16f), safetyYellow);
-            }
+            Vector3 drive=centre-direction*(length*.28f)+sideAxis*(width*.82f)+Vector3.down*.30f;
+            // The motor hangs from an adapter plate that reaches back to the side channel.
+            var motorMount=Box(name+" motor mounting plate",drive+Vector3.up*.18f,
+                new Vector3(.50f,.08f,.36f),darkSteel);
+            motorMount.transform.rotation=along;
+            var motor=Box(name+" electric motor body",drive,new Vector3(.34f,.28f,.28f),blue);
+            motor.transform.rotation=along;
+            var fan=Cylinder(name+" motor fan cover",drive+sideAxis*.17f,new Vector3(.18f,.08f,.18f),darkSteel);
+            fan.transform.rotation=Quaternion.FromToRotation(Vector3.up,sideAxis);
+            var gear=Box(name+" reduction gearbox",drive+sideAxis*.28f,new Vector3(.22f,.24f,.22f),steel);
+            gear.transform.rotation=along;
+            var chain=Box(name+" drive chain guard",drive+sideAxis*.14f+Vector3.down*.08f,
+                new Vector3(.42f,.30f,.055f),safetyYellow);
+            chain.transform.rotation=along;
+            var junction=Box(name+" motor junction box",drive-direction*.20f+Vector3.up*.10f,
+                new Vector3(.12f,.16f,.12f),darkSteel);
+            junction.transform.rotation=along;
+        }
+
+        // Belt ends meet the transfer/next conveyor datum directly; no duplicated
+        // end drum is placed inside a perpendicular joint.
+    }
+
+    static void BuildBallTransferUnit(string name,Vector3 centre,float width)
+    {
+        // Shallow flush transfer table with a compact ball grid at belt crown height.
+        var deck=Box(name+" support deck",new Vector3(centre.x,.70f,centre.z),
+            new Vector3(width+.12f,.10f,width+.12f),darkSteel);
+        Collider deckCollider=deck.GetComponent<Collider>();
+        if(deckCollider!=null)Object.DestroyImmediate(deckCollider);
+        const int count=5;
+        for(int x=0;x<count;x++)for(int z=0;z<count;z++)
+        {
+            Vector3 p=centre+new Vector3((x-(count-1)*.5f)*.18f,.80f,(z-(count-1)*.5f)*.18f);
+            var ball=GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            ball.name=name+" stainless ball transfer unit";
+            ball.transform.SetParent(root,false);
+            ball.transform.position=p;
+            ball.transform.localScale=Vector3.one*.09f;
+            ball.GetComponent<Renderer>().sharedMaterial=stainless;
+            Collider col=ball.GetComponent<Collider>();
+            if(col!=null)Object.DestroyImmediate(col);
+        }
+    }
+
+    static void BuildPalletiserSideTransferGuard()
+    {
+        float x0=16f,x1=19f,nearZ=5.45f,farZ=6.75f;
+        foreach(float z in new float[]{nearZ,farZ})
+        {
+            Box("Palletiser transfer guard lower rail",new Vector3((x0+x1)*.5f,.20f,z),
+                new Vector3(x1-x0,.10f,.07f),safetyYellow);
+            Box("Palletiser transfer guard upper rail",new Vector3((x0+x1)*.5f,2.12f,z),
+                new Vector3(x1-x0,.10f,.07f),safetyYellow);
+            for(float x=x0+.10f;x<x1;x+=.22f)
+                Box("Palletiser transfer guard mesh upright",new Vector3(x,1.12f,z),
+                    new Vector3(.012f,1.72f,.012f),darkSteel);
+            for(float y=.38f;y<2f;y+=.16f)
+                Box("Palletiser transfer guard mesh rail",new Vector3((x0+x1)*.5f,y,z),
+                    new Vector3(x1-x0,.012f,.012f),darkSteel);
         }
     }
 
     static void PackingStation(string name, Vector3 origin)
     {
-        Transform cell=new GameObject(name).transform; cell.SetParent(root,false); cell.localPosition=origin;
+        Transform cell=new GameObject(name).transform;
+        cell.SetParent(root,false);
+        cell.localPosition=origin;
+
         Box("Height-adjustable packing bench top",new Vector3(0,.92f,0),new Vector3(2.2f,.12f,1.1f),stainless,cell);
         for(int x=-1;x<=1;x+=2) for(int z=-1;z<=1;z+=2)
             Box("Bench leg",new Vector3(x*.92f,.45f,z*.42f),new Vector3(.08f,.9f,.08f),darkSteel,cell);
-        Box("Anti-fatigue mat",new Vector3(0,.025f,-1.05f),new Vector3(2.4f,.04f,1.0f),darkSteel,cell);
-        Box("Packing parts tray left",new Vector3(-.72f,1.12f,.05f),new Vector3(.42f,.25f,.45f),plastic,cell);
-        Box("Packing dunnage tray right",new Vector3(.72f,1.12f,.05f),new Vector3(.42f,.25f,.45f),plastic,cell);
-        Box("Tape dispenser",new Vector3(.82f,1.18f,-.25f),new Vector3(.28f,.24f,.3f),red,cell);
-        Box("Barcode terminal",new Vector3(-.82f,1.35f,-.3f),new Vector3(.30f,.42f,.12f),darkSteel,cell);
-        Box("Task light arm",new Vector3(0,1.8f,.48f),new Vector3(1.7f,.06f,.06f),steel,cell);
-        Box("LED task luminaire",new Vector3(0,1.75f,.48f),new Vector3(.65f,.06f,.28f),white,cell);
-        // Infeed tote at waist-level reach distance; dedicated repeatable 5 kg study carton.
-        Box("Infeed tote",new Vector3(-1.35f,.78f,0),new Vector3(.78f,.5f,.78f),plastic,cell);
-        Box("Outfeed tote",new Vector3(1.35f,.78f,0),new Vector3(.78f,.5f,.78f),plastic,cell);
-        var test=Box("5KG_OCRA_TEST_CARTON",new Vector3(-1.35f,1.12f,0),new Vector3(.36f,.28f,.30f),carton,cell);
-        var rb=test.AddComponent<Rigidbody>(); rb.mass=5f; rb.interpolation=RigidbodyInterpolation.Interpolate;
-        test.AddComponent<OCRABox>();
-        Box("Carton grip label left",new Vector3(-1.35f,1.12f,-.153f),new Vector3(.12f,.08f,.006f),white,cell);
-        Box("Carton grip label right",new Vector3(-1.35f,1.12f,.153f),new Vector3(.12f,.08f,.006f),white,cell);
-        Label(name+"  /  5 kg HANDLING STUDY",origin+new Vector3(0,2.35f,.65f),new Vector3(0,0,0),.15f,Color.black);
+        FloorMarkingBox("Anti-fatigue mat",new Vector3(0,.025f,-1.05f),new Vector3(2.4f,.04f,1.0f),darkSteel,cell);
+
+        // Defined manual packing work: component checking, carton blank handling,
+        // flap folding and hand-tape application. Identification remains automatic.
+        Box("Packing parts tray left",new Vector3(-.72f,1.105f,.05f),new Vector3(.42f,.25f,.45f),plastic,cell);
+        Box("Packing dunnage tray right",new Vector3(.72f,1.105f,.05f),new Vector3(.42f,.25f,.45f),plastic,cell);
+        Box("Hand tape dispenser",new Vector3(.82f,1.10f,-.25f),new Vector3(.28f,.24f,.3f),red,cell);
+        Box("Manual component go-no-go inspection fixture",new Vector3(-.82f,1.06f,-.3f),new Vector3(.30f,.16f,.22f),darkSteel,cell);
+        Box("Flat-pack carton blank stack",new Vector3(-.30f,1.03f,.22f),new Vector3(.48f,.10f,.36f),carton,cell);
+        Box("Carton flap-folding gauge",new Vector3(.30f,1.02f,.18f),new Vector3(.30f,.08f,.28f),stainless,cell);
+        // Task illumination is supplied by the mounted spotlights in BuildLighting;
+        // remove the old unsupported arm and luminaire bars that floated above the bench.
+
+        // The same open tote geometry is used at source and destination. The base rests
+        // on the adjustable lift platform; the carton sits on the base without clipping.
+        BuildOpenTote("Infeed tote",new Vector3(-1.55f,.805f,0f),plastic,cell,false);
+        BuildOpenTote("Outfeed tote",new Vector3(1.55f,.805f,0f),plastic,cell,true);
+        // Two discrete 5 kg cartons support repeated pick/pack/place cycles.
+        for(int cartonIndex=0;cartonIndex<2;cartonIndex++)
+        {
+            // Two 360 x 300 mm cartons fit side-by-side in the 680 mm internal
+            // tote length. This avoids an open carton flap intersecting the next load.
+            float cartonZ=cartonIndex==0 ? -.16f : .16f;
+            var test=Box("5KG_OCRA_TEST_CARTON_"+(cartonIndex+1),
+                new Vector3(-1.55f,.985f,cartonZ),new Vector3(.36f,.28f,.30f),carton,cell);
+            var rb=test.AddComponent<Rigidbody>();
+            rb.mass=5f;
+            rb.interpolation=RigidbodyInterpolation.Interpolate;
+            var boxData=test.AddComponent<OCRABox>();
+            BuildCartonFlaps(test,boxData,carton);
+            // The two cartons are stored front-to-back. Hide only the two flap faces
+            // which would intersect the neighbouring carton while both are in the tote.
+            boxData.SetStoredFlapVisibility(cartonIndex==0
+                ? new bool[]{false,true,true,true}
+                : new bool[]{true,false,true,true});
+            FloorMarkingBox("Carton grip label left",new Vector3(0f,0f,-.153f),
+                new Vector3(.12f,.08f,.006f),white,test.transform);
+            FloorMarkingBox("Carton grip label right",new Vector3(0f,0f,.153f),
+                new Vector3(.12f,.08f,.006f),white,test.transform);
+        }
+        // Workcell is identified by its compact floor boundary and task setup, not a floating wall/text banner.
+    }
+
+    static void BuildOpenTote(string name,Vector3 centre,Material toteMaterial,Transform parent,bool openRear)
+    {
+        // Internal opening is 680 x 680 mm and the source cartons are 360 x 280 mm.
+        // The bottom face is at y=.69 m, matching the top of the lift table platform.
+        Box(name+" base",centre,new Vector3(.78f,.08f,.78f),toteMaterial,parent);
+        float wallY=centre.y+.35f;
+        // A 620 mm central access aperture lets the operator grip the carton from
+        // the front without the glove mesh clipping the tote cheeks.
+        Box(name+" front wall left cheek",new Vector3(centre.x-.35f,wallY,centre.z-.365f),new Vector3(.08f,.62f,.05f),toteMaterial,parent);
+        Box(name+" front wall right cheek",new Vector3(centre.x+.35f,wallY,centre.z-.365f),new Vector3(.08f,.62f,.05f),toteMaterial,parent);
+        // The source retains a rear stop; the outfeed is fully open toward its conveyor spur.
+        if(!openRear)
+            Box(name+" rear retaining wall",new Vector3(centre.x,wallY,centre.z+.365f),
+                new Vector3(.78f,.62f,.05f),toteMaterial,parent);
+        Box(name+" left wall",new Vector3(centre.x-.365f,wallY,centre.z),new Vector3(.05f,.62f,.68f),toteMaterial,parent);
+        Box(name+" right wall",new Vector3(centre.x+.365f,wallY,centre.z),new Vector3(.05f,.62f,.68f),toteMaterial,parent);
+    }
+
+    static void BuildCartonFlaps(GameObject cartonObject,OCRABox boxData,Material cartonMaterial)
+    {
+        Transform parent=cartonObject.transform;
+        Transform[] flaps=new Transform[4];
+        Vector3[] closedPositions={
+            new Vector3(0f,.147f,.075f),
+            new Vector3(0f,.147f,-.075f),
+            new Vector3(.075f,.147f,0f),
+            new Vector3(-.075f,.147f,0f)
+        };
+        Quaternion[] closedRotations={
+            Quaternion.Euler(90f,0f,0f),
+            Quaternion.Euler(-90f,0f,0f),
+            Quaternion.Euler(0f,0f,90f),
+            Quaternion.Euler(0f,0f,-90f)
+        };
+        flaps[0]=Box("Carton flap rear",new Vector3(0f,.215f,.15f),
+            new Vector3(.36f,.15f,.015f),cartonMaterial,parent).transform;
+        flaps[1]=Box("Carton flap front",new Vector3(0f,.215f,-.15f),
+            new Vector3(.36f,.15f,.015f),cartonMaterial,parent).transform;
+        flaps[2]=Box("Carton flap right",new Vector3(.18f,.215f,0f),
+            new Vector3(.015f,.15f,.30f),cartonMaterial,parent).transform;
+        flaps[3]=Box("Carton flap left",new Vector3(-.18f,.215f,0f),
+            new Vector3(.015f,.15f,.30f),cartonMaterial,parent).transform;
+        foreach(Transform flap in flaps)
+        {
+            Collider col=flap.GetComponent<Collider>();
+            if(col!=null) Object.DestroyImmediate(col);
+        }
+        Material tape=Mat("Industrial carton sealing tape",new Color(.78f,.70f,.48f));
+        var tapeStrip=Box("Applied carton sealing tape",new Vector3(0f,.156f,0f),
+            new Vector3(.055f,.004f,.30f),tape,parent);
+        Collider tapeCollider=tapeStrip.GetComponent<Collider>();
+        if(tapeCollider!=null) Object.DestroyImmediate(tapeCollider);
+        boxData.ConfigureCartonFlaps(flaps,closedPositions,closedRotations,tapeStrip);
+    }
+
+    static void BuildOpenPortalSealer(Vector3 origin)
+    {
+        float x=origin.x,z=origin.z;
+        // Powered rollers pass through the centre aperture. Cabinets sit outside the
+        // 1.0 m product width; the overhead bridge maintains about 1.2 m clear height.
+        foreach(int side in new int[]{-1,1})
+            Box("Automatic carton taper / sealer side cabinet",new Vector3(x+side*.68f,1.42f,z),
+                new Vector3(.24f,1.16f,1.80f),blue);
+        Box("Automatic carton taper / sealer overhead bridge",new Vector3(x,2.12f,z),
+            new Vector3(1.55f,.24f,1.92f),blue);
+        foreach(int side in new int[]{-1,1})
+        foreach(int end in new int[]{-1,1})
+        {
+            // Leg top touches the cabinet underside at y=.84 without penetrating it.
+            Vector3 p=new Vector3(x+side*.68f,.42f,z+end*.68f);
+            Box("Carton sealer floor support leg",p,new Vector3(.10f,.84f,.10f),darkSteel);
+            Box("Carton sealer anchor foot",new Vector3(p.x,.045f,p.z),new Vector3(.22f,.07f,.22f),steel);
+        }
+        Box("Sealer automatic vision and tape head",new Vector3(x-.88f,1.42f,z),
+            new Vector3(.16f,.28f,.22f),stainless);
+        Box("Sealer infeed sensor",new Vector3(x,1.94f,z-.92f),new Vector3(1.15f,.08f,.06f),darkSteel);
+        Box("Sealer outfeed sensor",new Vector3(x,1.94f,z+.92f),new Vector3(1.15f,.08f,.06f),darkSteel);
     }
     static void Bench(string name, Vector3 p, Vector3 size)
     {
@@ -699,26 +889,43 @@ public static class OCRAWarehouseBuilder
     }
     static void PalletLoad(string name,Vector3 p,float sx,float sz,float h,int rows,int cols)
     {
-        Box(name+" timber pallet deck",new Vector3(p.x,.09f,p.z),new Vector3(sx,.16f,sz),carton);
-        for(int i=0;i<3;i++) Box(name+" pallet bearer",new Vector3(p.x-sx*.34f+i*sx*.34f,.035f,p.z),new Vector3(.12f,.07f,sz*.92f),darkSteel);
-        float cw = sx / cols * .94f, cd = sz / rows * .94f, ch = h / 2f;
-        float palletTop = .17f; // pallet deck top: centre .09 m + half thickness .08 m
-        for (int layer = 0; layer < 2; layer++)
-        for (int r = 0; r < rows; r++)
-        for (int c = 0; c < cols; c++)
+        // p.y is the actual pallet underside datum. Stringers and deck are stacked
+        // edge-to-edge rather than intersecting; the same helper supports floor and
+        // roller-conveyor staging heights.
+        float palletTop=p.y+.16f;
+        for(int i=0;i<3;i++)
+            Box(name+" pallet bearer",new Vector3(p.x-sx*.34f+i*sx*.34f,p.y+.045f,p.z),
+                new Vector3(.12f,.09f,sz*.92f),darkSteel);
+        Box(name+" timber pallet deck",new Vector3(p.x,p.y+.125f,p.z),
+            new Vector3(sx,.07f,sz),carton);
+
+        float cw=sx/cols*.94f,cd=sz/rows*.94f,ch=h/2f;
+        for(int layer=0;layer<2;layer++)
+        for(int r=0;r<rows;r++)
+        for(int col=0;col<cols;col++)
         {
-            float px = p.x - sx * .5f + cw * .5f + c * (sx / cols);
-            float pz = p.z - sz * .5f + cd * .5f + r * (sz / rows);
-            float py = palletTop + ch * .5f + layer * ch;
-            Box(name + " carton L" + layer + " R" + r + " C" + c,
-                new Vector3(px, py, pz), new Vector3(cw, ch, cd), carton);
+            float px=p.x-sx*.5f+cw*.5f+col*(sx/cols);
+            float pz=p.z-sz*.5f+cd*.5f+r*(sz/rows);
+            float py=palletTop+ch*.5f+layer*ch;
+            Box(name+" carton L"+layer+" R"+r+" C"+col,
+                new Vector3(px,py,pz),new Vector3(cw,ch,cd),carton);
         }
-        // Four thin transparent wrap faces run from pallet deck to top of load.
-        for (int x = -1; x <= 1; x += 2)
-        for (int z = -1; z <= 1; z += 2)
-            Box(name + " stretch wrap corner",
-                new Vector3(p.x + x * sx * .485f, palletTop + h * .5f, p.z + z * sz * .485f),
-                new Vector3(.012f, h, .012f), glass);
+        for(int x=-1;x<=1;x+=2)
+        for(int z=-1;z<=1;z+=2)
+            Box(name+" stretch wrap corner",
+                new Vector3(p.x+x*sx*.485f,palletTop+h*.5f,p.z+z*sz*.485f),
+                new Vector3(.012f,h,.012f),glass);
+    }
+
+    static void BuildEmptyPalletOnRoller(Vector3 underside)
+    {
+        const float sx=1.2f,sz=1.0f;
+        for(int i=0;i<3;i++)
+            Box("Empty pallet magazine stringer",
+                new Vector3(underside.x-sx*.34f+i*sx*.34f,underside.y+.045f,underside.z),
+                new Vector3(.12f,.09f,sz*.92f),darkSteel);
+        Box("Empty pallet magazine deck",new Vector3(underside.x,underside.y+.125f,underside.z),
+            new Vector3(sx,.07f,sz),carton);
     }
     static void BuildRackRow(Vector3 origin,int bays,int levels)
     {
@@ -755,45 +962,46 @@ public static class OCRAWarehouseBuilder
         // Dedicated OCRA observation envelope around the two manual packing cells.
         // The workbenches and 5 kg test cartons are created by BuildProcessFlow/PackingStation.
         // This method adds measurable reference geometry and task-location markers only.
-        Box("OCRA workcell observation boundary front", new Vector3(7, .045f, -2.35f), new Vector3(14.5f, .035f, .06f), safetyYellow);
-        Box("OCRA workcell observation boundary rear", new Vector3(7, .045f, 4.55f), new Vector3(14.5f, .035f, .06f), safetyYellow);
-        Box("OCRA workcell observation boundary left", new Vector3(-.25f, .045f, 1.1f), new Vector3(.06f, .035f, 6.9f), safetyYellow);
-        Box("OCRA workcell observation boundary right", new Vector3(14.25f, .045f, 1.1f), new Vector3(.06f, .035f, 6.9f), safetyYellow);
+        FloorMarkingBox("OCRA workcell observation boundary front west",new Vector3(1.625f,.008f,-2.35f),new Vector3(3.75f,.006f,.06f),safetyYellow);
+        FloorMarkingBox("OCRA workcell observation boundary front centre",new Vector3(7f,.008f,-2.35f),new Vector3(5f,.006f,.06f),safetyYellow);
+        FloorMarkingBox("OCRA workcell observation boundary front east",new Vector3(12.375f,.008f,-2.35f),new Vector3(3.75f,.006f,.06f),safetyYellow);
+        // Split the rear observation boundary around the powered merge conveyor at x=9.
+        FloorMarkingBox("OCRA workcell observation boundary rear west",new Vector3(4.075f,.008f,4.55f),new Vector3(8.65f,.006f,.06f),safetyYellow);
+        FloorMarkingBox("OCRA workcell observation boundary rear east",new Vector3(11.925f,.008f,4.55f),new Vector3(4.65f,.006f,.06f),safetyYellow);
+        FloorMarkingBox("OCRA workcell observation boundary left",new Vector3(-.25f,.008f,1.1f),new Vector3(.06f,.006f,6.9f),safetyYellow);
+        FloorMarkingBox("OCRA workcell observation boundary right",new Vector3(14.25f,.008f,1.1f),new Vector3(.06f,.006f,6.9f),safetyYellow);
 
-        // Floor reference grid at 0.5 m spacing for camera/mocap calibration and reach analysis.
-        for (int i = 0; i <= 12; i++)
+        // Compact 2 m x 2 m calibration square is kept in the clear west-side
+        // survey pocket, not beneath the conveyors or packing benches.
+        for(int i=0;i<=4;i++)
         {
-            float x = .5f + i * 1.0f;
-            Box("OCRA floor calibration longitudinal", new Vector3(x, .035f, 1.1f),
-                new Vector3(.012f, .012f, 5.8f), white);
+            float x=-20f+i*.5f;
+            FloorMarkingBox("Mocap calibration grid longitudinal",new Vector3(x,.006f,3f),
+                new Vector3(.012f,.004f,2f),white);
         }
-        for (int j = 0; j <= 6; j++)
+        for(int j=0;j<=4;j++)
         {
-            float z = -1.8f + j * 1.0f;
-            Box("OCRA floor calibration transverse", new Vector3(7f, .036f, z),
-                new Vector3(13.0f, .012f, .012f), white);
-        }
-
-        // Source, hand-transfer and destination markers at each packing cell.
-        foreach (float x in new float[] { 4f, 10f })
-        {
-            Cylinder("OCRA SOURCE position marker", new Vector3(x - 1.35f, .07f, 1f),
-                new Vector3(.22f, .04f, .22f), green);
-            Cylinder("OCRA PLACE position marker", new Vector3(x + 1.35f, .07f, 1f),
-                new Vector3(.22f, .04f, .22f), safetyOrange);
-            Label("PICK", new Vector3(x - 1.35f, .10f, .72f), new Vector3(90, 0, 0), .10f, Color.white);
-            Label("PLACE", new Vector3(x + 1.35f, .10f, .72f), new Vector3(90, 0, 0), .10f, Color.black);
+            float z=2f+j*.5f;
+            FloorMarkingBox("Mocap calibration grid transverse",new Vector3(-19f,.006f,z),
+                new Vector3(2f,.004f,.012f),white);
         }
 
-        // A calibration mast and reference spheres for external motion-capture alignment.
-        Box("Mocap calibration mast", new Vector3(-.1f, 1.4f, 4.0f),
-            new Vector3(.06f, 2.8f, .06f), darkSteel);
-        Cylinder("Mocap calibration target upper", new Vector3(-.1f, 2.75f, 4.0f),
-            new Vector3(.12f, .12f, .12f), red);
-        Cylinder("Mocap calibration target lower", new Vector3(-.1f, .25f, 4.0f),
-            new Vector3(.12f, .12f, .12f), green);
-        Label("MOCAP ORIGIN / CALIBRATION", new Vector3(-.1f, 3.0f, 4.0f),
-            new Vector3(0, 90, 0), .10f, Color.black);
+        // Source and destination reference markers align with the actual tote centres.
+        foreach(float x in new float[]{4f,10f})
+        {
+            FloorMarkingCylinder("OCRA SOURCE position marker",new Vector3(x-1.55f,.006f,.48f),
+                new Vector3(.22f,.006f,.22f),green);
+            FloorMarkingCylinder("OCRA PLACE position marker",new Vector3(x+1.55f,.006f,.48f),
+                new Vector3(.22f,.006f,.22f),safetyOrange);
+        }
+
+        // External motion-capture reference mast stays inside the calibration pocket.
+        Box("Mocap calibration mast",new Vector3(-19f,1.4f,3f),
+            new Vector3(.06f,2.8f,.06f),darkSteel);
+        Cylinder("Mocap calibration target upper",new Vector3(-19f,2.75f,3f),
+            new Vector3(.12f,.12f,.12f),red);
+        Cylinder("Mocap calibration target lower",new Vector3(-19f,.25f,3f),
+            new Vector3(.12f,.12f,.12f),green);
     }
 
 
@@ -803,47 +1011,50 @@ public static class OCRAWarehouseBuilder
         foreach (float x in new float[] { 4f, 10f })
         {
             // Floor reach-distance bands around the operator's standing position.
-            Cylinder("OCRA neutral reach reference", new Vector3(x, .045f, -.25f),
-                new Vector3(1.0f, .018f, 1.0f), green);
-            Cylinder("OCRA extended reach reference", new Vector3(x, .048f, -.25f),
-                new Vector3(1.65f, .018f, 1.65f), safetyYellow);
-            Box("OCRA operator standing mat", new Vector3(x, .055f, -1.15f),
-                new Vector3(.85f, .035f, .65f), darkSteel);
+            FloorMarkingCylinder("OCRA neutral reach reference",new Vector3(x,.009f,-1.15f),
+                new Vector3(1.0f,.006f,1.0f),green);
+            FloorMarkingCylinder("OCRA extended reach reference",new Vector3(x,.009f,-1.15f),
+                new Vector3(1.65f,.006f,1.65f),safetyYellow);
+            FloorMarkingBox("OCRA operator standing mat",new Vector3(x,.012f,-1.15f),
+                new Vector3(.85f,.020f,.65f),darkSteel);
             // Adjustable lift table / source tote platform to reduce low-level pickup.
-            Box("Height adjustable source lift platform", new Vector3(x - 1.35f, .56f, 0f),
-                new Vector3(.88f, .10f, .88f), stainless);
-            Box("Lift table scissor support", new Vector3(x - 1.35f, .30f, 0f),
-                new Vector3(.55f, .42f, .08f), darkSteel);
-            Box("Height adjustable destination stand", new Vector3(x + 1.35f, .56f, 0f),
-                new Vector3(.88f, .10f, .88f), stainless);
-            // Hand-level approach indicators, not simulated hand paths.
-            Box("Hand approach marker left", new Vector3(x - .28f, 1.02f, -.55f),
-                new Vector3(.06f, .06f, .06f), green);
-            Box("Hand approach marker right", new Vector3(x + .28f, 1.02f, -.55f),
-                new Vector3(.06f, .06f, .06f), green);
+            Box("Height adjustable source lift platform",new Vector3(x-1.55f,.715f,0f),
+                new Vector3(.88f,.10f,.88f),stainless);
+            Box("Lift table scissor support",new Vector3(x-1.55f,.505f,0f),
+                new Vector3(.55f,.42f,.08f),darkSteel);
+            Box("Height adjustable destination stand",new Vector3(x+1.55f,.715f,0f),
+                new Vector3(.88f,.10f,.88f),stainless);
+            // Runtime hand poses come from the worker rig; no static floating hand markers.
         }
 
         // Distinct visible pinch / crush hazard locations at conveyor transfers.
-        foreach (float x in new float[] { -3f, 9f, 13.2f })
+        Vector3[] pinchPoints = {
+            new Vector3(-3f,0f,-2.5f),   // inbound-to-transfer elbow
+            new Vector3(9f,0f,3f),      // pack-feed-to-merge elbow
+            new Vector3(14.5f,0f,6.1f)  // inspection/reject diverter
+        };
+        // High-contrast diagonal hatch pads sit beside (not on top of) the belts.
+        BuildHazardHatching("Inbound transfer pinch-point hatch",new Vector3(-1.9f,.008f,-2.5f),.90f,.48f);
+        BuildHazardHatching("Pack merge pinch-point hatch",new Vector3(9.85f,.008f,3.0f),.90f,.48f);
+        BuildHazardHatching("Inspection reject-diverter hatch",new Vector3(14.5f,.008f,5.05f),.90f,.48f);
+        foreach(Vector3 point in pinchPoints)
         {
-            Box("Conveyor pinch hazard yellow black floor marking", new Vector3(x, .075f, 2.45f),
-                new Vector3(.9f, .035f, .22f), safetyYellow);
-            Box("Conveyor pinch hazard black stripe", new Vector3(x, .098f, 2.45f),
-                new Vector3(.12f, .02f, .24f), darkSteel);
-            var hz = new GameObject("HAZARD_VOLUME_CONVEYOR_PINCH");
-            hz.transform.SetParent(root, false);
-            hz.transform.localPosition = new Vector3(x, 1.0f, 2.45f);
-            var bc = hz.AddComponent<BoxCollider>(); bc.isTrigger = true; bc.size = new Vector3(.9f, 1.8f, .8f);
-            var monitor = hz.AddComponent<OCRAHazardVolume>();
-            monitor.hazard = "Conveyor transfer nip / pinch point";
-            monitor.eventCode = "CONVEYOR_PINCH_ZONE_ENTRY";
+            var hz=new GameObject("HAZARD_VOLUME_CONVEYOR_PINCH");
+            hz.transform.SetParent(root,false);
+            hz.transform.localPosition=new Vector3(point.x,1.0f,point.z);
+            var bc=hz.AddComponent<BoxCollider>();
+            bc.isTrigger=true;
+            bc.size=new Vector3(.9f,1.8f,.8f);
+            var monitor=hz.AddComponent<OCRAHazardVolume>();
+            monitor.hazard="Conveyor transfer nip / pinch point";
+            monitor.eventCode="CONVEYOR_PINCH_ZONE_ENTRY";
         }
 
         // Slip/trip and manual-handling boundary markers around the pack-cell approach.
-        Box("Keep-clear floor boundary", new Vector3(7f, .07f, -2.15f), new Vector3(13f, .025f, .08f), red);
-        Box("Keep-clear floor boundary", new Vector3(7f, .07f, 4.5f), new Vector3(13f, .025f, .08f), red);
-        Box("Trip hazard floor marker", new Vector3(-5f, .065f, -4.0f), new Vector3(1.1f, .025f, .16f), safetyYellow);
-        Box("Trip hazard floor marker", new Vector3(15.8f, .065f, -4.0f), new Vector3(1.1f, .025f, .16f), safetyYellow);
+        // Pinch-point warning hatching is localized beside the conveyor transfers.
+        // Remove the old long red bars that crossed process flow and pedestrian access.
+        AddFloorDirectionArrow("Pedestrian gate entry marking A",new Vector3(4f,0,-1.25f),Vector3.forward,.40f,.20f,white);
+        AddFloorDirectionArrow("Pedestrian gate entry marking B",new Vector3(10f,0,-1.25f),Vector3.forward,.40f,.20f,white);
 
         // Runtime exposure monitor samples hand height and reach proxy; not a validated OCRA score.
         var monitorRoot = new GameObject("OCRA_EXPOSURE_MONITOR");
@@ -852,18 +1063,74 @@ public static class OCRAWarehouseBuilder
         exposure.headOrUpperTrunkProxy = null; // assigned to XR camera in BuildQuestStation
     }
 
+    static void BuildHazardHatching(string name,Vector3 centre,float length,float width)
+    {
+        // Alternate yellow/black diagonal bars form a compact machinery boundary pad.
+        const int count=7;
+        float pitch=length/count;
+        for(int i=0;i<count;i++)
+        {
+            Material stripe=(i%2==0) ? safetyYellow : darkSteel;
+            GameObject bar=FloorMarkingBox(name+" diagonal safety stripe",
+                new Vector3(centre.x-length*.5f+pitch*(i+.5f),centre.y,centre.z),
+                new Vector3(pitch*.58f,.006f,width),stripe);
+            bar.transform.rotation=Quaternion.Euler(0f,35f,0f);
+        }
+    }
+
+    static void AddFloorDirectionArrow(string name,Vector3 centre,Vector3 direction,float length,float width,Material material)
+    {
+        direction=Vector3.ProjectOnPlane(direction,Vector3.up).normalized;
+        if(direction.sqrMagnitude<.001f)return;
+        GameObject arrow=new GameObject(name);
+        arrow.transform.SetParent(root,false);
+        arrow.transform.position=new Vector3(centre.x,.004f,centre.z);
+        arrow.transform.rotation=Quaternion.LookRotation(direction,Vector3.up);
+        float halfW=width*.5f, halfL=length*.5f;
+        Vector3[] vertices={
+            new Vector3(-halfW,0,-halfL), new Vector3(halfW,0,-halfL),
+            new Vector3(halfW,0,length*.12f), new Vector3(width*.95f,0,length*.12f),
+            new Vector3(0,0,halfL), new Vector3(-width*.95f,0,length*.12f),
+            new Vector3(-halfW,0,length*.12f)
+        };
+        int[] triangles={0,2,1,0,6,2,6,3,2,6,4,3,6,5,4};
+        Mesh mesh=new Mesh(); mesh.name=name+" marking mesh";
+        mesh.vertices=vertices; mesh.triangles=triangles; mesh.RecalculateNormals(); mesh.RecalculateBounds();
+        arrow.AddComponent<MeshFilter>().sharedMesh=mesh;
+        arrow.AddComponent<MeshRenderer>().sharedMaterial=material;
+    }
+
     static void BuildSafetyAndSignage()
     {
-        // Continuous green pedestrian spine, zebra crossings and protected pedestrian route.
-        Box("MAIN_GREEN_PEDESTRIAN_SPINE",new Vector3(0,.025f,-12.0f),new Vector3(39,.05f,1.6f),green);
-        for(int x=-19;x<=19;x+=2)
+        // Main pedestrian aisle sits between the south wall and south portal-column row.
+        // Direct access spurs lead to the two manual cells via dedicated barrier gates.
+        FloorMarkingBox("MAIN_GREEN_PEDESTRIAN_SPINE",new Vector3(0,.004f,-13.25f),new Vector3(39,.008f,1.2f),green);
+        // Continuous 50 mm white lines contain the walkway between the dock bumpers
+        // and the south portal-column row; neither is crossed by the route.
+        FloorMarkingBox("Pedestrian spine edge north",new Vector3(0,.034f,-12.65f),new Vector3(39f,.012f,.05f),white);
+        FloorMarkingBox("Pedestrian spine edge south",new Vector3(0,.034f,-13.85f),new Vector3(39f,.012f,.05f),white);
+        foreach(float stationX in new float[]{4f,10f})
         {
-            Box("Walkway edge marking",new Vector3(x,.06f,-11.12f),new Vector3(1.1f,.025f,.07f),white);
-            Box("Walkway edge marking",new Vector3(x,.06f,-12.88f),new Vector3(1.1f,.025f,.07f),white);
+            // 1 m clear pedestrian spurs run from the perimeter spine through the
+            // designated gates to the operator standing mats at the workcells.
+            FloorMarkingBox("Pedestrian aisle access spur",new Vector3(stationX,.004f,-7.10f),new Vector3(1.0f,.008f,12.8f),green);
+            for(int i=0;i<5;i++)
+                FloorMarkingBox("Pedestrian gate threshold stripe",new Vector3(stationX-.36f+i*.18f,.01f,-1.82f),new Vector3(.10f,.006f,.58f),white);
+            AddFloorDirectionArrow("Pedestrian access spur direction",new Vector3(stationX,0f,-6.0f),Vector3.forward,.52f,.24f,white);
         }
-        Label("PEDESTRIAN ONLY  /  KEEP CLEAR",new Vector3(0,.08f,-12),new Vector3(90,0,0),.18f,Color.white);
-        // Marked pedestrian crossings across conveyor transfer route.
-        for(int i=0;i<7;i++) Box("Zebra crossing stripe",new Vector3(-1.5f+i*.5f,.065f,-4.8f),new Vector3(.22f,.025f,1.4f),white);
+        // Small direction chevrons identify the actual material sequence. No oversized
+        // wall text: arrows sit beside the relevant conveyor, transfer and work zone.
+        AddFloorDirectionArrow("Inbound process direction marking",new Vector3(-8f,0,-3.28f),Vector3.right,.62f,.28f,white);
+        AddFloorDirectionArrow("Transfer process direction marking",new Vector3(-3.78f,0,.20f),Vector3.forward,.62f,.28f,white);
+        AddFloorDirectionArrow("Pack feed process direction marking",new Vector3(1f,0,4.12f),Vector3.right,.62f,.28f,white);
+        AddFloorDirectionArrow("Cell A takeaway direction marking",new Vector3(6.15f,0,.70f),Vector3.forward,.54f,.24f,white);
+        AddFloorDirectionArrow("Cell B takeaway direction marking",new Vector3(12.15f,0,.70f),Vector3.forward,.54f,.24f,white);
+        AddFloorDirectionArrow("Sealer merge direction marking",new Vector3(9.82f,0,4.8f),Vector3.forward,.62f,.28f,white);
+        AddFloorDirectionArrow("Inspection line direction marking",new Vector3(12.4f,0,7.12f),Vector3.right,.62f,.28f,white);
+        AddFloorDirectionArrow("Reject spur direction marking",new Vector3(15.53f,0,6.42f),new Vector3(1f,0f,1.4f),.48f,.22f,safetyYellow);
+        AddFloorDirectionArrow("Palletiser infeed direction marking",new Vector3(17.45f,0,7.18f),Vector3.right,.62f,.28f,white);
+        AddFloorDirectionArrow("Palletiser outfeed direction marking",new Vector3(21.05f,0,2.85f),Vector3.back,.62f,.28f,white);
+        // No zebra stripes are painted across a conveyor where there is no pedestrian crossing.
         // Fixed conveyor guard arranged PARALLEL to the pack-feed belt.
         // The previous single transverse fence visually cut across the production route.
         // The belt centreline is z=3.0 m; belt width is 1.0 m. Guard panels sit outside
@@ -875,56 +1142,86 @@ public static class OCRAWarehouseBuilder
         float guardHeight = 2.05f;
         float guardPanelPitch = 1.0f;
 
-        for (float x = guardStartX; x <= guardEndX + .001f; x += guardPanelPitch)
+        for(float x=guardStartX;x<=guardEndX+.001f;x+=guardPanelPitch)
         {
-            foreach (float z in new float[] { guardNearZ, guardFarZ })
+            foreach(float z in new float[]{guardNearZ,guardFarZ})
             {
-                Box("Pack conveyor guard upright",
-                    new Vector3(x, guardHeight * .5f, z),
-                    new Vector3(.07f, guardHeight, .07f), safetyYellow);
-                Box("Pack conveyor guard foot plate",
-                    new Vector3(x, .045f, z),
-                    new Vector3(.20f, .07f, .20f), steel);
+                // The Cell A takeaway spur crosses the near-side guard at x=5.55.
+                // Omit the two standard posts only on that side and install exact
+                // jamb posts outside the 720 mm conveyor/side-channel envelope.
+                bool insideCellATransfer=Mathf.Abs(z-guardNearZ)<.01f &&
+                    (Mathf.Abs(x-5f)<.01f || Mathf.Abs(x-6f)<.01f);
+                if(insideCellATransfer) continue;
+                Box("Pack conveyor guard upright",new Vector3(x,guardHeight*.5f,z),
+                    new Vector3(.07f,guardHeight,.07f),safetyYellow);
+                Box("Pack conveyor guard foot plate",new Vector3(x,.045f,z),
+                    new Vector3(.20f,.07f,.20f),steel);
             }
         }
-
-        // Parallel top and mid rails on both sides; no rail crosses the belt.
-        foreach (float z in new float[] { guardNearZ, guardFarZ })
+        foreach(float x in new float[]{5.05f,6.05f})
         {
-            Box("Pack conveyor guard top rail",
-                new Vector3((guardStartX + guardEndX) * .5f, 2.02f, z),
-                new Vector3(guardEndX - guardStartX, .08f, .08f), safetyYellow);
-            Box("Pack conveyor guard mid rail",
-                new Vector3((guardStartX + guardEndX) * .5f, 1.02f, z),
-                new Vector3(guardEndX - guardStartX, .06f, .06f), safetyYellow);
+            Box("Pack conveyor spur transfer gate jamb",new Vector3(x,guardHeight*.5f,guardNearZ),
+                new Vector3(.07f,guardHeight,.07f),safetyYellow);
+            Box("Pack conveyor spur transfer gate jamb foot",new Vector3(x,.045f,guardNearZ),
+                new Vector3(.20f,.07f,.20f),steel);
+        }
 
-            // Mesh panels are parallel to product travel, not across it.
-            for (float x = guardStartX + .12f; x < guardEndX; x += .12f)
-                Box("Pack conveyor guard vertical mesh wire",
-                    new Vector3(x, 1.48f, z),
-                    new Vector3(.012f, .88f, .018f), darkSteel);
-            for (float y = 1.12f; y <= 1.88f; y += .12f)
-                Box("Pack conveyor guard horizontal mesh wire",
-                    new Vector3((guardStartX + guardEndX) * .5f, y, z),
-                    new Vector3(guardEndX - guardStartX - .08f, .012f, .018f), darkSteel);
+        // Parallel rails and mesh stay on the two guard planes. On the near side,
+        // the rail/mesh/toe-kick is split to leave a clear transfer portal over the
+        // Cell A spur; the far side remains continuously guarded.
+        foreach(float z in new float[]{guardNearZ,guardFarZ})
+        {
+            bool transferSide=Mathf.Abs(z-guardNearZ)<.01f;
+            if(transferSide)
+            {
+                BuildGuardRailSegment("Pack conveyor guard top rail west",guardStartX,5.05f,2.02f,z,.08f,.08f,safetyYellow);
+                BuildGuardRailSegment("Pack conveyor guard top rail east",6.05f,guardEndX,2.02f,z,.08f,.08f,safetyYellow);
+                BuildGuardRailSegment("Pack conveyor guard mid rail west",guardStartX,5.05f,1.02f,z,.06f,.06f,safetyYellow);
+                BuildGuardRailSegment("Pack conveyor guard mid rail east",6.05f,guardEndX,1.02f,z,.06f,.06f,safetyYellow);
+            }
+            else
+            {
+                BuildGuardRailSegment("Pack conveyor guard top rail",guardStartX,guardEndX,2.02f,z,.08f,.08f,safetyYellow);
+                BuildGuardRailSegment("Pack conveyor guard mid rail",guardStartX,guardEndX,1.02f,z,.06f,.06f,safetyYellow);
+            }
 
-            // Toe-kick remains outside the roller/belt footprint.
-            Box("Pack conveyor guard toe kick",
-                new Vector3((guardStartX + guardEndX) * .5f, .16f, z),
-                new Vector3(guardEndX - guardStartX - .08f, .22f, .06f), steel);
+            for(float x=guardStartX+.12f;x<guardEndX;x+=.12f)
+            {
+                if(transferSide && x>5.00f && x<6.10f) continue;
+                Box("Pack conveyor guard vertical mesh wire",new Vector3(x,1.48f,z),
+                    new Vector3(.012f,.88f,.018f),darkSteel);
+            }
+
+            for(float y=1.12f;y<=1.88f;y+=.12f)
+            {
+                if(transferSide)
+                {
+                    BuildGuardRailSegment("Pack conveyor guard horizontal mesh west",guardStartX,5.05f,y,z,.012f,.018f,darkSteel);
+                    BuildGuardRailSegment("Pack conveyor guard horizontal mesh east",6.05f,guardEndX,y,z,.012f,.018f,darkSteel);
+                }
+                else
+                    BuildGuardRailSegment("Pack conveyor guard horizontal mesh",guardStartX,guardEndX,y,z,.012f,.018f,darkSteel);
+            }
+
+            if(transferSide)
+            {
+                BuildGuardRailSegment("Pack conveyor guard toe kick west",guardStartX,5.05f,.16f,z,.22f,.06f,steel);
+                BuildGuardRailSegment("Pack conveyor guard toe kick east",6.05f,guardEndX,.16f,z,.22f,.06f,steel);
+            }
+            else
+                BuildGuardRailSegment("Pack conveyor guard toe kick",guardStartX,guardEndX,.16f,z,.22f,.06f,steel);
         }
 
         // Clearly marked open infeed and outfeed portals: no mesh, posts or crossbar
         // across the belt at x=-2 or x=8.
         foreach (float xPortal in new float[] { guardStartX, guardEndX })
         {
-            Box("Pack conveyor portal warning floor line",
-                new Vector3(xPortal, .025f, 3.0f),
-                new Vector3(.06f, .025f, 1.35f), safetyYellow);
+            FloorMarkingBox("Pack conveyor portal warning floor line",new Vector3(xPortal,.006f,3.0f),
+                new Vector3(.06f,.012f,1.35f),safetyYellow);
         }
 
         // Emergency stop stations and visual warning stacks.
-        foreach(float x in new float[]{2.5f,8.5f,13.0f})
+        foreach(float x in new float[]{2.5f,6.5f,13.0f})
         {
             Cylinder("Emergency stop mushroom red",new Vector3(x,1.2f,4.05f),new Vector3(.18f,.12f,.18f),red);
             Box("Emergency stop yellow backing",new Vector3(x,1.05f,4.05f),new Vector3(.38f,.10f,.38f),safetyYellow);
@@ -935,7 +1232,7 @@ public static class OCRAWarehouseBuilder
             Cylinder("Stack light green",new Vector3(x,2.28f,4.2f),new Vector3(.12f,.12f,.12f),green);
         }
         // Hazard floor hatching around machinery; visually distinct from the pedestrian lane.
-        for(int i=0;i<18;i++) Box("Yellow hazard hatch",new Vector3(-1+i*.75f,.07f,5.15f),new Vector3(.28f,.025f,.08f),safetyYellow);
+        // Hazard hatch pads are generated beside the actual transfer and diverter points.
         Label("PPE REQUIRED",new Vector3(-18,3.4f,14.82f),new Vector3(0,180,0),.25f,Color.red);
         Label("MANUAL HANDLING CELL  /  5 kg TEST LOAD",new Vector3(7,3.4f,14.82f),new Vector3(0,180,0),.22f,Color.black);
         Label("NO VEHICLE ROUTE THROUGH OCRA CELL",new Vector3(17,3.4f,14.82f),new Vector3(0,180,0),.18f,Color.red);
@@ -943,19 +1240,29 @@ public static class OCRAWarehouseBuilder
         for(int x=1;x<=13;x+=2)
         {
             Box("OCRA cell barrier post",new Vector3(x,.7f,-1.8f),new Vector3(.07f,1.4f,.07f),safetyYellow);
-            if(x<12) Box("OCRA cell barrier rail",new Vector3(x+1,.9f,-1.8f),new Vector3(2,.06f,.06f),safetyYellow);
+            int railCentre=x+1;
+            // Purpose-built access openings align with the pedestrian spurs.
+            if(x<12 && railCentre!=4 && railCentre!=10)
+                Box("OCRA cell barrier rail",new Vector3(railCentre,.9f,-1.8f),new Vector3(2,.06f,.06f),safetyYellow);
         }
-        Box("OCRA cell access gate",new Vector3(0,.65f,-1.8f),new Vector3(.9f,1.3f,.06f),green);
-        Label("CONTROLLED ACCESS",new Vector3(7,1.8f,-1.8f),new Vector3(0,0,0),.13f,Color.black);
         // Fire extinguishers and first-aid station.
         Box("Fire extinguisher cabinet",new Vector3(-19,1.0f,12.8f),new Vector3(.65f,1.4f,.3f),red);
         Label("FIRE",new Vector3(-19,1.85f,12.6f),new Vector3(0,0,0),.12f,Color.red);
         Box("First aid station",new Vector3(19,1.0f,12.8f),new Vector3(.75f,1.3f,.3f),green);
         Label("FIRST AID",new Vector3(19,1.8f,12.6f),new Vector3(0,0,0),.12f,Color.green);
     }
+    static void BuildGuardRailSegment(string name,float startX,float endX,float y,float z,
+        float height,float depth,Material material)
+    {
+        float length=endX-startX;
+        if(length<.02f) return;
+        Box(name,new Vector3((startX+endX)*.5f,y,z),
+            new Vector3(length,height,depth),material);
+    }
+
     static void BuildLighting()
     {
-        for(int x=-15;x<=15;x+=6) for(int z=-9;z<=9;z+=9)
+        for(int x=-15;x<=25;x+=6) for(int z=-9;z<=9;z+=9)
         {
             // Suspended high-bay luminaire with visible roof mounting hardware.
             Box("LED highbay roof mounting crossbar",new Vector3(x,8.46f,z),
@@ -996,8 +1303,12 @@ public static class OCRAWarehouseBuilder
         controller.productCentreY = 1.02f;
         controller.startPoint = new Vector3(-12f, 1.02f, -2.5f);
         controller.xrayPoint = new Vector3(11f, 1.02f, 6.1f);
-        controller.rejectPoint = new Vector3(15.7f, .255f, 7.55f);
-        controller.acceptedPoint = new Vector3(15.55f, 1.02f, 6.1f);
+        // 120 mm-deep bin floor top is 0.14 m; a 350 mm carton rests at y=.315 m.
+        controller.rejectPoint = new Vector3(15.35f, .315f, 7.55f);
+        controller.acceptedPoint = new Vector3(19.0f, 1.02f, 6.1f);
+        var workerRig=GameObject.Find("XR_ORIGIN_QUEST_FIRST_PERSON");
+        var worker=workerRig!=null ? workerRig.GetComponent<OCRAFirstPersonWorkerController>() : null;
+        if(worker!=null) worker.productionLine=controller;
     }
 
     static void BuildQuestStation()
@@ -1011,10 +1322,36 @@ public static class OCRAWarehouseBuilder
         cam.AddComponent<Camera>(); cam.AddComponent<AudioListener>();
         var left=HandProxy("LEFT_HAND_TRACKED_PROXY",rig.transform);
         var right=HandProxy("RIGHT_HAND_TRACKED_PROXY",rig.transform);
+        AddTrackedGloveVisual(left,true);
+        AddTrackedGloveVisual(right,false);
         var tracking=rig.AddComponent<QuestTrackingRig>(); tracking.head=cam.transform; tracking.leftHand=left.transform; tracking.rightHand=right.transform;
-        var task=new GameObject("OCRA_ACTION_RECORDER"); task.transform.SetParent(root,false); var recorder=task.AddComponent<OCRAActionRecorder>();
-        var gl=left.AddComponent<XRHandBoxGrab>(); gl.handNode=UnityEngine.XR.XRNode.LeftHand; gl.handVisual=left.transform; gl.recorder=recorder;
-        var gr=right.AddComponent<XRHandBoxGrab>(); gr.handNode=UnityEngine.XR.XRNode.RightHand; gr.handVisual=right.transform; gr.recorder=recorder;
+        var task=new GameObject("OCRA_ACTION_RECORDER");
+        task.transform.SetParent(root,false);
+        var recorder=task.AddComponent<OCRAActionRecorder>();
+        var cycleRecorder=task.AddComponent<OCRAWorkCycleRecorder>();
+        recorder.leftHand=left.transform;
+        recorder.rightHand=right.transform;
+        recorder.head=cam.transform;
+
+        // The desktop rehearsal controller is always present. It yields when Quest
+        // XR is active, leaving the tracked HMD and controller hands in charge.
+        var worker=rig.AddComponent<OCRAFirstPersonWorkerController>();
+        worker.workerCamera=cam.GetComponent<Camera>();
+        worker.leftTrackedHand=left.transform;
+        worker.rightTrackedHand=right.transform;
+        worker.actionRecorder=recorder;
+        worker.workCycleRecorder=cycleRecorder;
+
+        var gl=left.AddComponent<XRHandBoxGrab>();
+        gl.handNode=UnityEngine.XR.XRNode.LeftHand;
+        gl.handVisual=left.transform;
+        gl.recorder=recorder;
+        gl.workCycleRecorder=cycleRecorder;
+        var gr=right.AddComponent<XRHandBoxGrab>();
+        gr.handNode=UnityEngine.XR.XRNode.RightHand;
+        gr.handVisual=right.transform;
+        gr.recorder=recorder;
+        gr.workCycleRecorder=cycleRecorder;
         var exposure = root.Find("OCRA_EXPOSURE_MONITOR").GetComponent<OCRAExposureMonitor>();
         exposure.headOrUpperTrunkProxy = cam.transform;
         exposure.leftHand = left.transform; exposure.rightHand = right.transform;
@@ -1022,8 +1359,70 @@ public static class OCRAWarehouseBuilder
     }
     static GameObject HandProxy(string name,Transform parent)
     {
-        var h=GameObject.CreatePrimitive(PrimitiveType.Sphere); h.name=name; h.transform.SetParent(parent,false);
-        h.transform.localScale=Vector3.one*.09f; h.GetComponent<Collider>().isTrigger=true;
+        var h=GameObject.CreatePrimitive(PrimitiveType.Sphere);
+        h.name=name;
+        h.transform.SetParent(parent,false);
+        h.transform.localScale=Vector3.one*.09f;
+        h.GetComponent<Collider>().isTrigger=true;
+        // The tracked sphere remains as a non-rendered interaction proxy.
+        h.GetComponent<Renderer>().enabled=false;
         return h;
+    }
+
+    static void AddTrackedGloveVisual(GameObject hand,bool left)
+    {
+        Material glove=Mat("OCRA XR charcoal nitrile glove",new Color(.075f,.09f,.10f));
+        Material cuff=Mat("OCRA XR navy workwear cuff",new Color(.06f,.10f,.15f));
+
+        // Palm is positioned around the tracking origin; fingers extend along local +Z.
+        CreateHandPart(hand.transform,"Glove palm",PrimitiveType.Sphere,
+            new Vector3(0f,0f,.025f),new Vector3(.105f,.045f,.105f),Quaternion.identity,glove);
+        CreateHandPart(hand.transform,"Wrist cuff",PrimitiveType.Cylinder,
+            new Vector3(0f,0f,-.065f),new Vector3(.075f,.018f,.075f),
+            Quaternion.Euler(90f,0f,0f),cuff);
+
+        float[] spread={-.038f,-.013f,.013f,.038f};
+        float[] lengths={.095f,.112f,.108f,.088f};
+        Transform[] fingerJoints=new Transform[8];
+        for(int i=0;i<4;i++)
+        {
+            float x=spread[i],len=lengths[i];
+            fingerJoints[i*2]=CreateHandPart(hand.transform,"Glove finger "+i,PrimitiveType.Capsule,
+                new Vector3(x,.002f,.105f+len*.25f),
+                new Vector3(.020f,len*.72f,.020f),Quaternion.Euler(90f,0f,0f),glove);
+            fingerJoints[i*2+1]=CreateHandPart(hand.transform,"Glove fingertip "+i,PrimitiveType.Sphere,
+                new Vector3(x,.002f,.105f+len*.62f),
+                new Vector3(.021f,.021f,.024f),Quaternion.identity,glove);
+        }
+
+        float thumbSide=left?-1f:1f;
+        Transform[] thumbJoints=new Transform[2];
+        thumbJoints[0]=CreateHandPart(hand.transform,"Glove thumb base",PrimitiveType.Capsule,
+            new Vector3(thumbSide*.064f,-.002f,.045f),
+            new Vector3(.026f,.075f,.026f),
+            Quaternion.Euler(90f,0f,thumbSide*28f),glove);
+        thumbJoints[1]=CreateHandPart(hand.transform,"Glove thumb tip",PrimitiveType.Sphere,
+            new Vector3(thumbSide*.071f,-.002f,.085f),
+            new Vector3(.027f,.027f,.030f),Quaternion.identity,glove);
+
+        var handPose=hand.AddComponent<OCRAHandPose>();
+        handPose.fingerJoints=fingerJoints;
+        handPose.thumbJoints=thumbJoints;
+    }
+
+    static Transform CreateHandPart(Transform parent,string name,PrimitiveType type,
+        Vector3 localPosition,Vector3 localScale,Quaternion localRotation,Material material)
+    {
+        GameObject part=GameObject.CreatePrimitive(type);
+        part.name=name;
+        part.transform.SetParent(parent,false);
+        part.transform.localPosition=localPosition;
+        part.transform.localScale=localScale;
+        part.transform.localRotation=localRotation;
+        Renderer renderer=part.GetComponent<Renderer>();
+        if(renderer!=null) renderer.sharedMaterial=material;
+        Collider collider=part.GetComponent<Collider>();
+        if(collider!=null) Object.DestroyImmediate(collider);
+        return part.transform;
     }
 }

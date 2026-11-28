@@ -24,7 +24,8 @@ public sealed class OCRAWorkCycleRecorder : MonoBehaviour
     string outputPath;
     string eventPath;
     bool orientationRecorded;
-    bool scanRecorded;
+    bool inspectionRecorded;
+    bool caseClosureRecorded;
 
     void Awake()
     {
@@ -44,28 +45,44 @@ public sealed class OCRAWorkCycleRecorder : MonoBehaviour
         pickStartTime = Time.realtimeSinceStartup;
         activeBoxId = box != null ? box.name : "UnknownBox";
         orientationRecorded = false;
-        scanRecorded = false;
+        inspectionRecorded = false;
+        caseClosureRecorded = false;
         RegisterPhase("REACH_TO_SOURCE_START");
         RegisterPhase("PICK_START");
     }
 
     public void RegisterPhase(string eventName)
     {
-        if (eventName == "CARTON_ORIENTED_FOR_SCAN") orientationRecorded = true;
-        if (eventName == "BARCODE_SCAN_CONFIRM")
+        if (eventName == "CARTON_ORIENTED_FOR_MANUAL_PACKING")
+            orientationRecorded = true;
+
+        if(eventName=="MANUAL_VISUAL_QUALITY_INSPECTION")
         {
-            if (!orientationRecorded)
+            if(!orientationRecorded)
             {
-                Debug.LogWarning("[OCRA Work Cycle] Scan event rejected: carton orientation has not been recorded.", this);
+                Debug.LogWarning("[OCRA Work Cycle] Visual inspection rejected: present the carton first.",this);
                 return;
             }
-            scanRecorded = true;
+            inspectionRecorded=true;
         }
-        if (eventName == "PLACE_AND_RELEASE" && !scanRecorded)
+
+        if(eventName=="MANUAL_CASE_CLOSURE_AND_TAPE")
         {
-            Debug.LogWarning("[OCRA Work Cycle] Placement event rejected: barcode verification has not been recorded.", this);
+            if(!orientationRecorded || !inspectionRecorded)
+            {
+                Debug.LogWarning("[OCRA Work Cycle] Case closure rejected: orient and visually inspect the carton first.",this);
+                return;
+            }
+            caseClosureRecorded=true;
+        }
+
+        if(eventName=="PLACE_AND_RELEASE" &&
+            (!orientationRecorded || !inspectionRecorded || !caseClosureRecorded))
+        {
+            Debug.LogWarning("[OCRA Work Cycle] Placement rejected: orientation, visual inspection and case closure/taping are required.",this);
             return;
         }
+
         float now = Time.realtimeSinceStartup;
         float elapsed = pickStartTime < 0f ? -1f : now - pickStartTime;
         string row = string.Join(",",
@@ -77,12 +94,23 @@ public sealed class OCRAWorkCycleRecorder : MonoBehaviour
         File.AppendAllText(eventPath, row + "\r\n");
     }
 
+    public void CancelCurrentCycle(string reason)
+    {
+        if(pickStartTime<0f) return;
+        RegisterPhase("PICK_ABORTED: "+reason);
+        pickStartTime=-1f;
+        activeBoxId="";
+        orientationRecorded=false;
+        inspectionRecorded=false;
+        caseClosureRecorded=false;
+    }
+
     public void RegisterPlaceComplete(OCRABox box)
     {
         if (pickStartTime < 0f) return;
-        if (!orientationRecorded || !scanRecorded)
+        if(!orientationRecorded || !inspectionRecorded || !caseClosureRecorded)
         {
-            Debug.LogWarning("[OCRA Work Cycle] Cycle not written: orientation and simulated scan are required.", this);
+            Debug.LogWarning("[OCRA Work Cycle] Cycle not written: carton orientation, visual inspection and case closure/taping are required.",this);
             return;
         }
         float end = Time.realtimeSinceStartup;

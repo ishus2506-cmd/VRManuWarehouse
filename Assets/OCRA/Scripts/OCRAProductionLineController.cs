@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.InputSystem;
 
 /// <summary>
 /// Desktop commissioning controller for the preliminary OCRA packaging line.
@@ -63,6 +64,19 @@ public class OCRAProductionLineController : MonoBehaviour
 
     void Update()
     {
+        // The line owns its own keyboard controls so it remains operable while the
+        // worker is moving and also when the desktop worker controller yields to Quest XR.
+        Keyboard keyboard=Keyboard.current;
+        if(keyboard!=null)
+        {
+            if(keyboard.f5Key.wasPressedThisFrame) StartLine();
+            if(keyboard.f6Key.wasPressedThisFrame) StopLine();
+            if(keyboard.f7Key.wasPressedThisFrame) SpawnAccepted();
+            if(keyboard.f8Key.wasPressedThisFrame) SpawnRejected();
+            if(keyboard.f9Key.wasPressedThisFrame) TriggerEmergencyStop();
+            if(keyboard.f10Key.wasPressedThisFrame) ResetEmergencyStop();
+        }
+
         if (lineRunning && !emergencyStopped && Time.time >= nextAutoSpawn)
         {
             SpawnCarton(false);
@@ -156,9 +170,11 @@ public class OCRAProductionLineController : MonoBehaviour
             bodyStyle = new GUIStyle(GUI.skin.label) { fontSize = 12, normal = { textColor = Color.white } };
         }
         GUILayout.BeginArea(new Rect(12, 12, 300, 300), panelStyle);
-        GUILayout.Label("OCRA LINE COMMISSIONING", headingStyle);
+        // Keep line controls available while the worker is being driven. The panel is
+        // deliberately compact and remains independent from worker input/coroutines.
+        GUILayout.Label("PRODUCTION LINE", headingStyle);
         GUILayout.Label(emergencyStopped ? "STATUS: EMERGENCY STOPPED" : (lineRunning ? "STATUS: RUNNING" : "STATUS: STOPPED"), bodyStyle);
-        GUILayout.Label("In transit: " + inTransitCount + "   Accepted: " + acceptedCount + "   Rejected: " + rejectedCount, bodyStyle);
+        GUILayout.Label("In transit: " + inTransitCount + "   PASS: " + acceptedCount + "   REJECT: " + rejectedCount, bodyStyle);
         GUILayout.Space(6);
         GUILayout.BeginHorizontal();
         if (GUILayout.Button("START", GUILayout.Height(30))) StartLine();
@@ -170,7 +186,7 @@ public class OCRAProductionLineController : MonoBehaviour
         GUILayout.EndHorizontal();
         if (GUILayout.Button("EMERGENCY STOP", GUILayout.Height(34))) TriggerEmergencyStop();
         if (GUILayout.Button("Reset E-stop (line remains stopped)")) ResetEmergencyStop();
-        GUILayout.Label("Cartons are a workflow test. Select PASS/REJECT manually; this does not simulate X-ray detection.", bodyStyle);
+        GUILayout.Label("PASS / REJECT are operator-selected workflow outcomes; no inspection result is fabricated.", bodyStyle);
         GUILayout.EndArea();
     }
 }
