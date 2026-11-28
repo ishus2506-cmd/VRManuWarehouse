@@ -338,17 +338,19 @@ public static class OCRAWarehouseBuilder
         ConveyorRun("Reject spur conveyor", new Vector3(14.5f, .78f, 6.1f),
             new Vector3(1.0f, 0, 1.4f), .72f);
         // Open reject tote at the spur discharge; the carton can drop into the bin.
-        Box("Reject collection bin floor", new Vector3(15.7f, .08f, 7.55f),
-            new Vector3(.9f, .12f, .9f), darkSteel);
-        Box("Reject collection bin front wall", new Vector3(15.7f, .53f, 7.10f),
-            new Vector3(.9f, .9f, .06f), red);
-        Box("Reject collection bin rear wall", new Vector3(15.7f, .53f, 8.00f),
-            new Vector3(.9f, .9f, .06f), red);
-        Box("Reject collection bin left wall", new Vector3(15.25f, .53f, 7.55f),
-            new Vector3(.06f, .9f, .9f), red);
-        Box("Reject collection bin right wall", new Vector3(16.15f, .53f, 7.55f),
-            new Vector3(.06f, .9f, .9f), red);
-        Box("Reject bin label plate", new Vector3(15.7f, 1.02f, 7.08f),
+        // Reject tote is contained entirely outside the palletiser fence (x<16 m).
+        // The 720 mm reject spur enters the open top with clearance to the tote walls.
+        Box("Reject collection bin floor", new Vector3(15.35f, .08f, 7.55f),
+            new Vector3(1.1f, .12f, 1.0f), darkSteel);
+        Box("Reject collection bin front wall", new Vector3(15.35f, .53f, 7.05f),
+            new Vector3(1.1f, .9f, .06f), red);
+        Box("Reject collection bin rear wall", new Vector3(15.35f, .53f, 8.05f),
+            new Vector3(1.1f, .9f, .06f), red);
+        Box("Reject collection bin left wall", new Vector3(14.80f, .53f, 7.55f),
+            new Vector3(.06f, .9f, 1.0f), red);
+        Box("Reject collection bin right wall", new Vector3(15.90f, .53f, 7.55f),
+            new Vector3(.06f, .9f, 1.0f), red);
+        Box("Reject bin label plate", new Vector3(15.35f, 1.02f, 7.03f),
             new Vector3(.55f, .12f, .025f), white);
 
         // Guarded robotic palletizer cell with mesh-like repeated uprights and rails.
@@ -617,7 +619,12 @@ public static class OCRAWarehouseBuilder
         }
 
         // A compact side-mounted drive exists only on long powered runs.
-        if(length>1.8f)
+        // The sealer merge has its own integrated drive, and the accepted
+        // palletiser transfer has guarded service-side drives outside this opening.
+        // Do not generate generic side motors where they would intrude into those envelopes.
+        bool integratedDrive=name=="Packing merge conveyor" ||
+                             name=="Accepted cartons into palletiser cell";
+        if(length>1.8f && !integratedDrive)
         {
             Vector3 drive=centre-direction*(length*.28f)+sideAxis*(width*.82f)+Vector3.down*.30f;
             var motor=Box(name+" electric motor body",drive,new Vector3(.34f,.28f,.28f),blue);
@@ -1148,7 +1155,8 @@ public static class OCRAWarehouseBuilder
         controller.productCentreY = 1.02f;
         controller.startPoint = new Vector3(-12f, 1.02f, -2.5f);
         controller.xrayPoint = new Vector3(11f, 1.02f, 6.1f);
-        controller.rejectPoint = new Vector3(15.7f, .255f, 7.55f);
+        // 120 mm-deep bin floor top is 0.14 m; a 350 mm carton rests at y=.315 m.
+        controller.rejectPoint = new Vector3(15.35f, .315f, 7.55f);
         controller.acceptedPoint = new Vector3(19.0f, 1.02f, 6.1f);
         var workerRig=GameObject.Find("XR_ORIGIN_QUEST_FIRST_PERSON");
         var worker=workerRig!=null ? workerRig.GetComponent<OCRAFirstPersonWorkerController>() : null;
