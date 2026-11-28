@@ -13,9 +13,9 @@ public sealed class OCRAWorkCycleRecorder : MonoBehaviour
     [Header("Scenario metadata")]
     public string participantCode = "P01";
     public string layoutId = "A";
-    public string taskId = "HumanCentric_OrderConsolidation";
-    public string condition = "Baseline_FixedWorkstation";
-    public float nominalBoxMassKg = 5f;
+    public string taskId = "GoodsToPerson_SKU_Pick_PutToLight";
+    public string condition = "Ergonomic_GoodsToPerson";
+    public float nominalBoxMassKg = 0.5f;
 
     float pickStartTime = -1f;
     float lastCycleStart = -1f;
@@ -52,18 +52,13 @@ public sealed class OCRAWorkCycleRecorder : MonoBehaviour
     public void RegisterPhase(string eventName)
     {
         if (eventName == "CARTON_ORIENTED_FOR_SCAN") orientationRecorded = true;
-        if (eventName == "BARCODE_SCAN_CONFIRM")
-        {
-            if (!orientationRecorded)
-            {
-                Debug.LogWarning("[OCRA Work Cycle] Scan event rejected: carton orientation has not been recorded.", this);
-                return;
-            }
+        // Goods-to-person picking uses a wearable ring scanner or light-guided
+        // confirmation; a SKU does not need to be manually rotated before scanning.
+        if (eventName == "RING_SCAN_CONFIRM" || eventName == "BARCODE_SCAN_CONFIRM")
             scanRecorded = true;
-        }
         if (eventName == "PLACE_AND_RELEASE" && !scanRecorded)
         {
-            Debug.LogWarning("[OCRA Work Cycle] Placement event rejected: barcode verification has not been recorded.", this);
+            Debug.LogWarning("[OCRA Work Cycle] Placement event rejected: scan confirmation has not been recorded.", this);
             return;
         }
         float now = Time.realtimeSinceStartup;
@@ -77,12 +72,22 @@ public sealed class OCRAWorkCycleRecorder : MonoBehaviour
         File.AppendAllText(eventPath, row + "\r\n");
     }
 
+    public void RegisterPickCancelled(string reason)
+    {
+        if (pickStartTime < 0f) return;
+        RegisterPhase(reason);
+        pickStartTime = -1f;
+        activeBoxId = "";
+        orientationRecorded = false;
+        scanRecorded = false;
+    }
+
     public void RegisterPlaceComplete(OCRABox box)
     {
         if (pickStartTime < 0f) return;
-        if (!orientationRecorded || !scanRecorded)
+        if (!scanRecorded)
         {
-            Debug.LogWarning("[OCRA Work Cycle] Cycle not written: orientation and simulated scan are required.", this);
+            Debug.LogWarning("[OCRA Work Cycle] Cycle not written: scan confirmation is required.", this);
             return;
         }
         float end = Time.realtimeSinceStartup;

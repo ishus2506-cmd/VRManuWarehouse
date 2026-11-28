@@ -32,7 +32,7 @@ public static class OCRAFirstPersonWorkerSetup
         EditorSceneManager.MarkSceneDirty(SceneManager.GetActiveScene());
         EditorSceneManager.SaveScene(SceneManager.GetActiveScene());
         Selection.activeGameObject = rig;
-        EditorUtility.DisplayDialog("OCRA First-Person Setup", "Added desktop first-person walking, mouse look, visible worker forearms/gloves and a two-hand 5 kg pick/carry/place preview. Existing scene geometry and XR scripts were preserved.\n\nWASD = walk | Mouse = look (left-click to lock) | E = pick/place | C = crouch | Left Shift = slow walk | Esc = release mouse", "OK");
+        EditorUtility.DisplayDialog("OCRA First-Person Setup", "Added desktop first-person walking, mouse look, visible worker forearms/gloves and a light-SKU goods-to-person pick/scan/put preview. The study unit mass is 0.5 kg and the project caps each manual unit at 5.0 kg. Existing scene geometry and XR scripts were preserved.\n\nWASD = walk | Mouse = look (left-click to lock) | E = pick/place | C = crouch | Left Shift = slow walk | Esc = release mouse", "OK");
     }
 }
 #endif

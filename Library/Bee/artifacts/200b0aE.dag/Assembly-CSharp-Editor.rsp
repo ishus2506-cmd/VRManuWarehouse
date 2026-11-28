@@ -519,6 +519,7 @@
 "Assets/OCRA/Editor/OCRARealisticFlowAdditions.cs"
 "Assets/OCRA/Editor/OCRAWarehouseBuilder.cs"
 "Assets/OCRA/Editor/OCRAWorkerRouteRefinement.cs"
+"Assets/OCRA/Editor/OCRA_2026_ScopeRepair.cs"
 "Assets/OCRA/Editor/OCRA_Complete_Layout_Safety_Ergonomics_Upgrade.cs"
 "Assets/OCRA/Editor/OCRA_NonDestructive_ProcessAndAssessmentUpgrade.cs"
 "Assets/OCRA/Editor/OCRA_Physical_ProcessFlow_Refinement.cs"

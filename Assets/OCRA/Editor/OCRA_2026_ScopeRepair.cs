@@ -1,0 +1,836 @@
+#if UNITY_EDITOR
+using System.Collections.Generic;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+
+/// <summary>
+/// Scope-limited repair for the OCRA warehouse scene.
+/// The pass preserves the existing process equipment and worker/XR rig; it moves
+/// only the east-side end-cell family into the declared hall envelope, consolidates
+/// route markings, and introduces standard-shape process-wayfinding markers.
+/// Run after opening OCRA_Manufacturing_Warehouse.unity.
+/// </summary>
+public static class OCRA_2026_ScopeRepair
+{
+    const string RootName = "OCRA_2026_SCOPE_REPAIR";
+    const float EastInsideX = 20.25f;
+    const float EastCurrentX = 24f;
+    const float ShiftX = EastInsideX - EastCurrentX;
+    const float MaxManualLoadKg = 5f;
+    static Transform root;
+    static Material laneGreen, laneWhite, hazardYellow, processBlue, processGreen, processAmber, processRed, dark;
+
+    [MenuItem("OCRA Lab/2026 Scope Repair/Apply layout, collision, route and wayfinding repair")]
+    public static void Apply()
+    {
+        Scene scene = SceneManager.GetActiveScene();
+        GameObject factory = GameObject.Find("FACTORY_01_PRODUCTION_AND_PACKING");
+        if (!scene.IsValid() || !scene.isLoaded || factory == null)
+        {
+            EditorUtility.DisplayDialog("OCRA 2026 repair", "Open OCRA_Manufacturing_Warehouse.unity first. No changes made.", "OK");
+            return;
+        }
+
+        if (!EditorUtility.DisplayDialog("Apply OCRA scope repair",
+            "Repairs the warehouse layout, worker lane, collision setup and process boards. It also enables the commissioning conveyor: rollers animate while running, cartons travel on the line, and START/STOP remains available by mouse. Save a Git backup first.",
+            "Apply repair", "Cancel")) return;
+
+        Undo.IncrementCurrentGroup();
+        int undoGroup = Undo.GetCurrentGroup();
+        Undo.SetCurrentGroupName("OCRA 2026 warehouse scope repair");
+
+        GameObject previous = GameObject.Find(RootName);
+        if (previous != null) Undo.DestroyObjectImmediate(previous);
+        root = new GameObject(RootName).transform;
+        Undo.RegisterCreatedObjectUndo(root.gameObject, "Create OCRA scope repair");
+        root.SetParent(factory.transform, false);
+        root.localPosition = Vector3.zero;
+        root.localRotation = Quaternion.identity;
+        root.localScale = Vector3.one;
+
+        laneGreen = Mat("OCRA 2026 pedestrian safe green", new Color(.02f,.34f,.17f));
+        laneWhite = Mat("OCRA 2026 route contrast white", new Color(.93f,.95f,.92f));
+        hazardYellow = Mat("OCRA 2026 obstacle marking yellow", new Color(1f,.72f,.02f));
+        processBlue = Mat("OCRA 2026 process marker blue", new Color(.02f,.18f,.45f));
+        processGreen = Mat("OCRA 2026 accepted process green", new Color(.02f,.42f,.18f));
+        processAmber = Mat("OCRA 2026 process amber", new Color(1f,.52f,.01f));
+        processRed = Mat("OCRA 2026 reject process red", new Color(.68f,.035f,.03f));
+        dark = Mat("OCRA 2026 process sign backing", new Color(.075f,.10f,.13f));
+
+        if (!FitEastEndCellInsideHall(factory))
+        {
+            Undo.DestroyObjectImmediate(root.gameObject);
+            EditorUtility.DisplayDialog("OCRA 2026 repair", "The palletiser cell position is neither the known original nor the repaired datum. No geometry was moved. Inspect the current scene before applying this repair.", "OK");
+            return;
+        }
+        ConfigureGuardedCellFeed(factory);
+        FixWallMounts(factory);
+        ConvertTotesToOpenBins(factory);
+        ConfigureLightweightPickItems(factory);
+        FixPlayerAndTestCartonPhysics(factory);
+        ReplaceMainPedestrianSpine(factory);
+        BuildProcessWayfinding(factory);
+        ConfigureProductionLine(factory);
+        OpenOperatorAccessGate(factory);
+        RemoveLegacyProcessText(factory);
+        AddCollisionAuditComponents(factory);
+
+        EditorSceneManager.MarkSceneDirty(scene);
+        EditorSceneManager.SaveScene(scene);
+        AssetDatabase.SaveAssets();
+        Undo.CollapseUndoOperations(undoGroup);
+
+        EditorUtility.DisplayDialog("OCRA 2026 repair applied",
+            "The repair pass has been saved. The commissioning line is set to run on Play; use its START / STOP panel, and hold right mouse to look with the desktop worker. Review the scene and test the desktop and Quest paths. No Unity compilation, headset or lab motion-capture validation is claimed.",
+            "OK");
+    }
+
+    static Material Mat(string name, Color colour)
+    {
+        Shader shader = Shader.Find("Universal Render Pipeline/Lit");
+        if (shader == null) shader = Shader.Find("Standard");
+        Material m = new Material(shader) { name = name, color = colour };
+        return m;
+    }
+
+    static bool FitEastEndCellInsideHall(GameObject factory)
+    {
+        // Detect whether this is the original builder layout or the already repaired
+        // datum. This prevents a second menu run from shifting the cell twice.
+        bool atOriginalDatum = false;
+        bool atRepairedDatum = false;
+        foreach (Transform t in factory.GetComponentsInChildren<Transform>(true))
+        {
+            if (t == null || t.name != "Palletizer perimeter fence post") continue;
+            if (Mathf.Abs(t.position.x - 24f) < .08f) atOriginalDatum = true;
+            if (Mathf.Abs(t.position.x - EastInsideX) < .08f) atRepairedDatum = true;
+        }
+        if (atOriginalDatum && atRepairedDatum) return false;
+        if (!atOriginalDatum && !atRepairedDatum) return false;
+        bool translateCell = atOriginalDatum;
+
+        // The original 42 m hall is x=[-21,21]. The east cell is moved only once
+        // from x=24 to x=20.25, preserving all relative equipment geometry.
+        var names = new HashSet<string> {
+            "Palletizer perimeter fence post", "Palletizer front lower rail left",
+            "Palletizer front lower rail right", "Palletizer front upper rail left",
+            "Palletizer front upper rail right", "Palletizer front mesh vertical wire",
+            "Palletizer rear mesh vertical wire", "Palletizer rear horizontal mesh", "Palletizer left side mesh vertical wire",
+            "Palletizer rear cross mesh wire", "Palletizer front mesh horizontal left",
+            "Palletizer front mesh horizontal right", "Palletizer left side horizontal mesh",
+            "Palletizer right side horizontal mesh", "Palletizer left side upper rail",
+            "Palletizer left side lower rail", "Palletizer right side upper rail",
+            "Palletizer right side lower rail", "Palletizer rear upper rail",
+            "Palletizer rear lower rail", "Outfeed tunnel yellow side upright",
+            "Outfeed tunnel top side rail", "Outfeed tunnel lower toe kick",
+            "Outfeed tunnel side mesh vertical", "Outfeed tunnel side mesh horizontal",
+            "Outfeed tunnel roof side rail left", "Outfeed tunnel roof side rail right",
+            "Outfeed tunnel roof mesh wire", "Palletizer interlocked personnel gate frame",
+            "Palletizer personnel gate mesh wire", "Palletizer gate interlock switch",
+            "Palletizer robot base", "Palletizer robot pedestal", "Palletizer robot shoulder",
+            "Palletizer robot upper arm", "Palletizer robot elbow", "Palletizer robot forearm",
+            "Palletizer vacuum gripper", "Palletizer suction cup", "Empty pallet magazine deck",
+            "Empty pallet magazine stringer", "Palletizer turntable",
+            "Palletizer safety scanner left pedestal", "Palletizer safety scanner right pedestal",
+            "Palletizer safety scanner left head", "Palletizer safety scanner right head",
+            "Palletizer E-stop pedestal", "Palletizer emergency stop mushroom",
+            "Palletizer safety stack light mast", "Palletizer stack light segment",
+            "ROBOT CELL EXCLUSION floor boundary front", "ROBOT CELL EXCLUSION floor boundary rear",
+            "ROBOT CELL EXCLUSION floor boundary left", "ROBOT CELL EXCLUSION floor boundary right"
+        };
+        foreach (Transform t in factory.GetComponentsInChildren<Transform>(true))
+        {
+            if (!translateCell || t == null || !names.Contains(t.name)) continue;
+            if (t.position.x < 14.8f || t.position.x > 27.1f) continue;
+            Undo.RecordObject(t, "Bring east palletiser cell inside shell");
+            t.position += new Vector3(ShiftX, 0f, 0f);
+        }
+
+        // The eastern rack row and all of its loads are one contiguous family at z=6.
+        // It intrudes into the guarded robot envelope, so keep it in the scene but disabled.
+        var rackNames = new HashSet<string> {
+            "Selective rack upright", "Rack base plate", "Rack orange beam", "Rack mesh deck",
+            "Rack stored carton", "Rack rear load stop", "Rack end-of-aisle guard"
+        };
+        foreach (Transform t in factory.GetComponentsInChildren<Transform>(true))
+        {
+            if (t == null || !rackNames.Contains(t.name)) continue;
+            if (t.position.x >= 15.8f && t.position.x <= 27.0f && Mathf.Abs(t.position.z - 6f) < 1.2f)
+            {
+                // This row is inside the guarded robot-cell footprint. Move the
+                // inactive geometry inside the shell for spatial cleanliness, then
+                // disable it so it cannot collide with the robot or transfer tunnel.
+                if (translateCell)
+                {
+                    Undo.RecordObject(t, "Move unused rack geometry inside warehouse shell");
+                    t.position += new Vector3(-5.7f, 0f, 0f);
+                }
+                Undo.RecordObject(t.gameObject, "Clear rack row from guarded palletiser cell");
+                t.gameObject.SetActive(false);
+            }
+        }
+
+        // Outfeed and pallet magazine conveyor families include motors/trestles at x=21.2.
+        // Translate by the same datum so the outfeed still meets its guarded transfer tunnel.
+        string[] conveyorPrefixes = {
+            "Empty pallet magazine roller conveyor",
+            "Finished pallet outfeed rollers"
+        };
+        foreach (Transform t in factory.GetComponentsInChildren<Transform>(true))
+        {
+            if (t == null) continue;
+            bool family = false;
+            foreach (string prefix in conveyorPrefixes)
+                if (t.name.StartsWith(prefix)) { family = true; break; }
+            if (!translateCell || !family) continue;
+            Undo.RecordObject(t, "Fit east conveyor assemblies inside shell");
+            t.position += new Vector3(ShiftX, 0f, 0f);
+        }
+
+        // Existing east wall remains fixed; nothing is moved beyond x=20.25.
+        return true;
+    }
+
+    static void ConfigureGuardedCellFeed(GameObject factory)
+    {
+        // The original inspection belt ends at x=16,z=6.1. With the palletiser
+        // moved west, the west fence is now x=12.25. Open only the belt-width
+        // aperture and enclose the full conveyor section with a guarded tunnel.
+        float fenceX = EastInsideX - 8f; // west side of the 8 m palletiser frame
+        foreach (Transform t in factory.GetComponentsInChildren<Transform>(true))
+        {
+            if (t == null) continue;
+            if (t.name == "Palletizer perimeter fence post" &&
+                Mathf.Abs(t.position.x-fenceX)<.08f && Mathf.Abs(t.position.z-6f)<.08f)
+            {
+                Undo.RecordObject(t.gameObject, "Open guarded palletiser product aperture");
+                t.gameObject.SetActive(false);
+            }
+            else if (t.name == "Palletizer left side mesh vertical wire" &&
+                Mathf.Abs(t.position.x-fenceX)<.08f && t.position.z>5.05f && t.position.z<7.0f)
+            {
+                Undo.RecordObject(t.gameObject, "Open guarded palletiser product aperture");
+                t.gameObject.SetActive(false);
+            }
+            else if (t.name == "Palletizer left side horizontal mesh" &&
+                Mathf.Abs(t.position.x-fenceX)<.08f)
+            {
+                Undo.RecordObject(t.gameObject, "Split palletiser west-side mesh at product aperture");
+                t.gameObject.SetActive(false);
+            }
+        }
+
+        // Replace the removed mesh field with two intact mesh panels above and below
+        // the belt opening, retaining the original fence jambs at z=5 and z=7.
+        for (float y=.30f; y<2.0f; y+=.18f)
+        {
+            Cube("Palletiser west fence lower mesh segment", new Vector3(fenceX,y,4.74f),
+                new Vector3(.012f,.012f,1.48f), dark);
+            Cube("Palletiser west fence upper mesh segment", new Vector3(fenceX,y,8.86f),
+                new Vector3(.012f,.012f,4.28f), dark);
+        }
+
+        // The existing inspection conveyor remains in place and feeds through this
+        // 1.0 m clear product path. Side mesh and roof mesh prevent hand access.
+        float tunnelStart = fenceX;
+        float tunnelEnd = 19.05f;
+        float zNear = 5.48f, zFar = 6.72f;
+        foreach (float z in new float[] { zNear, zFar })
+        {
+            Cube("Inspection transfer tunnel lower rail", new Vector3((tunnelStart+tunnelEnd)*.5f,.20f,z),
+                new Vector3(tunnelEnd-tunnelStart,.10f,.07f), hazardYellow);
+            Cube("Inspection transfer tunnel upper rail", new Vector3((tunnelStart+tunnelEnd)*.5f,2.08f,z),
+                new Vector3(tunnelEnd-tunnelStart,.10f,.07f), hazardYellow);
+            for (float x=tunnelStart;x<tunnelEnd;x+=.22f)
+                Cube("Inspection transfer tunnel mesh upright", new Vector3(x,1.12f,z),
+                    new Vector3(.012f,1.72f,.012f), dark);
+            for (float y=.38f;y<2.0f;y+=.16f)
+                Cube("Inspection transfer tunnel mesh rail", new Vector3((tunnelStart+tunnelEnd)*.5f,y,z),
+                    new Vector3(tunnelEnd-tunnelStart,.012f,.012f), dark);
+        }
+        Cube("Inspection transfer tunnel roof rail near", new Vector3((tunnelStart+tunnelEnd)*.5f,2.12f,zNear),
+            new Vector3(tunnelEnd-tunnelStart,.08f,.08f), hazardYellow);
+        Cube("Inspection transfer tunnel roof rail far", new Vector3((tunnelStart+tunnelEnd)*.5f,2.12f,zFar),
+            new Vector3(tunnelEnd-tunnelStart,.08f,.08f), hazardYellow);
+        for (float x=tunnelStart;x<tunnelEnd;x+=.16f)
+            Cube("Inspection transfer tunnel roof mesh", new Vector3(x,2.08f,(zNear+zFar)*.5f),
+                new Vector3(.012f,.012f,zFar-zNear), dark);
+    }
+
+    static void FixWallMounts(GameObject factory)
+    {
+        // North-wall cabinets are not embedded in the wall panel and face the hall.
+        MountWallCabinet(factory, "First aid station", new Vector3(18.4f,1.12f,14.785f), new Vector3(.68f,1.05f,.18f));
+        MountWallCabinet(factory, "Fire extinguisher cabinet", new Vector3(-18.4f,1.12f,14.785f), new Vector3(.62f,1.05f,.18f));
+        PlaceTextNear(factory, "FIRST AID", new Vector3(18.4f,1.78f,14.66f), Quaternion.Euler(0,180,0));
+        PlaceTextNear(factory, "FIRE", new Vector3(-18.4f,1.78f,14.66f), Quaternion.Euler(0,180,0));
+        PlaceTextNear(factory, "PPE REQUIRED", new Vector3(-18f,3.4f,14.72f), Quaternion.Euler(0,180,0));
+        PlaceTextNear(factory, "NO VEHICLE ROUTE THROUGH OCRA CELL", new Vector3(17f,3.4f,14.72f), Quaternion.Euler(0,180,0));
+    }
+
+    static void MountWallCabinet(GameObject factory, string name, Vector3 position, Vector3 scale)
+    {
+        Transform t = FindChild(factory.transform, name);
+        if (t == null) return;
+        Undo.RecordObject(t, "Mount " + name + " correctly on wall");
+        t.position = position;
+        t.localScale = scale;
+        Collider c = t.GetComponent<Collider>();
+        if (c != null) { Undo.RecordObject(c, "Keep wall cabinet collision"); c.enabled = true; }
+    }
+
+    static void PlaceTextNear(GameObject factory, string exactText, Vector3 p, Quaternion rotation)
+    {
+        foreach (TextMesh tm in factory.GetComponentsInChildren<TextMesh>(true))
+        {
+            if (tm == null || tm.text != exactText) continue;
+            Undo.RecordObject(tm.transform, "Mount wall sign");
+            tm.transform.position = p;
+            tm.transform.rotation = rotation;
+        }
+    }
+
+
+    static void ConvertTotesToOpenBins(GameObject factory)
+    {
+        Material toteMat = Mat("OCRA open tote polymer blue", new Color(.035f,.23f,.39f));
+        foreach (Transform tote in factory.GetComponentsInChildren<Transform>(true))
+        {
+            if (tote == null || (tote.name != "Infeed tote" && tote.name != "Outfeed tote")) continue;
+            Renderer shell = tote.GetComponent<Renderer>();
+            if (shell != null) { Undo.RecordObject(shell, "Replace solid tote shell"); shell.enabled = false; }
+            Collider solid = tote.GetComponent<Collider>();
+            if (solid != null) { Undo.RecordObject(solid, "Replace solid tote collision"); solid.enabled = false; }
+
+            Vector3 p = tote.position;
+            p.y = 1.06f; // tote base at 0.81 m to meet the raised lift-table top
+            Undo.RecordObject(tote, "Set ergonomic tote working height");
+            tote.position = p;
+            Vector3 s = tote.lossyScale;
+            const float wall = .035f;
+            const float baseThickness = .04f;
+            float innerX = Mathf.Max(.1f, s.x - wall * 2f);
+            float innerZ = Mathf.Max(.1f, s.z - wall * 2f);
+            MakeTotePanel(tote.name + " open-bin floor", new Vector3(p.x, p.y - s.y*.5f + baseThickness*.5f, p.z),
+                new Vector3(s.x, baseThickness, s.z), toteMat);
+            MakeTotePanel(tote.name + " open-bin left wall", new Vector3(p.x-s.x*.5f+wall*.5f,p.y,p.z),
+                new Vector3(wall,s.y,innerZ), toteMat);
+            MakeTotePanel(tote.name + " open-bin right wall", new Vector3(p.x+s.x*.5f-wall*.5f,p.y,p.z),
+                new Vector3(wall,s.y,innerZ), toteMat);
+            MakeTotePanel(tote.name + " open-bin near wall", new Vector3(p.x,p.y,p.z-s.z*.5f+wall*.5f),
+                new Vector3(innerX,s.y,wall), toteMat);
+            MakeTotePanel(tote.name + " open-bin far wall", new Vector3(p.x,p.y,p.z+s.z*.5f-wall*.5f),
+                new Vector3(innerX,s.y,wall), toteMat);
+
+            Transform platform = FindNearestNamedChild(factory.transform,
+                tote.name == "Infeed tote" ? "Height adjustable source lift platform" : "Height adjustable destination stand",
+                p.x, .35f);
+            if (platform != null)
+            {
+                Undo.RecordObject(platform, "Raise adjustable tote lift");
+                platform.position = new Vector3(platform.position.x,.76f,platform.position.z);
+            }
+            // Tote geometry is now rebuilt at the new working height.
+        }
+
+        // The old carton side labels are no longer meaningful on a small SKU pick unit.
+        foreach (Transform t in factory.GetComponentsInChildren<Transform>(true))
+            if (t != null && (t.name == "Carton grip label left" || t.name == "Carton grip label right"))
+            {
+                Undo.RecordObject(t.gameObject, "Remove obsolete carton grip label");
+                t.gameObject.SetActive(false);
+            }
+    }
+
+    static void MakeTotePanel(string name, Vector3 position, Vector3 size, Material material)
+    {
+        GameObject g = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        g.name = name;
+        g.transform.SetParent(root, false);
+        g.transform.position = position;
+        g.transform.localScale = size;
+        g.GetComponent<Renderer>().sharedMaterial = material;
+    }
+
+    static void ConfigureLightweightPickItems(GameObject factory)
+    {
+        // Convert the two original single-box placeholders before building each
+        // source tote's repeatable light-SKU stock.
+        foreach (Transform item in factory.GetComponentsInChildren<Transform>(true))
+        {
+            if (item == null || item.name != "5KG_OCRA_TEST_CARTON") continue;
+            Undo.RecordObject(item, "Convert 5 kg carton placeholder to light SKU");
+            item.name = "OCRA_PICK_UNIT_0_5KG";
+        }
+
+        Transform[] cells = factory.GetComponentsInChildren<Transform>(true);
+        foreach (Transform cell in cells)
+        {
+            if (cell == null || (cell.name != "PACK_CELL_A" && cell.name != "PACK_CELL_B")) continue;
+            Transform sourceTote = FindChild(cell, "Infeed tote");
+            if (sourceTote == null) continue;
+
+            List<Transform> stock = new List<Transform>();
+            foreach (Transform child in cell.GetComponentsInChildren<Transform>(true))
+                if (child != null && child.name.StartsWith("OCRA_PICK_UNIT_0_5KG"))
+                    stock.Add(child);
+
+            if (stock.Count == 0) continue;
+            GameObject template = stock[0].gameObject;
+
+            // A 4 x 3 grid of individually collidable 0.5 kg units leaves clearance
+            // between items and fits inside the 780 mm x 780 mm open source/order totes.
+            for (int i = 0; i < 12; i++)
+            {
+                GameObject item;
+                if (i < stock.Count)
+                {
+                    item = stock[i].gameObject;
+                }
+                else
+                {
+                    item = Object.Instantiate(template, cell);
+                    Undo.RegisterCreatedObjectUndo(item, "Stock lightweight OCRA SKU");
+                }
+
+                int column = i % 4;
+                int row = i / 4;
+                Vector3 worldSlot = new Vector3((column - 1.5f) * .17f, 0f, (row - 1f) * .18f);
+                Vector3 localSlot = new Vector3(
+                    worldSlot.x / Mathf.Max(.01f, sourceTote.lossyScale.x),
+                    0f,
+                    worldSlot.z / Mathf.Max(.01f, sourceTote.lossyScale.z));
+
+                Undo.RecordObject(item.transform, "Position SKU in source tote grid");
+                item.name = "OCRA_PICK_UNIT_0_5KG_" + (i + 1).ToString("00");
+                item.transform.SetParent(cell, true);
+                item.transform.localScale = new Vector3(.16f,.10f,.12f);
+                Vector3 sourcePosition = sourceTote.TransformPoint(localSlot);
+                sourcePosition.y = sourceTote.position.y - .15f;
+                item.transform.position = sourcePosition;
+
+                BoxCollider collider = item.GetComponent<BoxCollider>();
+                if (collider == null) collider = Undo.AddComponent<BoxCollider>(item);
+                Undo.RecordObject(collider, "Set SKU collision box");
+                collider.enabled = true;
+                collider.isTrigger = false;
+                collider.center = Vector3.zero;
+                collider.size = Vector3.one;
+
+                Rigidbody body = item.GetComponent<Rigidbody>();
+                if (body == null) body = Undo.AddComponent<Rigidbody>(item);
+                Undo.RecordObject(body, "Set lightweight SKU Rigidbody");
+                body.mass = .5f;
+                body.useGravity = true;
+                body.interpolation = RigidbodyInterpolation.Interpolate;
+                body.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
+                body.constraints = RigidbodyConstraints.FreezeRotationX | RigidbodyConstraints.FreezeRotationZ;
+
+                OCRABox box = item.GetComponent<OCRABox>();
+                if (box == null) box = Undo.AddComponent<OCRABox>(item);
+                Undo.RecordObject(box, "Set SKU OCRA mass and destination slot");
+                box.massKg = .5f;
+                box.outputToteLocalOffset = localSlot;
+                box.held = false;
+            }
+
+            // A leftover object from an older/expanded batch is disabled rather than
+            // left overlapping the twelve defined source and destination positions.
+            for (int i = 12; i < stock.Count; i++)
+            {
+                Undo.RecordObject(stock[i].gameObject, "Disable surplus SKU stock object");
+                stock[i].gameObject.SetActive(false);
+            }
+        }
+
+        // Put the cycle logger on the existing recorder object so both desktop
+        // and Quest grab scripts can discover the same study recorder at Awake.
+        Transform actionRoot = FindChild(factory.transform, "OCRA_ACTION_RECORDER");
+        GameObject loggerObject = actionRoot != null ? actionRoot.gameObject : root.gameObject;
+        OCRAWorkCycleRecorder cycles = loggerObject.GetComponent<OCRAWorkCycleRecorder>();
+        if (cycles == null) cycles = Undo.AddComponent<OCRAWorkCycleRecorder>(loggerObject);
+        Undo.RecordObject(cycles, "Set goods-to-person OCRA metadata");
+        cycles.nominalBoxMassKg = .5f;
+        cycles.taskId = "GoodsToPerson_SKU_Pick_PutToLight";
+        cycles.condition = "Ergonomic_GoodsToPerson";
+
+        OCRAMotionCaptureRecorder mocap = Object.FindFirstObjectByType<OCRAMotionCaptureRecorder>();
+        if (mocap != null)
+        {
+            Undo.RecordObject(mocap, "Set goods-to-person motion-capture metadata");
+            mocap.boxMassKg = .5f;
+            mocap.taskId = "GoodsToPerson_SKU_Pick_PutToLight";
+        }
+    }
+
+    static void FixPlayerAndTestCartonPhysics(GameObject factory)
+    {
+        Transform player = FindChild(factory.transform, "XR_ORIGIN_QUEST_FIRST_PERSON");
+        if (player != null)
+        {
+            CapsuleCollider capsule = player.GetComponent<CapsuleCollider>();
+            if (capsule != null)
+            {
+                Undo.RecordObject(capsule, "Make worker body collider physical");
+                capsule.isTrigger = false;
+                capsule.direction = 1;
+                capsule.radius = .24f;
+                capsule.height = 1.72f;
+                capsule.center = new Vector3(0f,.86f,0f);
+            }
+            Rigidbody body = player.GetComponent<Rigidbody>();
+            if (body != null)
+            {
+                Undo.RecordObject(body, "Configure stable kinematic worker body");
+                body.isKinematic = true;
+                body.useGravity = false;
+                body.interpolation = RigidbodyInterpolation.Interpolate;
+                body.collisionDetectionMode = CollisionDetectionMode.ContinuousSpeculative;
+                body.constraints = RigidbodyConstraints.FreezeRotation;
+            }
+        }
+
+        // Both 5 kg cartons are separate test targets, one per cell. Keep the load
+        // <= 5 kg and configure collision geometry independently of decorative label meshes.
+        foreach (Transform t in factory.GetComponentsInChildren<Transform>(true))
+        {
+            if (t == null || !t.name.StartsWith("OCRA_PICK_UNIT_0_5KG")) continue;
+            BoxCollider box = t.GetComponent<BoxCollider>();
+            if (box == null) box = Undo.AddComponent<BoxCollider>(t.gameObject);
+            Undo.RecordObject(box, "Configure carton collision");
+            box.enabled = true;
+            box.isTrigger = false;
+            box.center = Vector3.zero;
+            box.size = Vector3.one;
+
+            Rigidbody rb = t.GetComponent<Rigidbody>();
+            if (rb == null) rb = Undo.AddComponent<Rigidbody>(t.gameObject);
+            Undo.RecordObject(rb, "Set bounded carton mass and stable collision");
+            rb.mass = .5f;
+            rb.useGravity = true;
+            rb.interpolation = RigidbodyInterpolation.Interpolate;
+            rb.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
+            rb.constraints = RigidbodyConstraints.FreezeRotationX | RigidbodyConstraints.FreezeRotationZ;
+
+            OCRABox ocra = t.GetComponent<OCRABox>();
+            if (ocra == null) ocra = Undo.AddComponent<OCRABox>(t.gameObject);
+            Undo.RecordObject(ocra, "Set OCRA carton limit");
+            ocra.massKg = .5f;
+        }
+    }
+
+    static void ReplaceMainPedestrianSpine(GameObject factory)
+    {
+        Transform old = FindChild(factory.transform, "MAIN_GREEN_PEDESTRIAN_SPINE");
+        if (old != null)
+        {
+            Undo.RecordObject(old.gameObject, "Remove pedestrian lane through columns");
+            old.gameObject.SetActive(false);
+        }
+        foreach (Transform t in factory.GetComponentsInChildren<Transform>(true))
+        {
+            if (t == null || t.name != "Walkway edge marking") continue;
+            Undo.RecordObject(t.gameObject, "Remove obsolete lane edges");
+            t.gameObject.SetActive(false);
+        }
+
+        // Hall columns are at x=-18,-12,-6,0,6,12,18 and z=-12,0,12.
+        // New continuous aisle sits on the north interior side of the south-wall column line.
+        // At z=-9.1 the aisle is 2.9 m clear of the south row of columns and has no posts.
+        FloorStrip("Pedestrian route safe aisle", new Vector3(0f,.012f,-9.15f), new Vector3(38f,.02f,1.35f), laneGreen);
+        FloorStrip("Pedestrian route edge north", new Vector3(0f,.012f,-8.46f), new Vector3(38f,.02f,.035f), laneWhite);
+        FloorStrip("Pedestrian route edge south", new Vector3(0f,.012f,-9.84f), new Vector3(38f,.02f,.035f), laneWhite);
+
+        // Obstacle keep-clear islands use yellow/black bands, never green path under a pillar.
+        for (int x = -18; x <= 18; x += 6)
+        {
+            FloorStrip("Pillar keep-clear hazard yellow", new Vector3(x,.012f,-12f), new Vector3(.62f,.02f,.62f), hazardYellow);
+            for (int band = -1; band <= 1; band++)
+                FloorStrip("Pillar keep-clear black band", new Vector3(x + band*.17f,.022f,-12f), new Vector3(.055f,.012f,.62f), dark);
+        }
+
+        // Crossing to the OCRA cells is routed at the gate, not through the column row or conveyors.
+        foreach (float x in new float[] {4f,10f})
+        {
+            string station = x == 4f ? "A" : "B";
+            FloorStrip("OCRA worker aisle spur " + station,
+                new Vector3(x,.012f,-5.0f), new Vector3(1.0f,.02f,6.5f), laneGreen);
+            FloorStrip("OCRA worker gate threshold " + station,
+                new Vector3(x,.012f,-1.85f), new Vector3(1.0f,.02f,.07f), laneWhite);
+            FloorArrow("OCRA worker direction arrow " + station,
+                new Vector3(x,.014f,-4.35f), Vector3.forward, .70f, laneWhite);
+        }
+
+        // Separate yellow floor hatching around column footplates, not a painted path.
+        EditorUtility.SetDirty(old != null ? old.gameObject : factory);
+    }
+
+    static void BuildProcessWayfinding(GameObject factory)
+    {
+        // Plain-language workflow wayfinding. These are process boards, not certified
+        // safety signs; mandatory / warning / emergency signage remains separate.
+        float boardZ = 14.78f;
+        Vector3[] centres = {
+            new Vector3(-17.0f,2.05f,boardZ),
+            new Vector3(-11.0f,2.05f,boardZ),
+            new Vector3(-5.0f,2.05f,boardZ),
+            new Vector3(1.0f,2.05f,boardZ),
+            new Vector3(7.0f,2.05f,boardZ),
+            new Vector3(13.0f,2.05f,boardZ),
+            new Vector3(18.0f,2.05f,boardZ)
+        };
+        string[] headings = {
+            "GOODS RECEIVING",
+            "BUFFER STORAGE",
+            "SKU PICK",
+            "RING SCAN",
+            "PACK & SEAL",
+            "QUALITY CHECK / SORT",
+            "OUTBOUND DISPATCH"
+        };
+        string[] instructions = {
+            "INBOUND MATERIAL",
+            "STAGE PALLETS AND TOTES",
+            "SELECT ONE LIGHT SKU",
+            "CONFIRM SKU AGAINST ORDER",
+            "PLACE, CLOSE AND LABEL",
+            "ACCEPT OR REJECT",
+            "TRANSFER TO OUTFEED"
+        };
+
+        for (int i = 0; i < centres.Length; i++)
+        {
+            ProcessPanel("Process marker " + (i + 1), centres[i], i + 1, headings[i], instructions[i]);
+            if (i < centres.Length - 1)
+                ProcessArrow("Process marker direction " + (i + 1),
+                    centres[i] + new Vector3(2.65f, -.10f, 0f));
+        }
+
+        // Only aisle A remains a storage rack after the right-hand row is cleared for the robot cell.
+        RackAisleMarker(new Vector3(-15.0f,1.15f,5.15f), "A");
+    }
+
+    static void ProcessPanel(string name, Vector3 c, int step, string heading, string instruction)
+    {
+        Cube(name + " backing", c, new Vector3(4.5f,1.35f,.10f), dark);
+        Cube(name + " number field", c + new Vector3(-1.60f,0f,-.065f),
+            new Vector3(.86f,1.02f,.035f), processBlue);
+        Text(name + " step number", c + new Vector3(-1.60f,0f,-.105f),
+            step.ToString("00"), .30f);
+        Text(name + " heading", c + new Vector3(.42f,.16f,-.105f), heading, .235f);
+        Text(name + " instruction", c + new Vector3(.42f,-.28f,-.105f), instruction, .125f);
+
+        foreach (float x in new float[] { c.x - 1.55f, c.x + 1.55f })
+            Cube(name + " wall bracket", new Vector3(x,c.y,14.88f),
+                new Vector3(.08f,.12f,.28f), dark);
+    }
+
+    static void ProcessArrow(string name, Vector3 p)
+    {
+        Cube(name+" shaft", p, new Vector3(.40f,.045f,.055f), laneWhite);
+        Cube(name+" head upper", p+new Vector3(.18f,.08f,0), new Vector3(.18f,.045f,.055f), laneWhite);
+        Cube(name+" head lower", p+new Vector3(.18f,-.08f,0), new Vector3(.18f,.045f,.055f), laneWhite);
+    }
+
+    static void RackAisleMarker(Vector3 p, string aisle)
+    {
+        Cylinder("Rack location marker", p, new Vector3(.35f,.04f,.35f), processBlue);
+        Text("Rack aisle ID", p+new Vector3(0,.22f,0), aisle, .22f);
+    }
+
+    static void OpenOperatorAccessGate(GameObject factory)
+    {
+        // The original barrier rail centred at x=4 blocks the direct approach from
+        // the pedestrian spur to PACK_CELL_A. Remove that single rail only; retain
+        // both support posts and the rest of the controlled-access barrier.
+        foreach (Transform t in factory.GetComponentsInChildren<Transform>(true))
+        {
+            if (t == null || t.name != "OCRA cell barrier rail") continue;
+            Vector3 p = t.position;
+            if ((Mathf.Abs(p.x - 4f) < .08f || Mathf.Abs(p.x - 10f) < .08f) &&
+                Mathf.Abs(p.z + 1.8f) < .08f)
+            {
+                Undo.RecordObject(t.gameObject, "Open worker access gate");
+                t.gameObject.SetActive(false);
+            }
+        }
+    }
+
+    static void RemoveLegacyProcessText(GameObject factory)
+    {
+        // The legacy safe-repair command created a separate wall-mounted board with
+        // multi-line TextMeshes. Disable only that named process-sequence root so it
+        // cannot be displayed alongside the new pictogram-only board.
+        Transform oldSequenceBoard = FindChild(factory.transform,
+            "OCRA_SAFE_REPAIR_SIGNAL_SUPPORT_AND_SEQUENCE_BOARD");
+        if (oldSequenceBoard != null)
+        {
+            Undo.RecordObject(oldSequenceBoard.gameObject, "Hide legacy text process sequence board");
+            oldSequenceBoard.gameObject.SetActive(false);
+        }
+
+        // The old process-name floor/wall TextMeshes are superseded by the physical
+        // pictogram board. Keep unrelated safety labels and the new rack-aisle ID.
+        string[] legacyExact = {
+            "RECEIVING / INBOUND", "QUALITY INSPECTION", "PICK / COMPONENT FEED",
+            "FINISHED GOODS / OUTBOUND", "MANUAL HANDLING CELL  /  5 kg TEST LOAD",
+            "MOCAP ORIGIN / CALIBRATION", "PICK", "PLACE"
+        };
+        foreach (TextMesh text in factory.GetComponentsInChildren<TextMesh>(true))
+        {
+            if (text == null) continue;
+            string value = (text.text ?? "").Trim();
+            foreach (string legacy in legacyExact)
+            {
+                if (string.Equals(value, legacy, System.StringComparison.OrdinalIgnoreCase))
+                {
+                    Undo.RecordObject(text.gameObject, "Remove superseded process text");
+                    text.gameObject.SetActive(false);
+                    break;
+                }
+            }
+        }
+    }
+
+    static void ConfigureProductionLine(GameObject factory)
+    {
+        OCRAProductionLineController line = factory.GetComponentInChildren<OCRAProductionLineController>(true);
+        if (line == null)
+        {
+            GameObject lineObject = new GameObject("OCRA_PRODUCTION_LINE_CONTROLLER");
+            Undo.RegisterCreatedObjectUndo(lineObject, "Create OCRA production line controller");
+            lineObject.transform.SetParent(factory.transform, false);
+            line = Undo.AddComponent<OCRAProductionLineController>(lineObject);
+        }
+
+        Undo.RecordObject(line, "Configure conveyor commissioning controls");
+        line.autoRunOnPlay = true;
+        line.rollerDegreesPerSecond = 420f;
+        line.conveyorSpeed = Mathf.Max(.35f, line.conveyorSpeed);
+        line.spawnInterval = Mathf.Max(2.5f, line.spawnInterval);
+        EditorUtility.SetDirty(line);
+    }
+
+    static void AddCollisionAuditComponents(GameObject factory)
+    {
+        // Non-invasive audit markers only; collision configuration remains on original equipment.
+        foreach (Transform t in factory.GetComponentsInChildren<Transform>(true))
+        {
+            if (t == null || !t.name.StartsWith("OCRA_PICK_UNIT_0_5KG")) continue;
+            Collider c = t.GetComponent<Collider>();
+            Rigidbody rb = t.GetComponent<Rigidbody>();
+            if (c == null || rb == null)
+                Debug.LogWarning("[OCRA 2026] Test carton missing collider or Rigidbody: " + t.name, t);
+            else if (rb.mass > MaxManualLoadKg + .001f)
+                Debug.LogWarning("[OCRA 2026] Pick unit exceeds the 5 kg manual-load maximum.", t);
+            else if (rb.mass > 0.5f + .001f)
+                Debug.LogWarning("[OCRA 2026] Light-SKU study item differs from its 0.5 kg target mass.", t);
+        }
+    }
+
+    static GameObject Cube(string name, Vector3 position, Vector3 size, Material material)
+    {
+        GameObject g = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        g.name = name;
+        g.transform.SetParent(root, false);
+        g.transform.position = position;
+        g.transform.localScale = size;
+        if (material != null) g.GetComponent<Renderer>().sharedMaterial = material;
+        return g;
+    }
+
+    static void FloorStrip(string name, Vector3 pos, Vector3 scale, Material mat)
+    {
+        GameObject g = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        g.name = name;
+        g.transform.SetParent(root, false);
+        g.transform.position = pos;
+        g.transform.localScale = scale;
+        g.GetComponent<Renderer>().sharedMaterial = mat;
+        Collider c = g.GetComponent<Collider>();
+        if (c != null) Object.DestroyImmediate(c);
+    }
+
+    static void FloorArrow(string name, Vector3 pos, Vector3 direction, float length, Material mat)
+    {
+        Vector3 forward = direction.normalized;
+        Vector3 right = Vector3.Cross(Vector3.up, forward).normalized;
+        Vector3 tip = pos + forward * (length * .43f);
+        Vector3 baseCentre = pos - forward * (length * .02f);
+        Vector3 leftBase = baseCentre - right * .13f;
+        Vector3 rightBase = baseCentre + right * .13f;
+        FloorSegment(name + " shaft", pos - forward*(length*.20f), pos + forward*(length*.18f), .045f, mat);
+        FloorSegment(name + " arrowhead left", leftBase, tip, .045f, mat);
+        FloorSegment(name + " arrowhead right", rightBase, tip, .045f, mat);
+    }
+
+    static void FloorSegment(string name, Vector3 a, Vector3 b, float width, Material mat)
+    {
+        Vector3 delta = b - a;
+        if (delta.sqrMagnitude < .0001f) return;
+        GameObject g = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        g.name = name;
+        g.transform.SetParent(root, false);
+        g.transform.position = (a + b) * .5f;
+        g.transform.rotation = Quaternion.LookRotation(delta.normalized, Vector3.up);
+        g.transform.localScale = new Vector3(width,.012f,delta.magnitude);
+        if (mat != null) g.GetComponent<Renderer>().sharedMaterial = mat;
+        Collider collider = g.GetComponent<Collider>();
+        if (collider != null) Object.DestroyImmediate(collider);
+    }
+
+    static void Text(string name, Vector3 p, string value, float size)
+    {
+        GameObject go = new GameObject(name);
+        go.transform.SetParent(root, false);
+        go.transform.position = p;
+        TextMesh tm = go.AddComponent<TextMesh>();
+        tm.text = value;
+        tm.fontSize = 42;
+        tm.characterSize = size;
+        tm.anchor = TextAnchor.MiddleCenter;
+        tm.alignment = TextAlignment.Center;
+        tm.color = Color.white;
+        go.transform.rotation = Quaternion.Euler(0f,180f,0f);
+    }
+
+    static GameObject Cylinder(string name, Vector3 position, Vector3 size, Material mat)
+    {
+        GameObject g = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+        g.name = name;
+        g.transform.SetParent(root, false);
+        g.transform.position = position;
+        g.transform.localScale = size;
+        g.GetComponent<Renderer>().sharedMaterial = mat;
+        Collider collider = g.GetComponent<Collider>();
+        if (collider != null) Object.DestroyImmediate(collider);
+        return g;
+    }
+
+    static Transform FindChild(Transform parent, string name)
+    {
+        foreach (Transform t in parent.GetComponentsInChildren<Transform>(true))
+            if (t.name == name) return t;
+        return null;
+    }
+
+    static Transform FindNearestNamedChild(Transform parent, string name, float x, float maximumDistance)
+    {
+        Transform best = null;
+        float bestDistance = maximumDistance;
+        foreach (Transform t in parent.GetComponentsInChildren<Transform>(true))
+        {
+            if (t == null || t.name != name) continue;
+            float distance = Mathf.Abs(t.position.x - x);
+            if (distance <= bestDistance)
+            {
+                best = t;
+                bestDistance = distance;
+            }
+        }
+        return best;
+    }
+}
+#endif
