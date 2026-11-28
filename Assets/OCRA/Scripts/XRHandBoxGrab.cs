@@ -15,6 +15,7 @@ public sealed class XRHandBoxGrab : MonoBehaviour
     [Min(0.03f)] public float grabRadius = 0.16f;
     public LayerMask grabbableMask = ~0;
     public OCRAActionRecorder recorder;
+    public OCRAHandPose handPose;
 
     InputDevice device;
     OCRABox held;
@@ -23,14 +24,30 @@ public sealed class XRHandBoxGrab : MonoBehaviour
     Quaternion localHoldRotation;
     bool wasPressed;
 
+    void Awake()
+    {
+        if (handPose == null)
+            handPose = GetComponent<OCRAHandPose>();
+    }
+
     void Update()
     {
         if (!device.isValid)
             device = InputDevices.GetDeviceAtXRNode(handNode);
 
-        if (!device.isValid ||
-            !device.TryGetFeatureValue(CommonUsages.gripButton, out bool pressed))
+        if (!device.isValid)
+        {
+            if (held != null) Release();
+            wasPressed = false;
             return;
+        }
+
+        if (!device.TryGetFeatureValue(CommonUsages.gripButton, out bool pressed))
+        {
+            if (held != null) Release();
+            wasPressed = false;
+            return;
+        }
 
         if (pressed && !wasPressed && held == null)
             TryGrab();
@@ -75,7 +92,15 @@ public sealed class XRHandBoxGrab : MonoBehaviour
             Rigidbody body = box.GetComponent<Rigidbody>();
             if (body == null) continue;
 
-            float distance = (box.transform.position - handVisual.position).sqrMagnitude;
+            Vector3 toBox = box.transform.position - handVisual.position;
+            float distance = toBox.sqrMagnitude;
+            if (distance > 0.0001f && Physics.Raycast(handVisual.position,toBox.normalized,
+                out RaycastHit obstruction,toBox.magnitude,Physics.DefaultRaycastLayers,
+                QueryTriggerInteraction.Ignore))
+            {
+                if (obstruction.collider.transform != box.transform &&
+                    !obstruction.collider.transform.IsChildOf(box.transform)) continue;
+            }
             if (distance < bestDistance)
             {
                 bestDistance = distance;
@@ -103,6 +128,7 @@ public sealed class XRHandBoxGrab : MonoBehaviour
         localHoldOffset = handVisual.InverseTransformPoint(held.transform.position);
         localHoldRotation = Quaternion.Inverse(handVisual.rotation) * held.transform.rotation;
 
+        handPose?.SetGripping(true);
         recorder?.BeginPick(held);
     }
 
@@ -127,6 +153,7 @@ public sealed class XRHandBoxGrab : MonoBehaviour
             body.WakeUp();
         }
 
+        handPose?.SetGripping(false);
         recorder?.EndPlace(released);
     }
 
