@@ -20,6 +20,7 @@ public class OCRABox : MonoBehaviour
     Vector3 rightGripLocalOffset;
     Vector3 singleGripLocalOffset;
     Quaternion singleGripLocalRotation;
+    Quaternion gripRotationOffset=Quaternion.identity;
 
     public bool HasTrackedHands { get { return leftGripHand!=null || rightGripHand!=null; } }
 
@@ -34,6 +35,7 @@ public class OCRABox : MonoBehaviour
     {
         if(!CanAttachTrackedHand(hand,isLeft)) return false;
         Vector3 localOffset=transform.InverseTransformPoint(hand.position);
+        if(!HasTrackedHands) gripRotationOffset=Quaternion.identity;
         if(isLeft)
         {
             leftGripHand=hand;
@@ -54,6 +56,12 @@ public class OCRABox : MonoBehaviour
         if(hand==null) return;
         if(leftGripHand==hand) leftGripHand=null;
         if(rightGripHand==hand) rightGripHand=null;
+        if(!HasTrackedHands) gripRotationOffset=Quaternion.identity;
+    }
+
+    public void RotateGripYaw(float degrees)
+    {
+        gripRotationOffset=gripRotationOffset*Quaternion.Euler(0f,degrees,0f);
     }
 
     void FixedUpdate()
@@ -70,7 +78,7 @@ public class OCRABox : MonoBehaviour
             if(handAxis.sqrMagnitude<.01f) return;
             handAxis.Normalize();
             Vector3 forwardAxis=Vector3.Cross(handAxis,Vector3.up).normalized;
-            targetRotation=Quaternion.LookRotation(forwardAxis,Vector3.up);
+            targetRotation=Quaternion.LookRotation(forwardAxis,Vector3.up)*gripRotationOffset;
             Vector3 leftAnchor=leftGripHand.position-targetRotation*leftGripLocalOffset;
             Vector3 rightAnchor=rightGripHand.position-targetRotation*rightGripLocalOffset;
             targetPosition=(leftAnchor+rightAnchor)*.5f;
@@ -79,7 +87,7 @@ public class OCRABox : MonoBehaviour
         {
             Transform hand=leftGripHand!=null ? leftGripHand : rightGripHand;
             targetPosition=hand.TransformPoint(singleGripLocalOffset);
-            targetRotation=hand.rotation*singleGripLocalRotation;
+            targetRotation=hand.rotation*singleGripLocalRotation*gripRotationOffset;
         }
 
         body.MovePosition(targetPosition);
