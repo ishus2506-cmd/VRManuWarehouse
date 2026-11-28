@@ -596,7 +596,7 @@ public static class OCRA_2026_ScopeRepair
     static void ProcessPanel(string name, Vector3 c, int type)
     {
         Cube(name + " backing", c, new Vector3(4.5f,1.35f,.10f), dark);
-        Color status = type == 5 ? processGreen : type == 3 ? processAmber : processBlue;
+        Material status = type == 5 ? processGreen : type == 3 ? processAmber : processBlue;
         Cube(name + " status field", c+new Vector3(-1.78f,0f,-.065f), new Vector3(.72f,.72f,.035f), status);
         // The worker-facing sequence is expressed entirely as physical pictograms and
         // direction chevrons; no prose stage labels or step numbers are placed on the board.
