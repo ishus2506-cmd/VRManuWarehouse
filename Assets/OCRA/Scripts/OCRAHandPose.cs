@@ -19,8 +19,18 @@ public sealed class OCRAHandPose : MonoBehaviour
 
     void Awake()
     {
-        fingerRest = CacheRest(fingerJoints);
-        thumbRest = CacheRest(thumbJoints);
+        CacheRestPoses();
+    }
+
+    void CacheRestPoses()
+    {
+        // The builder assigns finger arrays immediately after AddComponent(), so
+        // the first Awake can run before those arrays are supplied. Re-cache once
+        // they become available rather than freezing an empty pose.
+        if(fingerJoints!=null && (fingerRest==null || fingerRest.Length!=fingerJoints.Length))
+            fingerRest=CacheRest(fingerJoints);
+        if(thumbJoints!=null && (thumbRest==null || thumbRest.Length!=thumbJoints.Length))
+            thumbRest=CacheRest(thumbJoints);
     }
 
     public void SetGripping(bool value)
@@ -30,6 +40,7 @@ public sealed class OCRAHandPose : MonoBehaviour
 
     void LateUpdate()
     {
+        CacheRestPoses();
         ApplyPose(fingerJoints, fingerRest, gripping ? fingerCurlDegrees : 0f);
         ApplyPose(thumbJoints, thumbRest, gripping ? thumbCurlDegrees : 0f);
     }
