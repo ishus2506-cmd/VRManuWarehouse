@@ -59,6 +59,11 @@ public sealed class XRHandBoxGrab : MonoBehaviour
         if(pressed && !wasPressed && held==null)
             TryGrab();
 
+        // Reveal the open carton flaps only after the tracked hand has lifted the
+        // carton above the reusable tote rim, so the neighbouring stored carton is clear.
+        if(held!=null && !held.FlapsWereRevealed && held.transform.position.y>1.50f)
+            held.ShowOpenCartonFlaps();
+
         if(held!=null && primary && !wasPrimaryPressed && !held.manualOrientationRecorded)
         {
             held.RotateGripYaw(90f);
@@ -179,7 +184,6 @@ public sealed class XRHandBoxGrab : MonoBehaviour
             held.manualOrientationRecorded=false;
             held.manualInspectionRecorded=false;
             held.manualCaseClosed=false;
-            held.ShowOpenCartonFlaps();
             workCycleRecorder?.RegisterPickStart(held);
             recorder?.BeginPick(held);
         }
