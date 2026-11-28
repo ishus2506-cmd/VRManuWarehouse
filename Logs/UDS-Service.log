@@ -18,3 +18,24 @@ Initialising UDS system complete:
   - Command buffer size: 8192
   - Hashmap size: 4194304
 Starting Unity Data Store Application
+[Error] Unexpected offset in concatenated file, offset: 4285. Expected (filesize is) 0. File path is Library/DataStore/UDSData_9.bin
+ #2 uds::filesystem::concatenated_file::Write(void const*, unsigned long, unsigned long)
+ #3 async_write_job::write(unsigned long)
+ #4 write_job_content(uds_file_writer*, async_write_job*, unsigned long)
+ #5 file_writer_write_slice(uds_file_writer*, unsigned long)
+ #6 uds::IOThreadManager::ThreadFunction()
+ #7 uds::ThreadedBase::StaticThreadWrapper(void*)
+ #8 Thread::RunThreadWrapper(void*)
+ #9 _pthread_start
+ #10 thread_start
+
+[Error] Failed to write to file
+ #2 write_job_content(uds_file_writer*, async_write_job*, unsigned long)
+ #3 file_writer_write_slice(uds_file_writer*, unsigned long)
+ #4 uds::IOThreadManager::ThreadFunction()
+ #5 uds::ThreadedBase::StaticThreadWrapper(void*)
+ #6 Thread::RunThreadWrapper(void*)
+ #7 _pthread_start
+ #8 thread_start
+
+[Warning] A queued write failed and was cancelled; its content stays in the pool until evicted

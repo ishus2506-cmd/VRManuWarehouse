@@ -518,6 +518,7 @@
 "Assets/OCRA/Editor/OCRAIndustrialWorkcellRefinement.cs"
 "Assets/OCRA/Editor/OCRARealisticFlowAdditions.cs"
 "Assets/OCRA/Editor/OCRAWarehouseBuilder.cs"
+"Assets/OCRA/Editor/OCRAWarehouseLayoutDiagnostics.cs"
 "Assets/OCRA/Editor/OCRAWorkerRouteRefinement.cs"
 "Assets/OCRA/Editor/OCRA_Complete_Layout_Safety_Ergonomics_Upgrade.cs"
 "Assets/OCRA/Editor/OCRA_NonDestructive_ProcessAndAssessmentUpgrade.cs"
