@@ -99,19 +99,20 @@ public static class OCRAWarehouseBuilder
     }
     static void BuildArchitecture()
     {
-        // 42 m x 30 m x 9 m factory shell. Design envelope only, not a surveyed existing facility.
-        Box("Continuous sealed factory slab 42x30m",new Vector3(0,-.16f,0),new Vector3(42,.32f,30),concrete);
-        Box("North insulated wall",new Vector3(0,4.5f,15),new Vector3(42,9,.25f),wall);
-        Box("South insulated wall",new Vector3(0,4.5f,-15),new Vector3(42,9,.25f),wall);
+        // 48 m x 30 m x 9 m hall; the east bay contains the complete palletiser
+        // and its service/transfer envelope inside the factory walls.
+        Box("Continuous sealed factory slab 48x30m",new Vector3(3f,-.16f,0),new Vector3(48,.32f,30),concrete);
+        Box("North insulated wall",new Vector3(3f,4.5f,15),new Vector3(48,9,.25f),wall);
+        Box("South insulated wall",new Vector3(3f,4.5f,-15),new Vector3(48,9,.25f),wall);
         Box("West insulated wall",new Vector3(-21,4.5f,0),new Vector3(.25f,9,30),wall);
-        Box("East insulated wall",new Vector3(21,4.5f,0),new Vector3(.25f,9,30),wall);
-        // Portal frame columns and roof trusses at 6 m bays.
-        for(int x=-18;x<=18;x+=6)
+        Box("East insulated wall",new Vector3(27f,4.5f,0),new Vector3(.25f,9,30),wall);
+        // Portal frame columns and roof trusses at 6 m bays, extended east.
+        for(int x=-18;x<=24;x+=6)
         {
             for(int z=-12;z<=12;z+=12) Box("Portal frame column",new Vector3(x,4.35f,z),new Vector3(.28f,8.7f,.28f),steel);
             Box("Roof truss longitudinal",new Vector3(x,8.75f,0),new Vector3(.22f,.28f,29.5f),steel);
         }
-        for(int z=-12;z<=12;z+=6) Box("Roof purlin",new Vector3(0,8.55f,z),new Vector3(41.5f,.16f,.16f),steel);
+        for(int z=-12;z<=12;z+=6) Box("Roof purlin",new Vector3(3f,8.55f,z),new Vector3(47.5f,.16f,.16f),steel);
         // Translucent clerestory strips and roof lights.
         for(int x=-15;x<=15;x+=10) Box("Rooflight panel",new Vector3(x,8.93f,0),new Vector3(3.2f,.04f,8f),glass);
         // Loading dock wall, four dock doors, bumpers and dock aprons.
