@@ -38,14 +38,14 @@ public sealed class XRHandBoxGrab : MonoBehaviour
 
         if(!device.isValid)
         {
-            if(held!=null) Release();
+            if(held!=null) Release(false);
             ResetButtonEdges();
             return;
         }
 
         if(!device.TryGetFeatureValue(CommonUsages.gripButton,out bool pressed))
         {
-            if(held!=null) Release();
+            if(held!=null) Release(false);
             ResetButtonEdges();
             return;
         }
@@ -161,7 +161,7 @@ public sealed class XRHandBoxGrab : MonoBehaviour
         handPose?.SetGripping(true);
     }
 
-    void Release()
+    void Release(bool recordPlace=true)
     {
         if(held==null)
             return;
@@ -189,15 +189,18 @@ public sealed class XRHandBoxGrab : MonoBehaviour
             body.WakeUp();
         }
 
-        workCycleRecorder?.RegisterPhase("PLACE_AND_RELEASE");
-        workCycleRecorder?.RegisterPlaceComplete(released);
-        recorder?.EndPlace(released);
+        if(recordPlace)
+        {
+            workCycleRecorder?.RegisterPhase("PLACE_AND_RELEASE");
+            workCycleRecorder?.RegisterPlaceComplete(released);
+            recorder?.EndPlace(released);
+        }
     }
 
     void OnDisable()
     {
         // Do not leave the carton kinematic if a tracked hand component is disabled.
         if(held!=null)
-            Release();
+            Release(false);
     }
 }
