@@ -212,8 +212,7 @@ public static class OCRAWarehouseLayoutDiagnostics
             name=="Anti-fatigue mat" ||
             name.Contains("pinch-point hatch") ||
             name=="Pack conveyor portal warning floor line" ||
-            name.Contains("process direction marking") ||
-            name.Contains("takeaway direction marking") ||
+            name.Contains("direction marking") ||
             name.Contains("gate entry marking");
     }
 
