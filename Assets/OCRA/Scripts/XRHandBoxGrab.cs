@@ -24,6 +24,7 @@ public sealed class XRHandBoxGrab : MonoBehaviour
     bool wasPressed;
     bool wasPrimaryPressed;
     bool wasSecondaryPressed;
+    bool wasTriggerPressed;
     bool pendingRelease;
 
     void Awake()
@@ -53,6 +54,7 @@ public sealed class XRHandBoxGrab : MonoBehaviour
 
         bool primary=device.TryGetFeatureValue(CommonUsages.primaryButton,out bool primaryValue) && primaryValue;
         bool secondary=device.TryGetFeatureValue(CommonUsages.secondaryButton,out bool secondaryValue) && secondaryValue;
+        bool trigger=device.TryGetFeatureValue(CommonUsages.triggerButton,out float triggerValue) && triggerValue>.65f;
 
         if(pressed && !wasPressed && held==null)
             TryGrab();
@@ -65,7 +67,14 @@ public sealed class XRHandBoxGrab : MonoBehaviour
         }
 
         if(held!=null && secondary && !wasSecondaryPressed &&
-            held.manualOrientationRecorded && !held.manualCaseClosed)
+            held.manualOrientationRecorded && !held.manualInspectionRecorded)
+        {
+            held.manualInspectionRecorded=true;
+            workCycleRecorder?.RegisterPhase("MANUAL_VISUAL_QUALITY_INSPECTION");
+        }
+
+        if(held!=null && trigger && !wasTriggerPressed &&
+            held.manualOrientationRecorded && held.manualInspectionRecorded && !held.manualCaseClosed)
         {
             held.manualCaseClosed=true;
             held.CloseCartonFlaps();
@@ -83,7 +92,8 @@ public sealed class XRHandBoxGrab : MonoBehaviour
         }
 
         if(pendingRelease && !pressed && held!=null &&
-            held.manualOrientationRecorded && held.manualCaseClosed && held.FlapsClosed)
+            held.manualOrientationRecorded && held.manualInspectionRecorded &&
+            held.manualCaseClosed && held.FlapsClosed)
         {
             pendingRelease=false;
             Release();
@@ -92,6 +102,7 @@ public sealed class XRHandBoxGrab : MonoBehaviour
         wasPressed=pressed;
         wasPrimaryPressed=primary;
         wasSecondaryPressed=secondary;
+        wasTriggerPressed=trigger;
     }
 
     void ResetButtonEdges()
@@ -99,6 +110,7 @@ public sealed class XRHandBoxGrab : MonoBehaviour
         wasPressed=false;
         wasPrimaryPressed=false;
         wasSecondaryPressed=false;
+        wasTriggerPressed=false;
         pendingRelease=false;
     }
 
@@ -165,6 +177,7 @@ public sealed class XRHandBoxGrab : MonoBehaviour
             heldBody.isKinematic=true;
             held.held=true;
             held.manualOrientationRecorded=false;
+            held.manualInspectionRecorded=false;
             held.manualCaseClosed=false;
             held.ShowOpenCartonFlaps();
             workCycleRecorder?.RegisterPickStart(held);
