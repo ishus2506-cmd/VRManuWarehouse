@@ -201,8 +201,8 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         Vector3 displacement = horizontalVelocity * Time.deltaTime;
         if (displacement.sqrMagnitude > 0.000001f)
         {
-            Vector3 bottom = transform.position + Vector3.up * (crouchHeld ? .22f : .24f);
-            Vector3 top = transform.position + Vector3.up * (crouchHeld ? 1.12f : 1.48f);
+            Vector3 bottom=transform.position+Vector3.up*.24f;
+            Vector3 top=transform.position+Vector3.up*(crouchHeld ? 1.04f : 1.48f);
             // Sweep-and-slide in up to two passes. Ignore this rig's own colliders;
             // the old single cast could hit its own trigger and still move through pillars.
             Vector3 remaining = displacement;
@@ -376,16 +376,29 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         Quaternion from = heldBox.transform.rotation;
         Quaternion to = from * Quaternion.Euler(0f, 90f, 0f);
         Vector3 pos = heldBox.transform.position;
-        float t = 0f;
-        while (t < 1f)
+        float t=0f;
+        while(t<1f)
         {
-            t += Time.deltaTime / .55f;
-            float e = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(t));
-            heldBox.transform.SetPositionAndRotation(pos, Quaternion.Slerp(from, to, e));
+            t+=Time.deltaTime/.55f;
+            float e=Mathf.SmoothStep(0f,1f,Mathf.Clamp01(t));
+            Quaternion candidate=Quaternion.Slerp(from,to,e);
+            if(!IsCartonPoseClear(pos,candidate))
+            {
+                taskPrompt="Carton rotation is obstructed — clear nearby fixtures before turning";
+                actionBusy=false;
+                yield break;
+            }
+            heldBox.transform.SetPositionAndRotation(pos,candidate);
             SetHandsForCarry();
             yield return null;
         }
-        heldBox.transform.rotation = to;
+        if(!IsCartonPoseClear(pos,to))
+        {
+            taskPrompt="Carton rotation is obstructed — clear nearby fixtures before turning";
+            actionBusy=false;
+            yield break;
+        }
+        heldBox.transform.SetPositionAndRotation(pos,to);
         SetHandsForCarry();
         cartonOrientedForPacking = true;
         heldBox.manualOrientationRecorded=true;
@@ -474,6 +487,23 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
             SetHandsForCarry();
         }
         else cartonPathBlocked=true;
+    }
+
+    bool IsCartonPoseClear(Vector3 position,Quaternion rotation)
+    {
+        if(heldBox==null) return false;
+        Vector3 halfExtents=GetBoxLocalHalfExtents(heldBox,.04f);
+        Physics.SyncTransforms();
+        Collider[] overlaps=Physics.OverlapBox(position,halfExtents,rotation,
+            Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore);
+        foreach(Collider hit in overlaps)
+        {
+            if(hit==null || hit.isTrigger) continue;
+            if(hit.transform==heldBox.transform || hit.transform.IsChildOf(heldBox.transform)) continue;
+            if(hit.transform==transform || hit.transform.IsChildOf(transform)) continue;
+            return false;
+        }
+        return true;
     }
 
     bool CanSweepHeldCarton(Vector3 from,Vector3 to,Quaternion rotation)
