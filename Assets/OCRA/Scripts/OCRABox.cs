@@ -129,6 +129,20 @@ public class OCRABox : MonoBehaviour
         if(tapeStrip!=null) tapeStrip.SetActive(false);
     }
 
+    public void SetStoredFlapVisibility(bool[] visible)
+    {
+        if(cartonFlaps==null || visible==null) return;
+        for(int i=0;i<cartonFlaps.Length && i<visible.Length;i++)
+            if(cartonFlaps[i]!=null) cartonFlaps[i].gameObject.SetActive(visible[i]);
+    }
+
+    public void ShowOpenCartonFlaps()
+    {
+        if(cartonFlaps==null) return;
+        for(int i=0;i<cartonFlaps.Length;i++)
+            if(cartonFlaps[i]!=null) cartonFlaps[i].gameObject.SetActive(true);
+    }
+
     /// <summary>Animate the open carton flaps into a closed case and expose the tape strip.</summary>
     public void CloseCartonFlaps(float duration=.35f)
     {
@@ -137,6 +151,7 @@ public class OCRABox : MonoBehaviour
             cartonFlaps.Length!=closedFlapRotations.Length)
             return;
 
+        ShowOpenCartonFlaps();
         if(flapAnimation!=null) StopCoroutine(flapAnimation);
         flapAnimation=StartCoroutine(AnimateFlaps(Mathf.Max(.05f,duration)));
     }
