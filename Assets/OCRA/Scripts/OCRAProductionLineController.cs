@@ -14,6 +14,7 @@ public class OCRAProductionLineController : MonoBehaviour
     [Min(0.05f)] public float conveyorSpeed = 0.65f;
     [Min(0.1f)] public float cartonLength = 0.42f;
     [Min(0.1f)] public float spawnInterval = 2.5f;
+    [Min(0f)] public float rollerDegreesPerSecond = 420f;
     public bool autoRunOnPlay = false;
 
     [Header("Conveyor datum")]
@@ -40,6 +41,7 @@ public class OCRAProductionLineController : MonoBehaviour
     }
 
     readonly List<Carton> cartons = new List<Carton>();
+    readonly List<Transform> conveyorRollers = new List<Transform>();
     Material cartonMaterial;
     Material passMaterial;
     Material rejectMaterial;
@@ -56,6 +58,7 @@ public class OCRAProductionLineController : MonoBehaviour
         rejectMaterial = MakeMaterial("Runtime rejected status", new Color(0.78f, 0.08f, 0.06f));
         lineRunning = autoRunOnPlay;
         nextAutoSpawn = Time.time + spawnInterval;
+        CacheConveyorRollers();
         SuppressWarehouseText();
         BuildPhysicalOperatorPanel();
         RefreshStatusLamps();
@@ -72,6 +75,19 @@ public class OCRAProductionLineController : MonoBehaviour
     {
         HandlePhysicalPanelInput();
         RefreshStatusLamps();
+
+        // The scene contains real mesh rollers, not just a moving carton path.
+        // Spin the actual roller cylinders whenever the line is enabled.
+        if (lineRunning && !emergencyStopped)
+        {
+            float rollerStep = rollerDegreesPerSecond * Time.deltaTime;
+            for (int i = 0; i < conveyorRollers.Count; i++)
+            {
+                Transform roller = conveyorRollers[i];
+                if (roller != null && roller.gameObject.activeInHierarchy)
+                    roller.Rotate(Vector3.up, -rollerStep, Space.Self);
+            }
+        }
 
         if (lineRunning && !emergencyStopped && Time.time >= nextAutoSpawn)
         {
@@ -161,6 +177,20 @@ public class OCRAProductionLineController : MonoBehaviour
 
     // Remove the scene's TextMesh overlays and world-space instructional labels.
     // Keep all geometry, hazard volumes, machinery, and assessment scripts untouched.
+    void CacheConveyorRollers()
+    {
+        conveyorRollers.Clear();
+        Transform[] all = FindObjectsByType<Transform>(FindObjectsSortMode.None);
+        foreach (Transform candidate in all)
+        {
+            if (candidate == null || candidate == transform) continue;
+            // This scene names the cylindrical belt elements "… steel roller".
+            // Bearings, guards, legs, and structural supports are deliberately excluded.
+            if (candidate.name.ToLowerInvariant().EndsWith("steel roller"))
+                conveyorRollers.Add(candidate);
+        }
+    }
+
     void SuppressWarehouseText()
     {
         // Remove only the added sequence boards/process-marker assemblies. Keep
@@ -197,8 +227,20 @@ public class OCRAProductionLineController : MonoBehaviour
         controlsCamera = Camera.main != null ? Camera.main : (worker != null ? worker.workerCamera : null);
 
         controlsRoot = new GameObject("PHYSICAL_OPERATOR_CONTROL_STATION").transform;
-        controlsRoot.position = new Vector3(5.45f, 1.24f, -2.55f);
-        controlsRoot.rotation = Quaternion.identity;
+
+        // Place the buttons immediately in front of the actual worker camera, so
+        // the control station is visible/reachable from the scene's saved spawn pose.
+        Vector3 viewForward = worker != null && worker.workerCamera != null
+            ? Vector3.ProjectOnPlane(worker.workerCamera.transform.forward, Vector3.up).normalized
+            : Vector3.forward;
+        Vector3 viewRight = worker != null && worker.workerCamera != null
+            ? Vector3.ProjectOnPlane(worker.workerCamera.transform.right, Vector3.up).normalized
+            : Vector3.right;
+        Vector3 viewPosition = worker != null && worker.workerCamera != null
+            ? worker.workerCamera.transform.position
+            : new Vector3(4f, 1.65f, -4f);
+        controlsRoot.position = viewPosition + viewForward * 1.45f + viewRight * 0.28f - Vector3.up * 0.34f;
+        controlsRoot.rotation = Quaternion.LookRotation(viewForward, Vector3.up);
 
         Material panelMat = MakeMaterial("Operator panel graphite", new Color(.12f, .15f, .17f));
         Material startMat = MakeMaterial("Operator green pushbutton", new Color(.06f, .72f, .18f));
@@ -250,7 +292,7 @@ public class OCRAProductionLineController : MonoBehaviour
         button.name = name;
         button.transform.SetParent(controlsRoot, false);
         button.transform.localPosition = localPosition;
-        button.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+        button.transform.localRotation = Quaternion.Euler(-90f, 0f, 0f);
         button.transform.localScale = new Vector3(diameter, .055f, diameter);
         Renderer renderer = button.GetComponent<Renderer>();
         if (renderer != null) renderer.sharedMaterial = material;
@@ -281,6 +323,21 @@ public class OCRAProductionLineController : MonoBehaviour
 
     void HandlePhysicalPanelInput()
     {
+        // Keyboard fallback keeps commissioning controls operable even if the pointer
+        // is not over the physical panel. No screen overlay or written UI is created.
+        Keyboard keyboard = Keyboard.current;
+        if (keyboard != null)
+        {
+            if (keyboard.f5Key.wasPressedThisFrame)
+            {
+                if (lineRunning) StopLine(); else StartLine();
+            }
+            if (keyboard.f6Key.wasPressedThisFrame) SpawnAccepted();
+            if (keyboard.f7Key.wasPressedThisFrame) SpawnRejected();
+            if (keyboard.f8Key.wasPressedThisFrame) TriggerEmergencyStop();
+            if (keyboard.f9Key.wasPressedThisFrame) ResetEmergencyStop();
+        }
+
         Mouse mouse = Mouse.current;
         if (mouse == null || !mouse.leftButton.wasPressedThisFrame) return;
 
