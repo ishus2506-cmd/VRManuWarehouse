@@ -1038,10 +1038,11 @@ public static class OCRAWarehouseBuilder
     {
         // Main pedestrian aisle sits between the south wall and south portal-column row.
         // Direct access spurs lead to the two manual cells via dedicated barrier gates.
-        FloorMarkingBox("MAIN_GREEN_PEDESTRIAN_SPINE",new Vector3(0,.018f,-13.55f),new Vector3(39,.018f,1.6f),green);
-        // Continuous 50 mm white boundary lines define the walkway edges.
-        FloorMarkingBox("Pedestrian spine edge north",new Vector3(0,.034f,-12.75f),new Vector3(39f,.012f,.05f),white);
-        FloorMarkingBox("Pedestrian spine edge south",new Vector3(0,.034f,-14.35f),new Vector3(39f,.012f,.05f),white);
+        FloorMarkingBox("MAIN_GREEN_PEDESTRIAN_SPINE",new Vector3(0,.018f,-13.25f),new Vector3(39,.018f,1.2f),green);
+        // Continuous 50 mm white lines contain the walkway between the dock bumpers
+        // and the south portal-column row; neither is crossed by the route.
+        FloorMarkingBox("Pedestrian spine edge north",new Vector3(0,.034f,-12.65f),new Vector3(39f,.012f,.05f),white);
+        FloorMarkingBox("Pedestrian spine edge south",new Vector3(0,.034f,-13.85f),new Vector3(39f,.012f,.05f),white);
         foreach(float stationX in new float[]{4f,10f})
         {
             // 1 m clear pedestrian spurs run from the perimeter spine through the
