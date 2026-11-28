@@ -228,8 +228,8 @@ public static class OCRAWarehouseBuilder
         {
             float x=14+i*2.0f;
             // Finished loads are staged at the 845 mm roller-conveyor transfer height.
-            PalletLoad("Finished goods pallet",new Vector3(x,.845f,-9),1.2f,1.0f,1.2f,3,2);
-            FloorMarkingBox("Finished pallet floor boundary",new Vector3(x,.006f,-9),new Vector3(1.45f,.008f,1.25f),safetyYellow);
+            PalletLoad("Finished goods pallet",new Vector3(x,.845f,-8.5f),1.2f,1.0f,1.2f,3,2);
+            FloorMarkingBox("Finished pallet floor boundary",new Vector3(x,.006f,-8.5f),new Vector3(1.45f,.008f,1.25f),safetyYellow);
         }
         // Retain racking only in the west overstock aisle. The former east rack row
         // was inside the guarded palletiser envelope.
@@ -549,6 +549,11 @@ public static class OCRAWarehouseBuilder
             new Vector3(0,0,-3.5f),1.35f);
         ConveyorRun("Finished pallet outfeed to staging",new Vector3(20,.78f,.6f),
             new Vector3(0,0,-9.1f),1.35f);
+        // A 90-degree ball transfer table turns the complete pallet onto a staging
+        // roller line. All four finished-pallet positions sit directly on that line.
+        BuildBallTransferUnit("Finished pallet outfeed 90 degree transfer",new Vector3(20,.78f,-8.5f),1.35f);
+        ConveyorRun("Finished pallet staging conveyor",new Vector3(20,.78f,-8.5f),
+            new Vector3(-6.0f,0,0),1.35f);
 
         // Safety devices remain outside the product path; do not place a light curtain beam
         // across the conveyor opening. Presence sensing is represented by side-mounted scanners.
@@ -602,9 +607,12 @@ public static class OCRAWarehouseBuilder
         }
 
         int rollerCount=Mathf.Max(3,Mathf.CeilToInt(length/.22f));
+        float rollerMargin=Mathf.Min(.12f,length*.18f);
+        Vector3 rollerStart=start+direction*rollerMargin;
+        Vector3 rollerEnd=start+delta-direction*rollerMargin;
         for(int i=0;i<=rollerCount;i++)
         {
-            Vector3 p=Vector3.Lerp(start,start+delta,(float)i/rollerCount);
+            Vector3 p=Vector3.Lerp(rollerStart,rollerEnd,(float)i/rollerCount);
             p.y=.6775f; // roller crown touches the belt underside at y=.715 m
             var roller=Cylinder(name+" steel roller",p,new Vector3(.075f,width*.94f,.075f),stainless);
             roller.transform.rotation=Quaternion.FromToRotation(Vector3.up,sideAxis);
@@ -690,12 +698,8 @@ public static class OCRAWarehouseBuilder
             junction.transform.rotation=along;
         }
 
-        foreach(int end in new int[]{0,1})
-        {
-            Vector3 p=end==0?start:start+delta; p.y=.635f; // end drum crown touches belt underside
-            var drum=Cylinder(name+" end drum",p,new Vector3(.16f,width*.92f,.16f),darkSteel);
-            drum.transform.rotation=Quaternion.FromToRotation(Vector3.up,sideAxis);
-        }
+        // Belt ends meet the transfer/next conveyor datum directly; no duplicated
+        // end drum is placed inside a perpendicular joint.
     }
 
     static void BuildBallTransferUnit(string name,Vector3 centre,float width)
