@@ -33,7 +33,7 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
     [Header("Manual handling")]
     public float pickReach = 1.15f;
     public float pickConeDegrees = 65f;
-    public Vector3 carryOffset = new Vector3(0f, -0.42f, 0.48f);
+    public Vector3 carryOffset = new Vector3(0f, -0.27f, 0.58f);
     public float reachDuration = 0.38f;
     public float liftDuration = 0.52f;
     public float placeForwardDistance = 0.82f;
@@ -52,6 +52,7 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
     bool crouchHeld;
     bool xrWasActive;
     bool actionBusy;
+    bool cartonPathBlocked;
     Transform leftArm, rightArm, leftUpperArm, rightUpperArm, leftElbow, rightElbow, leftGlove, rightGlove;
     bool cartonOrientedForPacking;
     bool caseClosedAndTaped;
@@ -311,29 +312,37 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         caseClosedAndTaped = false;
         taskPrompt = "Lift the carton to waist height; press R to orient for packing";
         workCycleRecorder?.RegisterPickStart(candidate);
-        // Hands approach the two side faces; fingertips stop at the carton surface.
+        // Hands approach the two side faces; the source tote has a clear front access
+        // opening so the operator can reach the carton without reaching through its wall.
         yield return MoveHandsToWorldBox(candidate, reachDuration);
         workCycleRecorder?.RegisterPhase("BILATERAL_GRIP_ESTABLISHED");
         heldBox = candidate;
         heldBody = heldBox.GetComponent<Rigidbody>();
-        if (heldBody != null) { heldBody.linearVelocity = Vector3.zero; heldBody.angularVelocity = Vector3.zero; heldBody.isKinematic = true; }
+        if (heldBody != null)
+        {
+            heldBody.linearVelocity = Vector3.zero;
+            heldBody.angularVelocity = Vector3.zero;
+            heldBody.isKinematic = true;
+        }
         heldBox.held = true;
         actionRecorder?.BeginPick(heldBox);
+
         Vector3 startPos = heldBox.transform.position;
         Quaternion startRot = heldBox.transform.rotation;
-        // Carry close to the trunk at waist height instead of floating far in front.
-        Vector3 endPos = workerCamera.transform.TransformPoint(carryOffset);
-        Quaternion endRot = Quaternion.Euler(0f, heldBox.transform.eulerAngles.y, 0f);
-        float t = 0f;
-        while (t < 1f)
-        {
-            t += Time.deltaTime / Mathf.Max(.05f, liftDuration);
-            float eased = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(t));
-            heldBox.transform.SetPositionAndRotation(Vector3.Lerp(startPos, endPos, eased), Quaternion.Slerp(startRot, endRot, eased));
-            SetHandsForCarry();
-            yield return null;
-        }
-        heldBox.transform.SetPositionAndRotation(endPos, endRot);
+        Quaternion carryRot = Quaternion.Euler(0f, heldBox.transform.eulerAngles.y, 0f);
+        Vector3 carryPos = workerCamera.transform.TransformPoint(carryOffset);
+
+        // Lift above the tote rim first, then translate at a height that clears the
+        // 900 mm bench and the tote walls. Only then lower to the close-to-body carry pose.
+        Vector3 liftClear = new Vector3(startPos.x, Mathf.Max(1.45f, startPos.y + .65f), startPos.z);
+        Vector3 transferClear = new Vector3(carryPos.x, liftClear.y, carryPos.z);
+        yield return MoveHeldCarton(startPos, liftClear, startRot, startRot, .42f);
+        if (cartonPathBlocked) { AbortPick("The carton is obstructed inside the source tote"); yield break; }
+        yield return MoveHeldCarton(liftClear, transferClear, startRot, carryRot, liftDuration);
+        if (cartonPathBlocked) { AbortPick("The carry path is obstructed"); yield break; }
+        yield return MoveHeldCarton(transferClear, carryPos, carryRot, carryRot, .28f);
+        if (cartonPathBlocked) { AbortPick("The carry position is obstructed"); yield break; }
+
         workCycleRecorder?.RegisterPhase("LIFT_AND_TRANSFER_START");
         actionBusy = false;
     }
@@ -385,8 +394,11 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         // vertically into the destination tote; do not sweep the carton through the bench.
         Vector3 clearance = new Vector3(start.x, Mathf.Max(1.25f, hover.y), start.z);
         yield return MoveHeldCarton(start, clearance, startRot, startRot, .42f);
+        if(cartonPathBlocked) { actionBusy=false; taskPrompt="Clear the lift path before placing"; yield break; }
         yield return MoveHeldCarton(clearance, hover, startRot, endRot, liftDuration);
+        if(cartonPathBlocked) { actionBusy=false; taskPrompt="Clear the transfer path before placing"; yield break; }
         yield return MoveHeldCarton(hover, target, endRot, endRot, .42f);
+        if(cartonPathBlocked) { actionBusy=false; taskPrompt="Clear the tote opening before lowering the carton"; yield break; }
 
         var placed = heldBox;
         placed.transform.SetPositionAndRotation(target, endRot);
@@ -394,9 +406,11 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         placed.held = false;
         if (heldBody != null)
         {
-            heldBody.linearVelocity = Vector3.zero;
-            heldBody.angularVelocity = Vector3.zero;
-            heldBody.isKinematic = false;
+            heldBody.linearVelocity=Vector3.zero;
+            heldBody.angularVelocity=Vector3.zero;
+            heldBody.collisionDetectionMode=CollisionDetectionMode.ContinuousDynamic;
+            heldBody.isKinematic=false;
+            heldBody.WakeUp();
         }
         actionRecorder?.EndPlace(placed);
         workCycleRecorder?.RegisterPlaceComplete(placed);
@@ -411,17 +425,76 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
 
     IEnumerator MoveHeldCarton(Vector3 from, Vector3 to, Quaternion fromRot, Quaternion toRot, float duration)
     {
-        float t = 0f;
-        while (t < 1f)
+        cartonPathBlocked=false;
+        float t=0f;
+        Vector3 previous=heldBox.transform.position;
+        while(t<1f)
         {
-            t += Time.deltaTime / Mathf.Max(.05f, duration);
-            float e = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(t));
-            heldBox.transform.SetPositionAndRotation(Vector3.Lerp(from, to, e), Quaternion.Slerp(fromRot, toRot, e));
+            t+=Time.deltaTime/Mathf.Max(.05f,duration);
+            float e=Mathf.SmoothStep(0f,1f,Mathf.Clamp01(t));
+            Vector3 next=Vector3.Lerp(from,to,e);
+            Quaternion nextRotation=Quaternion.Slerp(fromRot,toRot,e);
+            if(!CanSweepHeldCarton(previous,next,nextRotation))
+            {
+                cartonPathBlocked=true;
+                yield break;
+            }
+            heldBox.transform.SetPositionAndRotation(next,nextRotation);
+            previous=next;
             SetHandsForCarry();
             yield return null;
         }
-        heldBox.transform.SetPositionAndRotation(to, toRot);
-        SetHandsForCarry();
+        if(CanSweepHeldCarton(previous,to,toRot))
+        {
+            heldBox.transform.SetPositionAndRotation(to,toRot);
+            SetHandsForCarry();
+        }
+        else cartonPathBlocked=true;
+    }
+
+    bool CanSweepHeldCarton(Vector3 from,Vector3 to,Quaternion rotation)
+    {
+        if(heldBox==null) return false;
+        Vector3 delta=to-from;
+        float distance=delta.magnitude;
+        if(distance<.001f) return true;
+        Bounds bounds=GetBoxBounds(heldBox);
+        Vector3 halfExtents=bounds.extents*.94f;
+        Physics.SyncTransforms();
+        RaycastHit[] hits=Physics.BoxCastAll(from,halfExtents,delta/distance,rotation,distance,
+            Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore);
+        foreach(RaycastHit hit in hits)
+        {
+            if(hit.collider==null || hit.collider.isTrigger) continue;
+            Transform hitTransform=hit.collider.transform;
+            if(hitTransform==heldBox.transform || hitTransform.IsChildOf(heldBox.transform)) continue;
+            if(hitTransform==transform || hitTransform.IsChildOf(transform)) continue;
+            // Contact with the intended source/destination tote is allowed. Other
+            // tables, benches, pillars, rack legs and machines block the carton.
+            if(hit.collider.name.StartsWith("Infeed tote") ||
+               hit.collider.name.StartsWith("Outfeed tote")) continue;
+            return false;
+        }
+        return true;
+    }
+
+    void AbortPick(string reason)
+    {
+        if(heldBox!=null)
+        {
+            heldBox.held=false;
+            if(heldBody!=null)
+            {
+                heldBody.linearVelocity=Vector3.zero;
+                heldBody.angularVelocity=Vector3.zero;
+                heldBody.isKinematic=false;
+                heldBody.collisionDetectionMode=CollisionDetectionMode.ContinuousDynamic;
+            }
+        }
+        heldBox=null;
+        heldBody=null;
+        taskPrompt=reason+" — grip cancelled";
+        actionBusy=false;
     }
 
     IEnumerator ReturnHandsToRest(float duration)
@@ -502,11 +575,13 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
 
     Bounds GetBoxBounds(OCRABox box)
     {
-        Collider c = box.GetComponentInChildren<Collider>();
-        if (c != null) return c.bounds;
-        Renderer r = box.GetComponentInChildren<Renderer>();
-        if (r != null) return r.bounds;
-        return new Bounds(box.transform.position, new Vector3(.4f,.3f,.3f));
+        // The main carton collider defines the handling envelope. Child labels and
+        // decorative flaps must not replace it with a tiny first-child collider.
+        Collider bodyCollider=box.GetComponent<Collider>();
+        if(bodyCollider!=null) return bodyCollider.bounds;
+        Renderer bodyRenderer=box.GetComponent<Renderer>();
+        if(bodyRenderer!=null) return bodyRenderer.bounds;
+        return new Bounds(box.transform.position,new Vector3(.36f,.28f,.30f));
     }
 
     bool TryGetDestinationPose(OCRABox box, out Vector3 position, out Quaternion rotation)
@@ -540,6 +615,7 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
             if (hit == null) continue;
             if (hit.transform == box.transform || hit.transform.IsChildOf(box.transform)) continue;
             if (hit.transform == transform || hit.transform.IsChildOf(transform)) continue;
+            if (hit.name.StartsWith("Outfeed tote")) continue; // intended container contact
             return false;
         }
         return true;
