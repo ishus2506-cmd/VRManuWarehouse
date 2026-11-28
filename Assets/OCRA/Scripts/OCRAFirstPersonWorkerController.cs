@@ -48,7 +48,6 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
     Transform leftArm, rightArm, leftUpperArm, rightUpperArm, leftElbow, rightElbow, leftGlove, rightGlove;
     bool cartonOrientedForScan;
     bool barcodeScanConfirmed;
-    string taskPrompt = "Approach the 5 kg carton and press E to grip";
     Transform leftFinger1, leftFinger2, leftFinger3, rightFinger1, rightFinger2, rightFinger3;
     Material sleeveMat, gloveMat, gloveDetailMat;
     Vector3 leftHandRestLocal, rightHandRestLocal;
@@ -105,17 +104,56 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         UpdateArms();
     }
 
+    // Desktop look is deliberately separated from left-click equipment interaction.
+    // Hold the right mouse button and move the mouse to turn/look; arrow keys provide
+    // a keyboard-only yaw alternative. The cursor is released whenever look is not held.
     void HandleMouseLook()
     {
         var mouse = Mouse.current;
-        if (mouse == null) return;
-        if (mouse.leftButton.wasPressedThisFrame) Cursor.lockState = CursorLockMode.Locked;
-        if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame) Cursor.lockState = CursorLockMode.None;
-        if (Cursor.lockState != CursorLockMode.Locked) return;
-        Vector2 d = mouse.delta.ReadValue() * mouseSensitivity;
-        transform.Rotate(0f, d.x, 0f, Space.World);
-        pitch = Mathf.Clamp(pitch - d.y, -78f, 78f);
-        workerCamera.transform.localRotation = Quaternion.Euler(pitch, 0f, 0f);
+        var keyboard = Keyboard.current;
+
+        if (keyboard != null && keyboard.escapeKey.wasPressedThisFrame)
+        {
+            Cursor.lockState = CursorLockMode.None;
+            return;
+        }
+
+        if (mouse != null && mouse.rightButton.isPressed)
+        {
+            if (Cursor.lockState != CursorLockMode.Locked)
+                Cursor.lockState = CursorLockMode.Locked;
+
+            Vector2 delta = mouse.delta.ReadValue() * mouseSensitivity;
+            transform.Rotate(0f, delta.x, 0f, Space.World);
+            pitch = Mathf.Clamp(pitch - delta.y, -78f, 78f);
+            workerCamera.transform.localRotation = Quaternion.Euler(pitch, 0f, 0f);
+        }
+        else
+        {
+            if (Cursor.lockState == CursorLockMode.Locked)
+                Cursor.lockState = CursorLockMode.None;
+
+            if (keyboard != null)
+            {
+                float yaw = 0f;
+                if (keyboard.leftArrowKey.isPressed) yaw -= 90f;
+                if (keyboard.rightArrowKey.isPressed) yaw += 90f;
+                if (Mathf.Abs(yaw) > 0.001f)
+                    transform.Rotate(0f, yaw * Time.deltaTime, 0f, Space.World);
+            }
+        }
+    }
+
+    void OnDisable()
+    {
+        if (Cursor.lockState == CursorLockMode.Locked)
+            Cursor.lockState = CursorLockMode.None;
+    }
+
+    void OnApplicationFocus(bool hasFocus)
+    {
+        if (!hasFocus && Cursor.lockState == CursorLockMode.Locked)
+            Cursor.lockState = CursorLockMode.None;
     }
 
     void HandleMovement()
@@ -208,7 +246,6 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         {
             if (!cartonOrientedForScan)
             {
-                taskPrompt = "Rotate carton with R before barcode verification";
                 Debug.Log("[OCRA Task] Rotate carton with R before confirming the scan.", this);
                 return;
             }
@@ -216,7 +253,6 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
             {
                 barcodeScanConfirmed = true;
                 workCycleRecorder?.RegisterPhase("BARCODE_SCAN_CONFIRM");
-                taskPrompt = "Barcode verified — press E to place carton";
                 Debug.Log("[OCRA Task] Simulated barcode verification confirmed. This is a task event, not a hardware scanner reading.", this);
             }
             return;
@@ -227,7 +263,6 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
             StartCoroutine(PickSequence());
         else if (!barcodeScanConfirmed)
         {
-            taskPrompt = "Complete orientation (R) and barcode verification (F) before placing";
             Debug.Log("[OCRA Task] Complete carton orientation (R) and simulated scan (F) before placement.", this);
         }
         else
@@ -245,7 +280,6 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         actionBusy = true;
         cartonOrientedForScan = false;
         barcodeScanConfirmed = false;
-        taskPrompt = "Grip established — carry carton, then press R to present barcode";
         workCycleRecorder?.RegisterPickStart(candidate);
         // Hands approach the two side faces; fingertips stop at the carton surface.
         yield return MoveHandsToWorldBox(candidate, reachDuration);
@@ -293,7 +327,6 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         SetHandsForCarry();
         cartonOrientedForScan = true;
         workCycleRecorder?.RegisterPhase("CARTON_ORIENTED_FOR_SCAN");
-        taskPrompt = "Barcode presented — press F to verify";
         actionBusy = false;
     }
 
@@ -323,7 +356,6 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         heldBox = null; heldBody = null;
         cartonOrientedForScan = false;
         barcodeScanConfirmed = false;
-        taskPrompt = "Cycle complete — approach next 5 kg carton and press E";
         yield return ReturnHandsToRest(.24f);
         actionBusy = false;
     }
@@ -658,18 +690,6 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         if (rightElbow != null) rightElbow.gameObject.SetActive(visible);
         if (leftGlove != null) leftGlove.gameObject.SetActive(visible);
         if (rightGlove != null) rightGlove.gameObject.SetActive(visible);
-    }
-
-    void OnGUI()
-    {
-        if (!enabled || (XRSettings.isDeviceActive)) return;
-        GUI.Box(new Rect(12, Screen.height - 142, 360, 130), "OCRA — ORDER CONSOLIDATION TASK");
-        GUI.Label(new Rect(24, Screen.height - 112, 336, 22), "WASD: walk   Mouse: look   C: crouch   Shift: slow");
-        GUI.Label(new Rect(24, Screen.height - 90, 336, 22), "E: grip / place     R: present barcode     F: confirm simulated scan");
-        GUI.Label(new Rect(24, Screen.height - 62, 336, 42), taskPrompt);
-        if (heldBox != null)
-            GUI.Label(new Rect(24, Screen.height - 38, 336, 22),
-                "Load: " + (workCycleRecorder != null ? workCycleRecorder.nominalBoxMassKg.ToString("F1") : "5.0") + " kg");
     }
 
     static Material MakeMat(string name, Color c)
