@@ -14,6 +14,78 @@ public class OCRABox : MonoBehaviour
     bool flapsClosed;
     Coroutine flapAnimation;
 
+    Transform leftGripHand;
+    Transform rightGripHand;
+    Vector3 leftGripLocalOffset;
+    Vector3 rightGripLocalOffset;
+    Vector3 singleGripLocalOffset;
+    Quaternion singleGripLocalRotation;
+
+    public bool HasTrackedHands { get { return leftGripHand!=null || rightGripHand!=null; } }
+
+    public bool CanAttachTrackedHand(Transform hand,bool isLeft)
+    {
+        if(hand==null) return false;
+        return isLeft ? leftGripHand==null || leftGripHand==hand
+                      : rightGripHand==null || rightGripHand==hand;
+    }
+
+    public bool AttachTrackedHand(Transform hand,bool isLeft)
+    {
+        if(!CanAttachTrackedHand(hand,isLeft)) return false;
+        Vector3 localOffset=transform.InverseTransformPoint(hand.position);
+        if(isLeft)
+        {
+            leftGripHand=hand;
+            leftGripLocalOffset=localOffset;
+        }
+        else
+        {
+            rightGripHand=hand;
+            rightGripLocalOffset=localOffset;
+        }
+        singleGripLocalOffset=localOffset;
+        singleGripLocalRotation=Quaternion.Inverse(hand.rotation)*transform.rotation;
+        return true;
+    }
+
+    public void DetachTrackedHand(Transform hand)
+    {
+        if(hand==null) return;
+        if(leftGripHand==hand) leftGripHand=null;
+        if(rightGripHand==hand) rightGripHand=null;
+    }
+
+    void FixedUpdate()
+    {
+        Rigidbody body=GetComponent<Rigidbody>();
+        if(body==null || !body.isKinematic || !HasTrackedHands) return;
+
+        Vector3 targetPosition;
+        Quaternion targetRotation;
+
+        if(leftGripHand!=null && rightGripHand!=null)
+        {
+            Vector3 handAxis=Vector3.ProjectOnPlane(rightGripHand.position-leftGripHand.position,Vector3.up);
+            if(handAxis.sqrMagnitude<.01f) return;
+            handAxis.Normalize();
+            Vector3 forwardAxis=Vector3.Cross(handAxis,Vector3.up).normalized;
+            targetRotation=Quaternion.LookRotation(forwardAxis,Vector3.up);
+            Vector3 leftAnchor=leftGripHand.position-targetRotation*leftGripLocalOffset;
+            Vector3 rightAnchor=rightGripHand.position-targetRotation*rightGripLocalOffset;
+            targetPosition=(leftAnchor+rightAnchor)*.5f;
+        }
+        else
+        {
+            Transform hand=leftGripHand!=null ? leftGripHand : rightGripHand;
+            targetPosition=hand.TransformPoint(singleGripLocalOffset);
+            targetRotation=hand.rotation*singleGripLocalRotation;
+        }
+
+        body.MovePosition(targetPosition);
+        body.MoveRotation(targetRotation);
+    }
+
     void Awake()
     {
         var rb=GetComponent<Rigidbody>();
