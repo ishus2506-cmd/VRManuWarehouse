@@ -1154,28 +1154,34 @@ public static class OCRAWarehouseBuilder
 
         float[] spread={-.038f,-.013f,.013f,.038f};
         float[] lengths={.095f,.112f,.108f,.088f};
+        Transform[] fingerJoints=new Transform[8];
         for(int i=0;i<4;i++)
         {
             float x=spread[i],len=lengths[i];
-            CreateHandPart(hand.transform,"Glove finger "+i,PrimitiveType.Capsule,
+            fingerJoints[i*2]=CreateHandPart(hand.transform,"Glove finger "+i,PrimitiveType.Capsule,
                 new Vector3(x,.002f,.105f+len*.25f),
                 new Vector3(.020f,len*.72f,.020f),Quaternion.Euler(90f,0f,0f),glove);
-            CreateHandPart(hand.transform,"Glove fingertip "+i,PrimitiveType.Sphere,
+            fingerJoints[i*2+1]=CreateHandPart(hand.transform,"Glove fingertip "+i,PrimitiveType.Sphere,
                 new Vector3(x,.002f,.105f+len*.62f),
                 new Vector3(.021f,.021f,.024f),Quaternion.identity,glove);
         }
 
         float thumbSide=left?-1f:1f;
-        CreateHandPart(hand.transform,"Glove thumb base",PrimitiveType.Capsule,
+        Transform[] thumbJoints=new Transform[2];
+        thumbJoints[0]=CreateHandPart(hand.transform,"Glove thumb base",PrimitiveType.Capsule,
             new Vector3(thumbSide*.064f,-.002f,.045f),
             new Vector3(.026f,.075f,.026f),
             Quaternion.Euler(90f,0f,thumbSide*28f),glove);
-        CreateHandPart(hand.transform,"Glove thumb tip",PrimitiveType.Sphere,
+        thumbJoints[1]=CreateHandPart(hand.transform,"Glove thumb tip",PrimitiveType.Sphere,
             new Vector3(thumbSide*.071f,-.002f,.085f),
             new Vector3(.027f,.027f,.030f),Quaternion.identity,glove);
+
+        var handPose=hand.AddComponent<OCRAHandPose>();
+        handPose.fingerJoints=fingerJoints;
+        handPose.thumbJoints=thumbJoints;
     }
 
-    static void CreateHandPart(Transform parent,string name,PrimitiveType type,
+    static Transform CreateHandPart(Transform parent,string name,PrimitiveType type,
         Vector3 localPosition,Vector3 localScale,Quaternion localRotation,Material material)
     {
         GameObject part=GameObject.CreatePrimitive(type);
@@ -1188,5 +1194,6 @@ public static class OCRAWarehouseBuilder
         if(renderer!=null) renderer.sharedMaterial=material;
         Collider collider=part.GetComponent<Collider>();
         if(collider!=null) Object.DestroyImmediate(collider);
+        return part.transform;
     }
 }
