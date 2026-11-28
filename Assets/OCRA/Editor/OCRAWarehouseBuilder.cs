@@ -148,7 +148,12 @@ public static class OCRAWarehouseBuilder
         ZoneBoundary("INSPECTION", new Vector3(-5, .026f, -7), 5.5f, 7.5f, white);
         ZoneBoundary("PICK_FEED", new Vector3(-8, .026f, 2), 11.5f, 8.5f, safetyYellow);
         ZoneBoundary("PACKING", new Vector3(7, .026f, 1), 14.5f, 11.5f, safetyYellow);
-        ZoneBoundary("FINISHED_GOODS", new Vector3(15, .026f, -8), 9.5f, 9.5f, safetyYellow);
+        // Finished pallet staging has a clear transfer opening where the outfeed rollers arrive.
+        FloorMarkingBox("FINISHED_GOODS rear boundary",new Vector3(17f,.006f,-11.75f),new Vector3(12.5f,.006f,.045f),safetyYellow);
+        FloorMarkingBox("FINISHED_GOODS front boundary west",new Vector3(14.875f,.006f,-4.25f),new Vector3(8.25f,.006f,.045f),safetyYellow);
+        FloorMarkingBox("FINISHED_GOODS front boundary east",new Vector3(22.125f,.006f,-4.25f),new Vector3(2.25f,.006f,.045f),safetyYellow);
+        FloorMarkingBox("FINISHED_GOODS left boundary",new Vector3(10.75f,.006f,-8f),new Vector3(.045f,.006f,7.5f),safetyYellow);
+        FloorMarkingBox("FINISHED_GOODS right boundary",new Vector3(23.25f,.006f,-8f),new Vector3(.045f,.006f,7.5f),safetyYellow);
         Label("RECEIVING / INBOUND",new Vector3(-14,.04f,-8),new Vector3(90,0,0),.28f,Color.white);
         Label("QUALITY INSPECTION",new Vector3(-5,.05f,-7),new Vector3(90,0,0),.22f,Color.black);
         Label("PICK / COMPONENT FEED",new Vector3(-8,.05f,2),new Vector3(90,0,0),.22f,Color.white);
@@ -221,8 +226,9 @@ public static class OCRAWarehouseBuilder
         // Finished pallet staging and outbound buffer.
         for(int i=0;i<4;i++)
         {
-            float x=13+i*2.0f;
-            PalletLoad("Finished goods pallet",new Vector3(x,.08f,-9),1.2f,1.0f,1.2f,3,2);
+            float x=14+i*2.0f;
+            // Finished loads are staged at the 845 mm roller-conveyor transfer height.
+            PalletLoad("Finished goods pallet",new Vector3(x,.845f,-9),1.2f,1.0f,1.2f,3,2);
             FloorMarkingBox("Finished pallet floor boundary",new Vector3(x,.006f,-9),new Vector3(1.45f,.008f,1.25f),safetyYellow);
         }
         // Retain racking only in the west overstock aisle. The former east rack row
@@ -525,22 +531,22 @@ public static class OCRAWarehouseBuilder
                 new Vector3(.10f, .06f, .10f), darkSteel);
 
         // Pallet magazine, pallet roller infeed, pallet turntable and finished pallet outfeed.
-        ConveyorRun("Empty pallet magazine roller conveyor", new Vector3(16.2f, .78f, 10.0f),
-            new Vector3(5.0f, 0, 0), 1.35f);
-        for (int n = 0; n < 4; n++)
-        {
-            float px = 17.0f + n * .75f;
-            Box("Empty pallet magazine deck", new Vector3(px, .17f, 10.0f),
-                new Vector3(1.2f, .12f, 1.0f), carton);
-            for (int k = -1; k <= 1; k++)
-                Box("Empty pallet magazine stringer", new Vector3(px, .09f, 10.0f + k * .34f),
-                    new Vector3(1.0f, .08f, .12f), darkSteel);
-        }
-        Cylinder("Palletizer turntable", new Vector3(20, .20f, 5.1f),
-            new Vector3(2.0f, .30f, 2.0f), darkSteel);
+        ConveyorRun("Empty pallet magazine roller conveyor",new Vector3(16.2f,.78f,10.0f),
+            new Vector3(5.0f,0,0),1.35f);
+        // Three real pallet assemblies rest on the roller crown; remove the detached
+        // low-level decks/stringers that previously sat 600 mm below this conveyor.
+        for(int n=0;n<3;n++)
+            BuildEmptyPalletOnRoller(new Vector3(17.0f+n*1.5f,.845f,10.0f));
+        // Turntable top is level with the 845 mm pallet outfeed roller surface.
+        Cylinder("Palletizer turntable support plinth",new Vector3(20,.1225f,5.1f),
+            new Vector3(2.1f,.1225f,2.1f),steel);
+        Cylinder("Palletizer turntable",new Vector3(20,.545f,5.1f),
+            new Vector3(2.0f,.30f,2.0f),darkSteel);
         // Pallet outfeed now crosses the fence at 90 degrees through the guarded tunnel.
-        ConveyorRun("Finished pallet outfeed rollers", new Vector3(20, .78f, 5.1f),
-            new Vector3(0, 0, -4.5f), 1.35f);
+        ConveyorRun("Finished pallet outfeed rollers",new Vector3(20,.78f,5.1f),
+            new Vector3(0,0,-4.5f),1.35f);
+        ConveyorRun("Finished pallet outfeed to staging",new Vector3(20,.78f,.6f),
+            new Vector3(0,0,-9.1f),1.35f);
 
         // Safety devices remain outside the product path; do not place a light curtain beam
         // across the conveyor opening. Presence sensing is represented by side-mounted scanners.
@@ -863,26 +869,43 @@ public static class OCRAWarehouseBuilder
     }
     static void PalletLoad(string name,Vector3 p,float sx,float sz,float h,int rows,int cols)
     {
-        Box(name+" timber pallet deck",new Vector3(p.x,.09f,p.z),new Vector3(sx,.16f,sz),carton);
-        for(int i=0;i<3;i++) Box(name+" pallet bearer",new Vector3(p.x-sx*.34f+i*sx*.34f,.035f,p.z),new Vector3(.12f,.07f,sz*.92f),darkSteel);
-        float cw = sx / cols * .94f, cd = sz / rows * .94f, ch = h / 2f;
-        float palletTop = .17f; // pallet deck top: centre .09 m + half thickness .08 m
-        for (int layer = 0; layer < 2; layer++)
-        for (int r = 0; r < rows; r++)
-        for (int c = 0; c < cols; c++)
+        // p.y is the actual pallet underside datum. Stringers and deck are stacked
+        // edge-to-edge rather than intersecting; the same helper supports floor and
+        // roller-conveyor staging heights.
+        float palletTop=p.y+.16f;
+        for(int i=0;i<3;i++)
+            Box(name+" pallet bearer",new Vector3(p.x-sx*.34f+i*sx*.34f,p.y+.045f,p.z),
+                new Vector3(.12f,.09f,sz*.92f),darkSteel);
+        Box(name+" timber pallet deck",new Vector3(p.x,p.y+.125f,p.z),
+            new Vector3(sx,.07f,sz),carton);
+
+        float cw=sx/cols*.94f,cd=sz/rows*.94f,ch=h/2f;
+        for(int layer=0;layer<2;layer++)
+        for(int r=0;r<rows;r++)
+        for(int col=0;col<cols;col++)
         {
-            float px = p.x - sx * .5f + cw * .5f + c * (sx / cols);
-            float pz = p.z - sz * .5f + cd * .5f + r * (sz / rows);
-            float py = palletTop + ch * .5f + layer * ch;
-            Box(name + " carton L" + layer + " R" + r + " C" + c,
-                new Vector3(px, py, pz), new Vector3(cw, ch, cd), carton);
+            float px=p.x-sx*.5f+cw*.5f+col*(sx/cols);
+            float pz=p.z-sz*.5f+cd*.5f+r*(sz/rows);
+            float py=palletTop+ch*.5f+layer*ch;
+            Box(name+" carton L"+layer+" R"+r+" C"+col,
+                new Vector3(px,py,pz),new Vector3(cw,ch,cd),carton);
         }
-        // Four thin transparent wrap faces run from pallet deck to top of load.
-        for (int x = -1; x <= 1; x += 2)
-        for (int z = -1; z <= 1; z += 2)
-            Box(name + " stretch wrap corner",
-                new Vector3(p.x + x * sx * .485f, palletTop + h * .5f, p.z + z * sz * .485f),
-                new Vector3(.012f, h, .012f), glass);
+        for(int x=-1;x<=1;x+=2)
+        for(int z=-1;z<=1;z+=2)
+            Box(name+" stretch wrap corner",
+                new Vector3(p.x+x*sx*.485f,palletTop+h*.5f,p.z+z*sz*.485f),
+                new Vector3(.012f,h,.012f),glass);
+    }
+
+    static void BuildEmptyPalletOnRoller(Vector3 underside)
+    {
+        const float sx=1.2f,sz=1.0f;
+        for(int i=0;i<3;i++)
+            Box("Empty pallet magazine stringer",
+                new Vector3(underside.x-sx*.34f+i*sx*.34f,underside.y+.045f,underside.z),
+                new Vector3(.12f,.09f,sz*.92f),darkSteel);
+        Box("Empty pallet magazine deck",new Vector3(underside.x,underside.y+.125f,underside.z),
+            new Vector3(sx,.07f,sz),carton);
     }
     static void BuildRackRow(Vector3 origin,int bays,int levels)
     {
