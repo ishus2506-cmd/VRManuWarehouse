@@ -190,8 +190,8 @@ public static class OCRAWarehouseBuilder
         ConveyorRun("Transfer conveyor",new Vector3(-3,.78f,-2.5f),new Vector3(0,0,5.5f),1.0f);
         ConveyorRun("Pack feed conveyor",new Vector3(-3,.78f,3),new Vector3(12,0,0),1.0f);
         // Cell discharge spurs connect the actual outfeed tote positions to the feed line.
-        ConveyorRun("Packing cell A takeaway spur",new Vector3(5.55f,.78f,1.42f),new Vector3(0,0,1.58f),.72f);
-        ConveyorRun("Packing cell B takeaway spur",new Vector3(11.55f,.78f,1.42f),new Vector3(0,0,1.58f),.72f);
+        ConveyorRun("Packing cell A takeaway spur",new Vector3(5.55f,.78f,1.50f),new Vector3(0,0,1.50f),.72f);
+        ConveyorRun("Packing cell B takeaway spur",new Vector3(11.55f,.78f,1.50f),new Vector3(0,0,1.50f),.72f);
         ConveyorRun("Packing cell B return merge",new Vector3(11.55f,.78f,3.0f),new Vector3(-2.55f,0,0),.72f);
         BuildBallTransferUnit("Packing cell A takeaway transfer",new Vector3(5.55f,.78f,3.0f),.72f);
         BuildBallTransferUnit("Packing cell B takeaway transfer",new Vector3(11.55f,.78f,3.0f),.72f);
@@ -713,8 +713,8 @@ public static class OCRAWarehouseBuilder
 
         // The same open tote geometry is used at source and destination. The base rests
         // on the adjustable lift platform; the carton sits on the base without clipping.
-        BuildOpenTote("Infeed tote",new Vector3(-1.55f,.805f,0f),plastic,cell);
-        BuildOpenTote("Outfeed tote",new Vector3(1.55f,.805f,0f),plastic,cell);
+        BuildOpenTote("Infeed tote",new Vector3(-1.55f,.805f,0f),plastic,cell,false);
+        BuildOpenTote("Outfeed tote",new Vector3(1.55f,.805f,0f),plastic,cell,true);
         // Two discrete 5 kg cartons support repeated pick/pack/place cycles.
         for(int cartonIndex=0;cartonIndex<2;cartonIndex++)
         {
@@ -741,7 +741,7 @@ public static class OCRAWarehouseBuilder
         Label(name+"  /  5 kg HANDLING STUDY",origin+new Vector3(0,2.35f,.65f),new Vector3(0,0,0),.15f,Color.black);
     }
 
-    static void BuildOpenTote(string name,Vector3 centre,Material toteMaterial,Transform parent)
+    static void BuildOpenTote(string name,Vector3 centre,Material toteMaterial,Transform parent,bool openRear)
     {
         // Internal opening is 680 x 680 mm and the source carton is 380 x 280 mm.
         // The bottom face is at y=.69 m, matching the top of the lift table platform.
@@ -751,10 +751,10 @@ public static class OCRAWarehouseBuilder
         // the front. The two 160 mm side cheeks retain the tote structure.
         Box(name+" front wall left cheek",new Vector3(centre.x-.31f,wallY,centre.z-.365f),new Vector3(.16f,.62f,.05f),toteMaterial,parent);
         Box(name+" front wall right cheek",new Vector3(centre.x+.31f,wallY,centre.z-.365f),new Vector3(.16f,.62f,.05f),toteMaterial,parent);
-        // Rear access is also open so cartons can pass onto the takeaway spur without
-        // colliding with the tote wall. Retain narrow side cheeks for load containment.
-        Box(name+" rear wall left cheek",new Vector3(centre.x-.31f,wallY,centre.z+.365f),new Vector3(.16f,.62f,.05f),toteMaterial,parent);
-        Box(name+" rear wall right cheek",new Vector3(centre.x+.31f,wallY,centre.z+.365f),new Vector3(.16f,.62f,.05f),toteMaterial,parent);
+        // The source retains a rear stop; the outfeed is fully open toward its conveyor spur.
+        if(!openRear)
+            Box(name+" rear retaining wall",new Vector3(centre.x,wallY,centre.z+.365f),
+                new Vector3(.78f,.62f,.05f),toteMaterial,parent);
         Box(name+" left wall",new Vector3(centre.x-.365f,wallY,centre.z),new Vector3(.05f,.62f,.68f),toteMaterial,parent);
         Box(name+" right wall",new Vector3(centre.x+.365f,wallY,centre.z),new Vector3(.05f,.62f,.68f),toteMaterial,parent);
     }
