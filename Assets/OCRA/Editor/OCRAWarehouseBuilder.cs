@@ -1157,7 +1157,7 @@ public static class OCRAWarehouseBuilder
             float x=spread[i],len=lengths[i];
             CreateHandPart(hand.transform,"Glove finger "+i,PrimitiveType.Capsule,
                 new Vector3(x,.002f,.105f+len*.25f),
-                new Vector3(.020f,.020f,len*.72f),Quaternion.Euler(90f,0f,0f),glove);
+                new Vector3(.020f,len*.72f,.020f),Quaternion.Euler(90f,0f,0f),glove);
             CreateHandPart(hand.transform,"Glove fingertip "+i,PrimitiveType.Sphere,
                 new Vector3(x,.002f,.105f+len*.62f),
                 new Vector3(.021f,.021f,.024f),Quaternion.identity,glove);
@@ -1166,7 +1166,7 @@ public static class OCRAWarehouseBuilder
         float thumbSide=left?-1f:1f;
         CreateHandPart(hand.transform,"Glove thumb base",PrimitiveType.Capsule,
             new Vector3(thumbSide*.064f,-.002f,.045f),
-            new Vector3(.026f,.026f,.075f),
+            new Vector3(.026f,.075f,.026f),
             Quaternion.Euler(90f,0f,thumbSide*28f),glove);
         CreateHandPart(hand.transform,"Glove thumb tip",PrimitiveType.Sphere,
             new Vector3(thumbSide*.071f,-.002f,.085f),
