@@ -24,6 +24,7 @@ public sealed class XRHandBoxGrab : MonoBehaviour
     bool wasPressed;
     bool wasPrimaryPressed;
     bool wasSecondaryPressed;
+    bool pendingRelease;
 
     void Awake()
     {
@@ -72,7 +73,21 @@ public sealed class XRHandBoxGrab : MonoBehaviour
         }
 
         if(!pressed && wasPressed && held!=null)
+        {
+            // A hand may detach while the other hand continues the bilateral lift.
+            // The final hand holds the carton until orientation and flap closure are complete.
+            if(held.HasOtherTrackedHand(handVisual))
+                Release();
+            else
+                pendingRelease=true;
+        }
+
+        if(pendingRelease && !pressed && held!=null &&
+            held.manualOrientationRecorded && held.manualCaseClosed && held.FlapsClosed)
+        {
+            pendingRelease=false;
             Release();
+        }
 
         wasPressed=pressed;
         wasPrimaryPressed=primary;
@@ -84,6 +99,7 @@ public sealed class XRHandBoxGrab : MonoBehaviour
         wasPressed=false;
         wasPrimaryPressed=false;
         wasSecondaryPressed=false;
+        pendingRelease=false;
     }
 
     void TryGrab()
@@ -132,6 +148,7 @@ public sealed class XRHandBoxGrab : MonoBehaviour
             return;
 
         held=candidate;
+        pendingRelease=false;
         heldBody=held.GetComponent<Rigidbody>();
 
         if(heldBody==null)
