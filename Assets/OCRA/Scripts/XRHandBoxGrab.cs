@@ -15,6 +15,7 @@ public sealed class XRHandBoxGrab : MonoBehaviour
     [Min(0.03f)] public float grabRadius = 0.16f;
     public LayerMask grabbableMask = ~0;
     public OCRAActionRecorder recorder;
+    public OCRAWorkCycleRecorder workCycleRecorder;
     public OCRAHandPose handPose;
 
     InputDevice device;
@@ -23,6 +24,10 @@ public sealed class XRHandBoxGrab : MonoBehaviour
     Vector3 localHoldOffset;
     Quaternion localHoldRotation;
     bool wasPressed;
+    bool wasPrimaryPressed;
+    bool wasSecondaryPressed;
+    bool cartonOriented;
+    bool caseClosed;
 
     void Awake()
     {
@@ -46,16 +51,37 @@ public sealed class XRHandBoxGrab : MonoBehaviour
         {
             if (held != null) Release();
             wasPressed = false;
+            wasPrimaryPressed = false;
+            wasSecondaryPressed = false;
             return;
         }
 
+        bool primary = device.TryGetFeatureValue(CommonUsages.primaryButton,out bool primaryValue) && primaryValue;
+        bool secondary = device.TryGetFeatureValue(CommonUsages.secondaryButton,out bool secondaryValue) && secondaryValue;
+
         if (pressed && !wasPressed && held == null)
             TryGrab();
+
+        if (held != null && primary && !wasPrimaryPressed && !cartonOriented)
+        {
+            held.transform.rotation = Quaternion.AngleAxis(90f,Vector3.up) * held.transform.rotation;
+            localHoldRotation = Quaternion.Inverse(handVisual.rotation) * held.transform.rotation;
+            cartonOriented = true;
+            workCycleRecorder?.RegisterPhase("CARTON_ORIENTED_FOR_MANUAL_PACKING");
+        }
+
+        if (held != null && secondary && !wasSecondaryPressed && cartonOriented && !caseClosed)
+        {
+            caseClosed = true;
+            workCycleRecorder?.RegisterPhase("MANUAL_CASE_CLOSURE_AND_TAPE");
+        }
 
         if (!pressed && wasPressed && held != null)
             Release();
 
         wasPressed = pressed;
+        wasPrimaryPressed = primary;
+        wasSecondaryPressed = secondary;
     }
 
     void FixedUpdate()
@@ -128,6 +154,10 @@ public sealed class XRHandBoxGrab : MonoBehaviour
         localHoldOffset = handVisual.InverseTransformPoint(held.transform.position);
         localHoldRotation = Quaternion.Inverse(handVisual.rotation) * held.transform.rotation;
 
+        cartonOriented = false;
+        caseClosed = false;
+        workCycleRecorder?.RegisterPickStart(held);
+        workCycleRecorder?.RegisterPhase("BILATERAL_GRIP_ESTABLISHED");
         handPose?.SetGripping(true);
         recorder?.BeginPick(held);
     }
@@ -154,6 +184,8 @@ public sealed class XRHandBoxGrab : MonoBehaviour
         }
 
         handPose?.SetGripping(false);
+        workCycleRecorder?.RegisterPhase("PLACE_AND_RELEASE");
+        workCycleRecorder?.RegisterPlaceComplete(released);
         recorder?.EndPlace(released);
     }
 
