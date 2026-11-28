@@ -33,7 +33,7 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
     [Header("Manual handling")]
     public float pickReach = 1.15f;
     public float pickConeDegrees = 65f;
-    public Vector3 carryOffset = new Vector3(0f, -0.48f, 0.92f);
+    public Vector3 carryOffset = new Vector3(0f, -0.55f, 0.48f);
     public float reachDuration = 0.38f;
     public float liftDuration = 0.52f;
     public float placeForwardDistance = 0.82f;
@@ -281,7 +281,7 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         Vector3 startPos = heldBox.transform.position;
         Quaternion startRot = heldBox.transform.rotation;
         // Carry close to the trunk at waist height instead of floating far in front.
-        Vector3 endPos = workerCamera.transform.TransformPoint(new Vector3(0f, -0.55f, 0.48f));
+        Vector3 endPos = workerCamera.transform.TransformPoint(carryOffset);
         Quaternion endRot = Quaternion.Euler(0f, heldBox.transform.eulerAngles.y, 0f);
         float t = 0f;
         while (t < 1f)
@@ -525,7 +525,7 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
     {
         if (heldBox == null || actionBusy) return;
         heldBox.transform.SetPositionAndRotation(
-            workerCamera.transform.TransformPoint(new Vector3(0f, -0.55f, 0.48f)),
+            workerCamera.transform.TransformPoint(carryOffset),
             Quaternion.Euler(0f, heldBox.transform.eulerAngles.y, 0f));
         SetHandsForCarry();
     }
