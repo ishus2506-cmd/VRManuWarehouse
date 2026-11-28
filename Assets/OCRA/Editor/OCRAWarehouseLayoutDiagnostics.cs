@@ -98,7 +98,7 @@ public static class OCRAWarehouseLayoutDiagnostics
                 failures.Add(cell.name+": 5 kg carton has no collider");
                 continue;
             }
-            Vector3 target=cell.TransformPoint(new Vector3(1.55f,.83f,0f));
+            Vector3 target=cell.TransformPoint(new Vector3(1.55f,.985f,0f));
             Quaternion targetRotation=Quaternion.Euler(0f,cell.eulerAngles.y,0f);
             Vector3 halfExtents=boxCollider.bounds.extents*.94f;
             Collider[] hits=Physics.OverlapBox(target,halfExtents,targetRotation,
