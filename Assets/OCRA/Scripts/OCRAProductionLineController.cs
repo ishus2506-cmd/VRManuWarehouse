@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.InputSystem;
 
 /// <summary>
 /// Desktop commissioning controller for the preliminary OCRA packaging line.
@@ -43,7 +44,10 @@ public class OCRAProductionLineController : MonoBehaviour
     Material passMaterial;
     Material rejectMaterial;
     float nextAutoSpawn;
-    GUIStyle panelStyle, headingStyle, bodyStyle;
+    Transform controlsRoot;
+    Camera controlsCamera;
+    Renderer runningLamp, stoppedLamp, emergencyLamp;
+    Material lampGreen, lampAmber, lampRed, lampOff;
 
     void Start()
     {
@@ -52,6 +56,9 @@ public class OCRAProductionLineController : MonoBehaviour
         rejectMaterial = MakeMaterial("Runtime rejected status", new Color(0.78f, 0.08f, 0.06f));
         lineRunning = autoRunOnPlay;
         nextAutoSpawn = Time.time + spawnInterval;
+        SuppressWarehouseText();
+        BuildPhysicalOperatorPanel();
+        RefreshStatusLamps();
     }
 
     Material MakeMaterial(string n, Color c)
@@ -63,6 +70,9 @@ public class OCRAProductionLineController : MonoBehaviour
 
     void Update()
     {
+        HandlePhysicalPanelInput();
+        RefreshStatusLamps();
+
         if (lineRunning && !emergencyStopped && Time.time >= nextAutoSpawn)
         {
             SpawnCarton(false);
@@ -147,30 +157,141 @@ public class OCRAProductionLineController : MonoBehaviour
         cartons.Add(new Carton { go = go, route = route, next = 0, reject = reject });
     }
 
-    void OnGUI()
+
+
+    // Remove the scene's TextMesh overlays and world-space instructional labels.
+    // Keep all geometry, hazard volumes, machinery, and assessment scripts untouched.
+    void SuppressWarehouseText()
     {
-        if (panelStyle == null)
+        foreach (TextMesh label in FindObjectsByType<TextMesh>(FindObjectsSortMode.None))
         {
-            panelStyle = new GUIStyle(GUI.skin.box) { padding = new RectOffset(12, 12, 10, 10) };
-            headingStyle = new GUIStyle(GUI.skin.label) { fontSize = 17, fontStyle = FontStyle.Bold, normal = { textColor = Color.white } };
-            bodyStyle = new GUIStyle(GUI.skin.label) { fontSize = 12, normal = { textColor = Color.white } };
+            if (label == null) continue;
+            MeshRenderer textRenderer = label.GetComponent<MeshRenderer>();
+            if (textRenderer != null) textRenderer.enabled = false;
         }
-        GUILayout.BeginArea(new Rect(12, 12, 300, 300), panelStyle);
-        GUILayout.Label("OCRA LINE COMMISSIONING", headingStyle);
-        GUILayout.Label(emergencyStopped ? "STATUS: EMERGENCY STOPPED" : (lineRunning ? "STATUS: RUNNING" : "STATUS: STOPPED"), bodyStyle);
-        GUILayout.Label("In transit: " + inTransitCount + "   Accepted: " + acceptedCount + "   Rejected: " + rejectedCount, bodyStyle);
-        GUILayout.Space(6);
-        GUILayout.BeginHorizontal();
-        if (GUILayout.Button("START", GUILayout.Height(30))) StartLine();
-        if (GUILayout.Button("STOP", GUILayout.Height(30))) StopLine();
-        GUILayout.EndHorizontal();
-        GUILayout.BeginHorizontal();
-        if (GUILayout.Button("Spawn PASS carton")) SpawnAccepted();
-        if (GUILayout.Button("Spawn REJECT carton")) SpawnRejected();
-        GUILayout.EndHorizontal();
-        if (GUILayout.Button("EMERGENCY STOP", GUILayout.Height(34))) TriggerEmergencyStop();
-        if (GUILayout.Button("Reset E-stop (line remains stopped)")) ResetEmergencyStop();
-        GUILayout.Label("Cartons are a workflow test. Select PASS/REJECT manually; this does not simulate X-ray detection.", bodyStyle);
-        GUILayout.EndArea();
+    }
+
+    // A compact, text-free 3D operator station. Its controls are physical colliders,
+    // so left-click activates equipment without taking control of worker look.
+    void BuildPhysicalOperatorPanel()
+    {
+        if (controlsRoot != null) return;
+
+        OCRAFirstPersonWorkerController worker = FindFirstObjectByType<OCRAFirstPersonWorkerController>();
+        controlsCamera = Camera.main != null ? Camera.main : (worker != null ? worker.workerCamera : null);
+
+        controlsRoot = new GameObject("PHYSICAL_OPERATOR_CONTROL_STATION").transform;
+        controlsRoot.position = new Vector3(5.45f, 1.24f, -2.55f);
+        controlsRoot.rotation = Quaternion.identity;
+
+        Material panelMat = MakeMaterial("Operator panel graphite", new Color(.12f, .15f, .17f), .72f);
+        Material startMat = MakeMaterial("Operator green pushbutton", new Color(.06f, .72f, .18f));
+        Material stopMat = MakeMaterial("Operator amber pushbutton", new Color(.95f, .56f, .04f));
+        Material emergencyMat = MakeMaterial("Operator red mushroom button", new Color(.82f, .035f, .025f));
+        Material resetMat = MakeMaterial("Operator blue pushbutton", new Color(.035f, .24f, .82f));
+        Material acceptMat = MakeMaterial("Operator accepted stream button", new Color(.08f, .52f, .20f));
+        Material rejectMat = MakeMaterial("Operator rejected stream button", new Color(.72f, .06f, .035f));
+
+        lampGreen = MakeMaterial("Stack light running green", new Color(.035f, .24f, .055f));
+        lampAmber = MakeMaterial("Stack light stopped amber", new Color(.24f, .12f, .015f));
+        lampRed = MakeMaterial("Stack light emergency red", new Color(.24f, .012f, .008f));
+        lampOff = MakeMaterial("Stack light inactive", new Color(.035f, .04f, .045f));
+
+        MakePanelPart("Operator panel backplate", new Vector3(0f, 0f, 0f), new Vector3(1.30f, .88f, .10f), panelMat);
+        MakePanelPart("Operator panel pedestal", new Vector3(0f, -.76f, .02f), new Vector3(.10f, .68f, .12f), panelMat);
+        MakePanelPart("Operator panel floor base", new Vector3(0f, -1.12f, .02f), new Vector3(.55f, .07f, .42f), panelMat);
+
+        MakePhysicalButton("OCRA_BUTTON_START", new Vector3(-.42f, .22f, -.09f), startMat, .16f);
+        MakePhysicalButton("OCRA_BUTTON_STOP", new Vector3(0f, .22f, -.09f), stopMat, .16f);
+        MakePhysicalButton("OCRA_BUTTON_ESTOP", new Vector3(.43f, .22f, -.10f), emergencyMat, .21f);
+        MakePhysicalButton("OCRA_BUTTON_RESET", new Vector3(-.42f, -.22f, -.09f), resetMat, .14f);
+        MakePhysicalButton("OCRA_BUTTON_ACCEPT", new Vector3(0f, -.22f, -.09f), acceptMat, .14f);
+        MakePhysicalButton("OCRA_BUTTON_REJECT", new Vector3(.42f, -.22f, -.09f), rejectMat, .14f);
+
+        MakePanelPart("Status tower stem", new Vector3(.80f, .02f, .02f), new Vector3(.055f, .56f, .055f), panelMat);
+        runningLamp = MakeLamp("Status running lamp", new Vector3(.80f, .25f, -.045f));
+        stoppedLamp = MakeLamp("Status stopped lamp", new Vector3(.80f, .02f, -.045f));
+        emergencyLamp = MakeLamp("Status emergency lamp", new Vector3(.80f, -.21f, -.045f));
+    }
+
+    GameObject MakePanelPart(string name, Vector3 localPosition, Vector3 scale, Material material)
+    {
+        GameObject part = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        part.name = name;
+        part.transform.SetParent(controlsRoot, false);
+        part.transform.localPosition = localPosition;
+        part.transform.localScale = scale;
+        Renderer renderer = part.GetComponent<Renderer>();
+        if (renderer != null) renderer.sharedMaterial = material;
+        Collider collider = part.GetComponent<Collider>();
+        if (collider != null) collider.enabled = false;
+        return part;
+    }
+
+    void MakePhysicalButton(string name, Vector3 localPosition, Material material, float diameter)
+    {
+        GameObject button = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+        button.name = name;
+        button.transform.SetParent(controlsRoot, false);
+        button.transform.localPosition = localPosition;
+        button.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+        button.transform.localScale = new Vector3(diameter, .055f, diameter);
+        Renderer renderer = button.GetComponent<Renderer>();
+        if (renderer != null) renderer.sharedMaterial = material;
+        // The cylinder collider intentionally remains enabled for physical pointer selection.
+    }
+
+    Renderer MakeLamp(string name, Vector3 localPosition)
+    {
+        GameObject lamp = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+        lamp.name = name;
+        lamp.transform.SetParent(controlsRoot, false);
+        lamp.transform.localPosition = localPosition;
+        lamp.transform.localScale = Vector3.one * .13f;
+        Collider collider = lamp.GetComponent<Collider>();
+        if (collider != null) collider.enabled = false;
+        Renderer renderer = lamp.GetComponent<Renderer>();
+        if (renderer != null) renderer.sharedMaterial = lampOff;
+        return renderer;
+    }
+
+    void RefreshStatusLamps()
+    {
+        if (runningLamp == null || stoppedLamp == null || emergencyLamp == null) return;
+        runningLamp.sharedMaterial = lineRunning && !emergencyStopped ? lampGreen : lampOff;
+        stoppedLamp.sharedMaterial = !lineRunning && !emergencyStopped ? lampAmber : lampOff;
+        emergencyLamp.sharedMaterial = emergencyStopped ? lampRed : lampOff;
+    }
+
+    void HandlePhysicalPanelInput()
+    {
+        Mouse mouse = Mouse.current;
+        if (mouse == null || !mouse.leftButton.wasPressedThisFrame) return;
+
+        if (controlsCamera == null)
+        {
+            OCRAFirstPersonWorkerController worker = FindFirstObjectByType<OCRAFirstPersonWorkerController>();
+            controlsCamera = Camera.main != null ? Camera.main : (worker != null ? worker.workerCamera : null);
+        }
+        if (controlsCamera == null) return;
+
+        Ray ray = controlsCamera.ScreenPointToRay(mouse.position.ReadValue());
+        if (!Physics.Raycast(ray, out RaycastHit hit, 8f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+            return;
+
+        switch (hit.collider.gameObject.name)
+        {
+            case "OCRA_BUTTON_START": StartLine(); break;
+            case "OCRA_BUTTON_STOP": StopLine(); break;
+            case "OCRA_BUTTON_ESTOP": TriggerEmergencyStop(); break;
+            case "OCRA_BUTTON_RESET": ResetEmergencyStop(); break;
+            case "OCRA_BUTTON_ACCEPT": SpawnAccepted(); break;
+            case "OCRA_BUTTON_REJECT": SpawnRejected(); break;
+            default: return;
+        }
+
+        // Short tactile-looking travel feedback; no popup, text, or HUD is shown.
+        Vector3 scale = hit.collider.transform.localScale;
+        hit.collider.transform.localScale = new Vector3(scale.x, .035f, scale.z);
     }
 }
