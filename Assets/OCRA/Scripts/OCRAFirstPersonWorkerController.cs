@@ -365,7 +365,7 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         }
         actionBusy = true;
         itemReorientedForTote = false;
-                workCycleRecorder?.RegisterPickStart(candidate);
+        workCycleRecorder?.RegisterPickStart(candidate);
         // Hands approach the two side faces; fingertips stop at the carton surface.
         yield return MoveHandsToWorldBox(candidate, reachDuration);
         workCycleRecorder?.RegisterPhase("BILATERAL_GRIP_ESTABLISHED");
@@ -424,7 +424,7 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         Vector3 start = heldBox.transform.position;
         Vector3 target = FindPlacementCenter(heldBox);
         Quaternion startRot = heldBox.transform.rotation;
-        Quaternion endRot = Quaternion.Euler(0f, transform.eulerAngles.y, 0f);
+        Quaternion endRot = Quaternion.Euler(0f, transform.eulerAngles.y, 0f) * heldBoxRotationOffset;
         float t = 0f;
         while (t < 1f)
         {
@@ -444,7 +444,7 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         heldBox = null; heldBody = null;
         heldBoxRotationOffset = Quaternion.identity;
         itemReorientedForTote = false;
-                yield return ReturnCameraToWorkingHeight(.22f);
+        yield return ReturnCameraToWorkingHeight(.22f);
         yield return ReturnHandsToRest(.24f);
         actionBusy = false;
     }
