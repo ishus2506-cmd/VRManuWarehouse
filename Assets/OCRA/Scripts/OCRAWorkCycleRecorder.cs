@@ -15,7 +15,7 @@ public sealed class OCRAWorkCycleRecorder : MonoBehaviour
     public string layoutId = "A";
     public string taskId = "HumanCentric_OrderConsolidation";
     public string condition = "Baseline_FixedWorkstation";
-    public float nominalBoxMassKg = 5f;
+    public float nominalBoxMassKg = 0.5f;
 
     float pickStartTime = -1f;
     float lastCycleStart = -1f;
@@ -24,7 +24,6 @@ public sealed class OCRAWorkCycleRecorder : MonoBehaviour
     string outputPath;
     string eventPath;
     bool orientationRecorded;
-    bool scanRecorded;
 
     void Awake()
     {
@@ -44,28 +43,15 @@ public sealed class OCRAWorkCycleRecorder : MonoBehaviour
         pickStartTime = Time.realtimeSinceStartup;
         activeBoxId = box != null ? box.name : "UnknownBox";
         orientationRecorded = false;
-        scanRecorded = false;
         RegisterPhase("REACH_TO_SOURCE_START");
         RegisterPhase("PICK_START");
     }
 
     public void RegisterPhase(string eventName)
     {
-        if (eventName == "CARTON_ORIENTED_FOR_SCAN") orientationRecorded = true;
-        if (eventName == "BARCODE_SCAN_CONFIRM")
-        {
-            if (!orientationRecorded)
-            {
-                Debug.LogWarning("[OCRA Work Cycle] Scan event rejected: carton orientation has not been recorded.", this);
-                return;
-            }
-            scanRecorded = true;
-        }
-        if (eventName == "PLACE_AND_RELEASE" && !scanRecorded)
-        {
-            Debug.LogWarning("[OCRA Work Cycle] Placement event rejected: barcode verification has not been recorded.", this);
-            return;
-        }
+        if (eventName == "ITEM_REORIENTED_FOR_TOTE") orientationRecorded = true;
+        // Barcode scanning is not shown as part of the referenced manual consolidation
+        // sequence, so it is not required to complete or record a pick-and-place cycle.
         float now = Time.realtimeSinceStartup;
         float elapsed = pickStartTime < 0f ? -1f : now - pickStartTime;
         string row = string.Join(",",
@@ -80,11 +66,6 @@ public sealed class OCRAWorkCycleRecorder : MonoBehaviour
     public void RegisterPlaceComplete(OCRABox box)
     {
         if (pickStartTime < 0f) return;
-        if (!orientationRecorded || !scanRecorded)
-        {
-            Debug.LogWarning("[OCRA Work Cycle] Cycle not written: orientation and simulated scan are required.", this);
-            return;
-        }
         float end = Time.realtimeSinceStartup;
         float duration = Mathf.Max(.001f, end - pickStartTime);
         float interval = lastCycleStart < 0f ? -1f : pickStartTime - lastCycleStart;
