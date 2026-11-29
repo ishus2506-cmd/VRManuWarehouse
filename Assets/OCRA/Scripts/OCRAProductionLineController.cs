@@ -34,6 +34,7 @@ public class OCRAProductionLineController : MonoBehaviour
     public int acceptedCount;
     public int rejectedCount;
     public int inTransitCount;
+    public int commissioningTestCount;
 
     class Carton
     {
@@ -42,6 +43,7 @@ public class OCRAProductionLineController : MonoBehaviour
         public int next;
         public bool reject;
         public bool inspected;
+        public bool commissioningTest;
     }
 
     readonly List<Carton> cartons = new List<Carton>();
@@ -115,10 +117,10 @@ public class OCRAProductionLineController : MonoBehaviour
             // Commissioning test cartons use the full visible conveyor route.
             // Real customer parcels are released only after the worker consolidates
             // all SKU lines for that order at the packing cell.
-            if (commissioningTestQueue.Count > 0)
-                SpawnConveyorTestCarton(commissioningTestQueue.Dequeue());
-            else
+            if (completedOrderQueue.Count > 0)
                 SpawnCompletedOrderParcel(completedOrderQueue.Dequeue());
+            else
+                SpawnConveyorTestCarton(commissioningTestQueue.Dequeue());
 
             nextAutoSpawn = Time.time + spawnInterval;
         }
@@ -150,7 +152,12 @@ public class OCRAProductionLineController : MonoBehaviour
                 }
                 if (c.next >= c.route.Count)
                 {
-                    if (c.reject) rejectedCount++; else acceptedCount++;
+                    if (c.commissioningTest)
+                        commissioningTestCount++;
+                    else if (c.reject)
+                        rejectedCount++;
+                    else
+                        acceptedCount++;
                 }
             }
         }
@@ -162,6 +169,13 @@ public class OCRAProductionLineController : MonoBehaviour
     {
         if (emergencyStopped) return;
         lineRunning = true;
+
+        // If no customer order is ready, send one clearly identified commissioning
+        // carton so START visibly proves the conveyor route is operating. This test
+        // carton is excluded from accepted/rejected production totals.
+        if (completedOrderQueue.Count == 0 && commissioningTestQueue.Count == 0)
+            commissioningTestQueue.Enqueue(false);
+
         nextAutoSpawn = Time.time;
     }
 
@@ -241,7 +255,11 @@ public class OCRAProductionLineController : MonoBehaviour
         {
             route.Add(acceptedPoint);
         }
-        cartons.Add(new Carton { go = go, route = route, next = 0, reject = reject });
+        cartons.Add(new Carton
+        {
+            go = go, route = route, next = 0, reject = reject,
+            commissioningTest = true
+        });
         Debug.Log("[Conveyor commissioning] Test carton entered the full conveyor route.", this);
     }
 
