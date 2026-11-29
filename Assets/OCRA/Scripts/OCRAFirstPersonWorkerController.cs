@@ -84,6 +84,13 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         playerTrigger = GetComponent<CapsuleCollider>();
         rigBody = GetComponent<Rigidbody>();
 
+        // The open source tray presents stock across a 900 mm working width.
+        // The checked-in scene serializes the old 1.15 m reach and low carry pose,
+        // so raise these legacy overrides to the current packing-cell setup.
+        pickReach = Mathf.Max(pickReach, 1.8f);
+        if (carryOffset.y < -.40f || carryOffset.z > .88f)
+            carryOffset = new Vector3(0f, -.35f, .82f);
+
         // The warehouse scene was saved with FreezeRotationX/Y/Z (112). That prevents
         // the worker root from yawing. Keep it upright, but explicitly allow Y rotation.
         if (rigBody != null)
