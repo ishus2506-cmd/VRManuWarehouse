@@ -48,6 +48,7 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
     bool mouseLookCaptured = true;
     OCRABox heldBox;
     Rigidbody heldBody;
+    Quaternion heldBoxRotationOffset = Quaternion.identity;
     float pitch;
     float verticalVelocity;
     float cameraHeight;
@@ -359,7 +360,7 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         OCRABox candidate = FindReachableBox();
         if (candidate == null)
         {
-            Debug.Log("OCRA: no 5 kg carton within reach. Walk closer and face the carton.", this);
+            Debug.Log("OCRA: no item within reach. Move closer to the source tote and face the item.", this);
             yield break;
         }
         actionBusy = true;
@@ -369,6 +370,7 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         yield return MoveHandsToWorldBox(candidate, reachDuration);
         workCycleRecorder?.RegisterPhase("BILATERAL_GRIP_ESTABLISHED");
         heldBox = candidate;
+        heldBoxRotationOffset = Quaternion.identity;
         heldBody = heldBox.GetComponent<Rigidbody>();
         if (heldBody != null) { heldBody.linearVelocity = Vector3.zero; heldBody.angularVelocity = Vector3.zero; heldBody.isKinematic = true; }
         heldBox.held = true;
@@ -376,7 +378,7 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         Vector3 startPos = heldBox.transform.position;
         Quaternion startRot = heldBox.transform.rotation;
         Vector3 endPos = workerCamera.transform.TransformPoint(carryOffset);
-        Quaternion endRot = Quaternion.Euler(0f, transform.eulerAngles.y, 0f);
+        Quaternion endRot = Quaternion.Euler(0f, transform.eulerAngles.y, 0f) * heldBoxRotationOffset;
         float t = 0f;
         while (t < 1f)
         {
@@ -409,6 +411,7 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
             yield return null;
         }
         heldBox.transform.rotation = to;
+        heldBoxRotationOffset = Quaternion.Inverse(Quaternion.Euler(0f, transform.eulerAngles.y, 0f)) * to;
         SetHandsForCarry();
         itemReorientedForTote = true;
         workCycleRecorder?.RegisterPhase("ITEM_REORIENTED_FOR_TOTE");
@@ -439,6 +442,7 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         actionRecorder?.EndPlace(placed);
         workCycleRecorder?.RegisterPlaceComplete(placed);
         heldBox = null; heldBody = null;
+        heldBoxRotationOffset = Quaternion.identity;
         itemReorientedForTote = false;
                 yield return ReturnCameraToWorkingHeight(.22f);
         yield return ReturnHandsToRest(.24f);
@@ -524,7 +528,9 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         // Use the operator's lateral axis for bilateral placement. The carton may have
         // been spawned with a different yaw; using box.forward here caused the first
         // pickup to visibly roll both wrists by roughly 90 degrees.
-        Vector3 operatorRight = Vector3.ProjectOnPlane(workerCamera.transform.right, Vector3.up).normalized;
+        Vector3 operatorRight = Vector3.ProjectOnPlane(box.transform.right, Vector3.up).normalized;
+        if (operatorRight.sqrMagnitude < .001f)
+            operatorRight = Vector3.ProjectOnPlane(workerCamera.transform.right, Vector3.up).normalized;
         if (operatorRight.sqrMagnitude < .001f)
             operatorRight = Vector3.right;
 
@@ -544,9 +550,9 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         // Palm local -Y is the contact normal; local +Z follows the worker's view.
         // This keeps both wrists in a repeatable anatomical orientation even when
         // a spawned carton has a non-zero yaw.
-        Vector3 fingerDirection = Vector3.ProjectOnPlane(workerCamera.transform.forward, Vector3.up).normalized;
+        Vector3 fingerDirection = Vector3.ProjectOnPlane(box.transform.forward, Vector3.up).normalized;
         if (fingerDirection.sqrMagnitude < .001f)
-            fingerDirection = Vector3.ProjectOnPlane(box.transform.forward, Vector3.up).normalized;
+            fingerDirection = Vector3.ProjectOnPlane(workerCamera.transform.forward, Vector3.up).normalized;
         rotation = Quaternion.LookRotation(fingerDirection, outward);
     }
 
@@ -648,7 +654,10 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
     void UpdateHeldBox()
     {
         if (heldBox == null || actionBusy) return;
-        heldBox.transform.SetPositionAndRotation(workerCamera.transform.TransformPoint(carryOffset), Quaternion.Euler(0f, transform.eulerAngles.y, 0f));
+        Quaternion workerYaw = Quaternion.Euler(0f, transform.eulerAngles.y, 0f);
+        heldBox.transform.SetPositionAndRotation(
+            workerCamera.transform.TransformPoint(carryOffset),
+            workerYaw * heldBoxRotationOffset);
         SetHandsForCarry();
     }
 
