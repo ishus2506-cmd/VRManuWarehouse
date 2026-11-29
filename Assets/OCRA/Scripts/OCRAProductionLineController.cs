@@ -15,6 +15,7 @@ public class OCRAProductionLineController : MonoBehaviour
     [Min(0.1f)] public float cartonLength = 0.42f;
     [Min(0.1f)] public float spawnInterval = 2.5f;
     [Min(0f)] public float rollerDegreesPerSecond = 420f;
+    [Min(0.005f)] public float rollerRadiusMeters = 0.0375f;
     [Min(0.5f)] public float operatorFeedSpeed = 1.25f;
     public bool autoRunOnPlay = false;
     public bool continuousAutoFeed = false;
@@ -63,6 +64,12 @@ public class OCRAProductionLineController : MonoBehaviour
         // begin a remote feed or leave a 3-second gap before the first carton.
         lineRunning = false;
         nextAutoSpawn = Time.time;
+
+        // Derive roller angular speed from the same linear speed used by the carton
+        // path. The attached scene's cylindrical rollers have a 37.5 mm radius.
+        rollerDegreesPerSecond =
+            operatorFeedSpeed / Mathf.Max(0.005f, rollerRadiusMeters) * Mathf.Rad2Deg;
+
         CacheConveyorRollers();
         SuppressWarehouseText();
         BuildPhysicalOperatorPanel();
