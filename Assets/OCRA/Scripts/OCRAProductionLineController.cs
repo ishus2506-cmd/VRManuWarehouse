@@ -128,8 +128,9 @@ public class OCRAProductionLineController : MonoBehaviour
             }
         }
 
-        // Only completed manual orders enter the conveyor. P starts/stops the
-        // belt; it never invents or injects cartons.
+        // Real parcels enter only after manual order consolidation. A separate,
+        // clearly identified commissioning feed is available to verify the full belt
+        // route when no customer order is waiting.
         if (lineRunning && !emergencyStopped &&
             (completedOrderQueue.Count > 0 || commissioningTestQueue.Count > 0) &&
             Time.time >= nextAutoSpawn)
