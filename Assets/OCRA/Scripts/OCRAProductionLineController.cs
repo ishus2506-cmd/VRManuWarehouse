@@ -16,7 +16,7 @@ public class OCRAProductionLineController : MonoBehaviour
     [Min(0.1f)] public float spawnInterval = 2.5f;
     [Min(0f)] public float rollerDegreesPerSecond = 420f;
     [Min(0.005f)] public float rollerRadiusMeters = 0.0375f;
-    [Min(0.5f)] public float operatorFeedSpeed = 1.25f;
+    [Min(0.5f)] public float operatorFeedSpeed = 0.45f;
     [Min(2)] public int itemsPerConsolidatedOrder = 2;
 
 
