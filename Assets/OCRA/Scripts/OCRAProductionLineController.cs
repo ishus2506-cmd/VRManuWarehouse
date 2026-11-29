@@ -17,7 +17,7 @@ public class OCRAProductionLineController : MonoBehaviour
     [Min(0f)] public float rollerDegreesPerSecond = 420f;
     [Min(0.005f)] public float rollerRadiusMeters = 0.0375f;
     [Min(0.5f)] public float operatorFeedSpeed = 1.25f;
-    [Min(1)] public int itemsPerConsolidatedOrder = 4;
+    [Min(2)] public int itemsPerConsolidatedOrder = 2;
 
 
     [Header("Conveyor datum")]
