@@ -347,14 +347,6 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         Keyboard k = Keyboard.current;
         if (k == null || actionBusy) return;
 
-        // R optionally reorients the picked item for a better fit in the order tote.
-        // It is not a barcode scan and is never required to complete the pick-and-place.
-        if (heldBox != null && k.rKey.wasPressedThisFrame)
-        {
-            StartCoroutine(ReorientItemForTote());
-            return;
-        }
-
         if (!k.eKey.wasPressedThisFrame) return;
         if (heldBox == null)
             StartCoroutine(PickSequence());
@@ -401,30 +393,6 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         heldBox.transform.SetPositionAndRotation(endPos, endRot);
         workCycleRecorder?.RegisterPhase("LIFT_AND_TRANSFER_START");
         yield return ReturnCameraToWorkingHeight(.22f);
-        actionBusy = false;
-    }
-
-    IEnumerator ReorientItemForTote()
-    {
-        if (heldBox == null) yield break;
-        actionBusy = true;
-        Quaternion from = heldBox.transform.rotation;
-        Quaternion to = from * Quaternion.Euler(0f, 90f, 0f);
-        Vector3 pos = heldBox.transform.position;
-        float t = 0f;
-        while (t < 1f)
-        {
-            t += Time.deltaTime / .45f;
-            float e = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(t));
-            heldBox.transform.SetPositionAndRotation(pos, Quaternion.Slerp(from, to, e));
-            SetHandsForCarry();
-            yield return null;
-        }
-        heldBox.transform.rotation = to;
-        heldBoxRotationOffset = Quaternion.Inverse(Quaternion.Euler(0f, transform.eulerAngles.y, 0f)) * to;
-        SetHandsForCarry();
-        itemReorientedForTote = true;
-        workCycleRecorder?.RegisterPhase("ITEM_REORIENTED_FOR_TOTE");
         actionBusy = false;
     }
 
