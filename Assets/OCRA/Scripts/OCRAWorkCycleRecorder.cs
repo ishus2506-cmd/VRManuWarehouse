@@ -15,7 +15,7 @@ public sealed class OCRAWorkCycleRecorder : MonoBehaviour
     public string layoutId = "A";
     public string taskId = "HumanCentric_OrderConsolidation";
     public string condition = "Baseline_FixedWorkstation";
-    public float nominalBoxMassKg = 0.5f;
+    public float nominalBoxMassKg = 5f;
 
     float pickStartTime = -1f;
     float lastCycleStart = -1f;
