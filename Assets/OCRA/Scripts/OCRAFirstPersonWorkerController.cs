@@ -570,25 +570,26 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         // Use the operator's lateral axis for bilateral placement. The carton may have
         // been spawned with a different yaw; using box.forward here caused the first
         // pickup to visibly roll both wrists by roughly 90 degrees.
-        // The source tote is open at the front and rear. Grip opposite Z faces so
-        // the forearms do not need to pass through the side walls or the carton.
-        Vector3 gripAxis = Vector3.ProjectOnPlane(box.transform.forward, Vector3.up).normalized;
-        if (gripAxis.sqrMagnitude < .001f)
-            gripAxis = Vector3.ProjectOnPlane(workerCamera.transform.forward, Vector3.up).normalized;
-        if (gripAxis.sqrMagnitude < .001f)
-            gripAxis = Vector3.forward;
+        // Place the two hands on the worker-left and worker-right carton faces.
+        // The source tote is open towards the worker, while the lateral hand path
+        // remains inside its 840 mm clear width and does not cross the tote walls.
+        Vector3 operatorRight = Vector3.ProjectOnPlane(workerCamera.transform.right, Vector3.up).normalized;
+        if (operatorRight.sqrMagnitude < .001f)
+            operatorRight = Vector3.ProjectOnPlane(box.transform.right, Vector3.up).normalized;
+        if (operatorRight.sqrMagnitude < .001f)
+            operatorRight = Vector3.right;
 
-        Vector3 outward = gripAxis * (left ? -1f : 1f);
-        float halfDepth = Mathf.Abs(gripAxis.x) * bounds.extents.x
-                        + Mathf.Abs(gripAxis.y) * bounds.extents.y
-                        + Mathf.Abs(gripAxis.z) * bounds.extents.z;
+        Vector3 outward = operatorRight * (left ? -1f : 1f);
+        float halfWidth = Mathf.Abs(operatorRight.x) * bounds.extents.x
+                        + Mathf.Abs(operatorRight.y) * bounds.extents.y
+                        + Mathf.Abs(operatorRight.z) * bounds.extents.z;
 
         // The palm mesh is 22 mm thick, so its half-thickness is 11 mm.
         // Keep a 6 mm gap between the glove surface and carton: close enough
         // to read as a grip, but with no visible mesh interpenetration.
         const float palmHalfThickness = .011f;
         const float clearance = .006f;
-        position = bounds.center + outward * (halfDepth + palmHalfThickness + clearance);
+        position = bounds.center + outward * (halfWidth + palmHalfThickness + clearance);
         position.y = Mathf.Clamp(bounds.center.y, bounds.min.y + bounds.extents.y * .30f,
                                              bounds.max.y - bounds.extents.y * .30f);
 
