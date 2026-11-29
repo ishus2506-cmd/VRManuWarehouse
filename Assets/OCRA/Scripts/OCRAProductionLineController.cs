@@ -221,6 +221,9 @@ public class OCRAProductionLineController : MonoBehaviour
 
     void ConfigurePackingWorkcells()
     {
+        OCRAWorkCycleRecorder recorder = FindFirstObjectByType<OCRAWorkCycleRecorder>();
+        if (recorder != null) recorder.nominalBoxMassKg = 5f;
+
         ConfigurePackingWorkcell("PACK_CELL_A");
         ConfigurePackingWorkcell("PACK_CELL_B");
     }
