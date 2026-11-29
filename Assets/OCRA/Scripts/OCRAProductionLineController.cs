@@ -319,10 +319,16 @@ public class OCRAProductionLineController : MonoBehaviour
 
         CreateTotePart(tote, role + " tote open-bin floor", new Vector3(0f, -.22f, 0f),
             new Vector3(.90f, .06f, .82f), toteMaterial, true);
-        CreateTotePart(tote, role + " tote front wall", new Vector3(0f, 0f, -.38f),
-            new Vector3(.84f, .44f, .06f), toteMaterial, false);
-        CreateTotePart(tote, role + " tote rear wall", new Vector3(0f, 0f, .38f),
-            new Vector3(.84f, .44f, .06f), toteMaterial, false);
+        // Source tote has open front/back access so the worker can reach the
+        // individual cartons without passing the hands through a solid wall.
+        // Destination tote remains a complete open-top tray.
+        if (role != "Infeed")
+        {
+            CreateTotePart(tote, role + " tote front wall", new Vector3(0f, 0f, -.38f),
+                new Vector3(.84f, .44f, .06f), toteMaterial, false);
+            CreateTotePart(tote, role + " tote rear wall", new Vector3(0f, 0f, .38f),
+                new Vector3(.84f, .44f, .06f), toteMaterial, false);
+        }
         CreateTotePart(tote, role + " tote left wall", new Vector3(-.42f, 0f, 0f),
             new Vector3(.06f, .44f, .82f), toteMaterial, false);
         CreateTotePart(tote, role + " tote right wall", new Vector3(.42f, 0f, 0f),
@@ -444,8 +450,6 @@ public class OCRAProductionLineController : MonoBehaviour
         Material stopMat = MakeMaterial("Operator amber pushbutton", new Color(.95f, .56f, .04f));
         Material emergencyMat = MakeMaterial("Operator red mushroom button", new Color(.82f, .035f, .025f));
         Material resetMat = MakeMaterial("Operator blue pushbutton", new Color(.035f, .24f, .82f));
-        Material acceptMat = MakeMaterial("Operator accepted stream button", new Color(.08f, .52f, .20f));
-        Material rejectMat = MakeMaterial("Operator rejected stream button", new Color(.72f, .06f, .035f));
 
         lampGreen = MakeMaterial("Stack light running green", new Color(.035f, .24f, .055f));
         lampAmber = MakeMaterial("Stack light stopped amber", new Color(.24f, .12f, .015f));
@@ -537,8 +541,6 @@ public class OCRAProductionLineController : MonoBehaviour
             {
                 if (lineRunning) StopLine(); else StartLine();
             }
-            if (keyboard.f6Key.wasPressedThisFrame) SpawnAccepted();
-            if (keyboard.f7Key.wasPressedThisFrame) SpawnRejected();
             if (keyboard.f8Key.wasPressedThisFrame) TriggerEmergencyStop();
             if (keyboard.f9Key.wasPressedThisFrame) ResetEmergencyStop();
         }
