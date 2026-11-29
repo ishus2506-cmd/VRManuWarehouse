@@ -23,7 +23,6 @@ public sealed class OCRAWorkCycleRecorder : MonoBehaviour
     string activeBoxId = "";
     string outputPath;
     string eventPath;
-    bool orientationRecorded;
 
     void Awake()
     {
@@ -42,14 +41,12 @@ public sealed class OCRAWorkCycleRecorder : MonoBehaviour
     {
         pickStartTime = Time.realtimeSinceStartup;
         activeBoxId = box != null ? box.name : "UnknownBox";
-        orientationRecorded = false;
         RegisterPhase("REACH_TO_SOURCE_START");
         RegisterPhase("PICK_START");
     }
 
     public void RegisterPhase(string eventName)
     {
-        if (eventName == "ITEM_REORIENTED_FOR_TOTE") orientationRecorded = true;
         // Barcode scanning is not shown as part of the referenced manual consolidation
         // sequence, so it is not required to complete or record a pick-and-place cycle.
         float now = Time.realtimeSinceStartup;
