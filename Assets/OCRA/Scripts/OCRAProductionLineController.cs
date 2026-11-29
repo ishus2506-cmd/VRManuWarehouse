@@ -183,7 +183,7 @@ public class OCRAProductionLineController : MonoBehaviour
         if (lineRunning && !emergencyStopped && completedOrderQueue.Count == 1)
             nextAutoSpawn = Time.time;
 
-        // The four product cartons have been consolidated into one outbound order.
+        // The two product cartons have been consolidated into one outbound order.
         // Replenish the source tote so the same repeatable assessment cycle can run.
         ReplenishWorkcellInventory(workcell);
     }
@@ -339,7 +339,7 @@ public class OCRAProductionLineController : MonoBehaviour
         OCRABox template = existing.Length > 0 ? existing[0] : null;
         if (template == null) return;
 
-        // Remove any previously generated runtime stock before creating a four-item batch.
+        // Remove previously generated runtime stock before creating a two-item batch.
         foreach (OCRABox box in existing)
         {
             if (box != template && box.name.StartsWith("ORDER_ITEM_RUNTIME_"))
