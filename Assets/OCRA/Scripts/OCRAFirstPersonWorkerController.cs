@@ -33,7 +33,7 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
     [Header("Manual handling")]
     public float pickReach = 1.8f;
     public float pickConeDegrees = 65f;
-    public Vector3 carryOffset = new Vector3(0f, -0.48f, 0.92f);
+    public Vector3 carryOffset = new Vector3(0f, -0.35f, 0.82f);
     public float reachDuration = 0.38f;
     public float liftDuration = 0.52f;
     public float placeForwardDistance = 0.82f;
@@ -374,6 +374,7 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         heldBody = heldBox.GetComponent<Rigidbody>();
         if (heldBody != null) { heldBody.linearVelocity = Vector3.zero; heldBody.angularVelocity = Vector3.zero; heldBody.isKinematic = true; }
         heldBox.held = true;
+        heldBox.availableForPicking = false;
         actionRecorder?.BeginPick(heldBox);
         Vector3 startPos = heldBox.transform.position;
         Quaternion startRot = heldBox.transform.rotation;
@@ -438,9 +439,18 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         placed.transform.position = target;
         workCycleRecorder?.RegisterPhase("PLACE_AND_RELEASE");
         placed.held = false;
-        if (heldBody != null) heldBody.isKinematic = false;
+        placed.consolidated = true;
+        placed.availableForPicking = false;
+        if (heldBody != null)
+        {
+            heldBody.linearVelocity = Vector3.zero;
+            heldBody.angularVelocity = Vector3.zero;
+            heldBody.isKinematic = false;
+        }
         actionRecorder?.EndPlace(placed);
         workCycleRecorder?.RegisterPlaceComplete(placed);
+        OCRAProductionLineController line = FindFirstObjectByType<OCRAProductionLineController>();
+        line?.RegisterConsolidatedItem(placed);
         heldBox = null; heldBody = null;
         heldBoxRotationOffset = Quaternion.identity;
         itemReorientedForTote = false;
@@ -528,31 +538,29 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         // Use the operator's lateral axis for bilateral placement. The carton may have
         // been spawned with a different yaw; using box.forward here caused the first
         // pickup to visibly roll both wrists by roughly 90 degrees.
-        Vector3 operatorRight = Vector3.ProjectOnPlane(box.transform.right, Vector3.up).normalized;
-        if (operatorRight.sqrMagnitude < .001f)
-            operatorRight = Vector3.ProjectOnPlane(workerCamera.transform.right, Vector3.up).normalized;
-        if (operatorRight.sqrMagnitude < .001f)
-            operatorRight = Vector3.right;
+        // The source tote is open at the front and rear. Grip opposite Z faces so
+        // the forearms do not need to pass through the side walls or the carton.
+        Vector3 gripAxis = Vector3.ProjectOnPlane(box.transform.forward, Vector3.up).normalized;
+        if (gripAxis.sqrMagnitude < .001f)
+            gripAxis = Vector3.ProjectOnPlane(workerCamera.transform.forward, Vector3.up).normalized;
+        if (gripAxis.sqrMagnitude < .001f)
+            gripAxis = Vector3.forward;
 
-        Vector3 outward = operatorRight * (left ? -1f : 1f);
-        float halfWidth = Mathf.Abs(operatorRight.x) * bounds.extents.x
-                        + Mathf.Abs(operatorRight.y) * bounds.extents.y
-                        + Mathf.Abs(operatorRight.z) * bounds.extents.z;
+        Vector3 outward = gripAxis * (left ? -1f : 1f);
+        float halfDepth = Mathf.Abs(gripAxis.x) * bounds.extents.x
+                        + Mathf.Abs(gripAxis.y) * bounds.extents.y
+                        + Mathf.Abs(gripAxis.z) * bounds.extents.z;
 
-        // Put the palm just outside the measured carton bounds. Keep the hand centre
-        // at the middle of the side face, not at the carton centre or inside the box.
         const float palmThickness = .026f;
-        const float clearance = .006f;
-        position = bounds.center + outward * (halfWidth + palmThickness + clearance);
+        const float clearance = .012f;
+        position = bounds.center + outward * (halfDepth + palmThickness + clearance);
         position.y = Mathf.Clamp(bounds.center.y, bounds.min.y + bounds.extents.y * .30f,
                                              bounds.max.y - bounds.extents.y * .30f);
 
-        // Palm local -Y is the contact normal; local +Z follows the worker's view.
-        // This keeps both wrists in a repeatable anatomical orientation even when
-        // a spawned carton has a non-zero yaw.
-        Vector3 fingerDirection = Vector3.ProjectOnPlane(box.transform.forward, Vector3.up).normalized;
+        // Palm local -Y is the inward contact normal; fingers follow the carton width.
+        Vector3 fingerDirection = Vector3.ProjectOnPlane(box.transform.right, Vector3.up).normalized;
         if (fingerDirection.sqrMagnitude < .001f)
-            fingerDirection = Vector3.ProjectOnPlane(workerCamera.transform.forward, Vector3.up).normalized;
+            fingerDirection = Vector3.ProjectOnPlane(workerCamera.transform.right, Vector3.up).normalized;
         rotation = Quaternion.LookRotation(fingerDirection, outward);
     }
 
@@ -567,67 +575,55 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
 
     Vector3 FindPlacementCenter(OCRABox box)
     {
-        Bounds bounds = GetBoxBounds(box);
-
-        // Consolidated order items are placed inside the nearest real outfeed tote.
-        // The scene contains one destination tote for each manual work cell.
-        Transform nearestOutfeedFloor = null;
-        float nearestOutfeedDistance = float.MaxValue;
-        foreach (Transform candidate in FindObjectsByType<Transform>(FindObjectsSortMode.None))
+        Bounds itemBounds = GetBoxBounds(box);
+        Transform workcell = box.transform.parent;
+        if (workcell != null)
         {
-            if (candidate == null || candidate.name != "Outfeed tote open-bin floor") continue;
-            float distance = Vector3.Distance(
-                Vector3.ProjectOnPlane(candidate.position - transform.position, Vector3.up),
-                Vector3.zero);
-            if (distance < nearestOutfeedDistance)
+            Transform outfeedFloor = null;
+            foreach (Transform child in workcell.GetComponentsInChildren<Transform>(true))
             {
-                nearestOutfeedDistance = distance;
-                nearestOutfeedFloor = candidate;
-            }
-        }
-
-        if (nearestOutfeedFloor != null)
-        {
-            Collider floorCollider = nearestOutfeedFloor.GetComponent<Collider>();
-            if (floorCollider != null)
-            {
-                Bounds tote = floorCollider.bounds;
-                int existingItems = 0;
-                foreach (OCRABox existing in FindObjectsByType<OCRABox>(FindObjectsSortMode.None))
+                if (child.name == "Outfeed tote open-bin floor")
                 {
-                    if (existing == null || existing == box || existing.held) continue;
-                    Vector3 check = new Vector3(existing.transform.position.x, tote.center.y, existing.transform.position.z);
-                    if (tote.Contains(check)) existingItems++;
+                    outfeedFloor = child;
+                    break;
                 }
+            }
 
-                int slot = existingItems % 4;
-                int layer = existingItems / 4;
-                float slotOffsetX = (slot % 2 == 0 ? -1f : 1f) * Mathf.Min(0.18f, tote.extents.x * 0.42f);
-                float slotOffsetZ = (slot < 2 ? -1f : 1f) * Mathf.Min(0.18f, tote.extents.z * 0.42f);
-                float layerHeight = layer * (bounds.size.y + 0.012f);
-                return new Vector3(
-                    tote.center.x + slotOffsetX,
-                    tote.max.y + bounds.extents.y + 0.012f + layerHeight,
-                    tote.center.z + slotOffsetZ);
+            if (outfeedFloor != null)
+            {
+                Collider floorCollider = outfeedFloor.GetComponent<Collider>();
+                if (floorCollider != null)
+                {
+                    Bounds floorBounds = floorCollider.bounds;
+                    int placedCount = 0;
+                    foreach (OCRABox existing in workcell.GetComponentsInChildren<OCRABox>(true))
+                    {
+                        if (existing == null || existing == box || existing.held || !existing.consolidated)
+                            continue;
+                        Vector3 probe = new Vector3(
+                            existing.transform.position.x,
+                            floorBounds.center.y,
+                            existing.transform.position.z);
+                        if (floorBounds.Contains(probe))
+                            placedCount++;
+                    }
+
+                    int slot = placedCount % 4;
+                    float xOffset = (slot % 2 == 0 ? -1f : 1f) * .195f;
+                    float zOffset = (slot < 2 ? -1f : 1f) * .165f;
+                    Vector3 slotCentre = outfeedFloor.transform.TransformPoint(
+                        new Vector3(xOffset, 0f, zOffset));
+                    return new Vector3(
+                        slotCentre.x,
+                        floorBounds.max.y + itemBounds.extents.y + .012f,
+                        slotCentre.z);
+                }
             }
         }
 
-        Vector3 probe = heldBox != null
-            ? heldBox.transform.position + transform.forward * .18f + Vector3.up * .45f
-            : workerCamera.transform.position + transform.forward * placeForwardDistance;
-        probe.y = Mathf.Max(probe.y, workerCamera.transform.position.y + .15f);
-        RaycastHit[] hits = Physics.RaycastAll(probe, Vector3.down, 4f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
-        System.Array.Sort(hits, (a,b) => a.distance.CompareTo(b.distance));
-        foreach (RaycastHit hit in hits)
-        {
-            if (hit.collider == null) continue;
-            if (hit.collider.transform == transform || hit.collider.transform.IsChildOf(transform)) continue;
-            if (hit.collider.transform == box.transform || hit.collider.transform.IsChildOf(box.transform)) continue;
-            if (hit.collider.isTrigger) continue;
-            // Only use a surface in front of the worker, not a distant floor behind the station.
-            return new Vector3(probe.x, hit.point.y + bounds.extents.y + .015f, probe.z);
-        }
-        return new Vector3(probe.x, Mathf.Max(.75f, workerCamera.transform.position.y - .72f), probe.z);
+        // Never fall back to a raycast that can silently place a carton on the bench.
+        Debug.LogError("OCRA: destination tote floor is missing. Carton placement cancelled.", this);
+        return box.transform.position;
     }
 
     OCRABox FindReachableBox()
@@ -637,7 +633,7 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         Vector3 origin = workerCamera.transform.position;
         foreach (var b in boxes)
         {
-            if (b == null || b.held) continue;
+            if (b == null || b.held || !b.availableForPicking || b.consolidated) continue;
             Bounds bounds = GetBoxBounds(b);
             Vector3 closest = bounds.ClosestPoint(origin + workerCamera.transform.forward * .25f);
             Vector3 delta = closest - origin;
