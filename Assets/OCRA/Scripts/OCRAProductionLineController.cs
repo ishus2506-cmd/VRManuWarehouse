@@ -23,7 +23,7 @@ public class OCRAProductionLineController : MonoBehaviour
     [Header("Conveyor datum")]
     public float productCentreY = 1.02f; // 0.845 m belt top + half of 0.35 m carton
     public Vector3 startPoint = new Vector3(5.35f, 1.02f, 3.0f);
-    public Vector3 operatorFeedPoint = new Vector3(5.35f, 1.02f, 3.0f);
+    public Vector3 operatorFeedPoint = new Vector3(5.65f, 1.02f, 1.48f);
     public Vector3 xrayPoint = new Vector3(11f, 1.02f, 6.1f);
     public Vector3 rejectPoint = new Vector3(15.55f, 1.02f, 7.55f);
     public Vector3 acceptedPoint = new Vector3(15.55f, 1.02f, 6.1f);
@@ -202,6 +202,7 @@ public class OCRAProductionLineController : MonoBehaviour
         // packing cell, then follows the existing guarded conveyor to inspection.
         var route = new List<Vector3>
         {
+            new Vector3(5.65f, productCentreY, 3.0f),
             new Vector3(9f, productCentreY, 3f),
             new Vector3(9f, productCentreY, 6.1f),
             xrayPoint,
@@ -251,6 +252,68 @@ public class OCRAProductionLineController : MonoBehaviour
 
         ConfigurePackingWorkcell("PACK_CELL_A");
         ConfigurePackingWorkcell("PACK_CELL_B");
+        BuildOrderHandoffSpur();
+    }
+
+    void BuildOrderHandoffSpur()
+    {
+        if (GameObject.Find("PACK_CELL_A_ORDER_HANDOFF_SPUR") != null) return;
+
+        GameObject root = new GameObject("PACK_CELL_A_ORDER_HANDOFF_SPUR");
+        root.transform.position = Vector3.zero;
+
+        Material frame = MakeMaterial("Order handoff roller frame", new Color(.20f, .24f, .27f));
+        Material roller = MakeMaterial("Order handoff stainless rollers", new Color(.62f, .66f, .68f));
+        Material dark = MakeMaterial("Order handoff support steel", new Color(.08f, .10f, .12f));
+
+        CreateLinePart(root.transform, "Order handoff roller bed",
+            new Vector3(5.65f, .735f, 2.24f), new Vector3(.70f, .12f, 1.60f), frame);
+
+        foreach (int side in new int[] { -1, 1 })
+        {
+            CreateLinePart(root.transform, "Order handoff side guide",
+                new Vector3(5.65f + side * .36f, .87f, 2.24f),
+                new Vector3(.055f, .17f, 1.60f), frame);
+        }
+
+        // Short rollers bridge the output tote's open rear face to the pack-feed trunk.
+        for (int i = 0; i < 6; i++)
+        {
+            float z = 1.52f + i * .285f;
+            GameObject r = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            r.name = "Completed order handoff steel roller";
+            r.transform.SetParent(root.transform, false);
+            r.transform.localPosition = new Vector3(5.65f, .845f, z);
+            r.transform.localRotation = Quaternion.FromToRotation(Vector3.up, Vector3.right);
+            r.transform.localScale = new Vector3(.075f, .62f, .075f);
+            Renderer rr = r.GetComponent<Renderer>();
+            if (rr != null) rr.sharedMaterial = roller;
+        }
+
+        foreach (float z in new float[] { 1.68f, 2.18f, 2.68f })
+        {
+            foreach (int side in new int[] { -1, 1 })
+            {
+                CreateLinePart(root.transform, "Order handoff support leg",
+                    new Vector3(5.65f + side * .27f, .36f, z),
+                    new Vector3(.07f, .72f, .07f), dark);
+                CreateLinePart(root.transform, "Order handoff anchor foot",
+                    new Vector3(5.65f + side * .27f, .045f, z),
+                    new Vector3(.18f, .07f, .18f), frame);
+            }
+        }
+    }
+
+    GameObject CreateLinePart(Transform parent, string name, Vector3 position, Vector3 scale, Material material)
+    {
+        GameObject part = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        part.name = name;
+        part.transform.SetParent(parent, false);
+        part.transform.position = position;
+        part.transform.localScale = scale;
+        Renderer renderer = part.GetComponent<Renderer>();
+        if (renderer != null) renderer.sharedMaterial = material;
+        return part;
     }
 
     void ConfigurePackingWorkcell(string cellName)
@@ -348,14 +411,11 @@ public class OCRAProductionLineController : MonoBehaviour
 
         CreateTotePart(tote, role + " tote open-bin floor", new Vector3(0f, -.22f, 0f),
             new Vector3(.90f, .06f, .82f), toteMaterial, true);
-        // Source tote has open front/back access so the worker can reach the
-        // individual cartons without passing the hands through a solid wall.
-        // Destination tote remains a complete open-top tray.
+        // Source tote is open at both ends for bilateral picking. The outfeed
+        // tote keeps its worker-facing wall but opens at the rear to the roller spur.
         if (role != "Infeed")
         {
             CreateTotePart(tote, role + " tote front wall", new Vector3(0f, 0f, -.38f),
-                new Vector3(.84f, .44f, .06f), toteMaterial, false);
-            CreateTotePart(tote, role + " tote rear wall", new Vector3(0f, 0f, .38f),
                 new Vector3(.84f, .44f, .06f), toteMaterial, false);
         }
         CreateTotePart(tote, role + " tote left wall", new Vector3(-.42f, 0f, 0f),
@@ -471,7 +531,7 @@ public class OCRAProductionLineController : MonoBehaviour
 
         // The panel is fixed beside the manual packing-cell outfeed, not floating
         // in front of the camera. Buttons control the nearby conveyor hand-off.
-        controlsRoot.position = new Vector3(5.85f, 1.22f, 1.88f);
+        controlsRoot.position = new Vector3(6.45f, 1.22f, .25f);
         controlsRoot.rotation = Quaternion.identity;
 
         Material panelMat = MakeMaterial("Operator panel graphite", new Color(.12f, .15f, .17f));
