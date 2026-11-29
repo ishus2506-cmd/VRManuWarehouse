@@ -79,6 +79,7 @@ public class OCRAProductionLineController : MonoBehaviour
 
         CacheConveyorRollers();
         SuppressWarehouseText();
+        BuildOrderToteLabels();
         BuildPhysicalOperatorPanel();
         RefreshStatusLamps();
     }
@@ -638,6 +639,43 @@ public class OCRAProductionLineController : MonoBehaviour
             MeshRenderer textRenderer = label.GetComponent<MeshRenderer>();
             if (textRenderer != null) textRenderer.enabled = false;
         }
+    }
+
+    void BuildOrderToteLabels()
+    {
+        foreach (string cellName in new string[] { "PACK_CELL_A", "PACK_CELL_B" })
+        {
+            GameObject cellObject = GameObject.Find(cellName);
+            if (cellObject == null) continue;
+            Transform cell = cellObject.transform;
+            Transform sourceA = FindChildByName(cell, "Infeed tote");
+            Transform sourceB = FindChildByName(cell, "Infeed tote B");
+            Transform destination = FindChildByName(cell, "Outfeed tote");
+            if (sourceA != null)
+                CreateOrderLabel(cell, cellName + " SKU A label", "SOURCE A  /  SKU 01",
+                    sourceA.localPosition + new Vector3(0f, .43f, -.34f));
+            if (sourceB != null)
+                CreateOrderLabel(cell, cellName + " SKU B label", "SOURCE B  /  SKU 02",
+                    sourceB.localPosition + new Vector3(0f, .43f, -.34f));
+            if (destination != null)
+                CreateOrderLabel(cell, cellName + " order tote label", "CUSTOMER ORDER  /  CONSOLIDATE HERE",
+                    destination.localPosition + new Vector3(0f, .43f, -.34f));
+        }
+    }
+
+    void CreateOrderLabel(Transform parent, string objectName, string value, Vector3 localPosition)
+    {
+        GameObject labelObject = new GameObject(objectName);
+        labelObject.transform.SetParent(parent, false);
+        labelObject.transform.localPosition = localPosition;
+        labelObject.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
+        TextMesh label = labelObject.AddComponent<TextMesh>();
+        label.text = value;
+        label.fontSize = 36;
+        label.characterSize = .006f;
+        label.anchor = TextAnchor.MiddleCenter;
+        label.alignment = TextAlignment.Center;
+        label.color = Color.white;
     }
 
     // A compact, text-free 3D operator station. Its controls are physical colliders,
