@@ -73,6 +73,8 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
             GameObject recorderObject = new GameObject("OCRA_WorkCycleRecorder");
             workCycleRecorder = recorderObject.AddComponent<OCRAWorkCycleRecorder>();
         }
+        workCycleRecorder.taskId = "HumanCentric_OrderConsolidation";
+        workCycleRecorder.condition = "TwoSourceTote_OrderConsolidation";
         if (leftTrackedHand == null || rightTrackedHand == null)
         {
             var q = GetComponent<QuestTrackingRig>();
@@ -843,6 +845,30 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         arm.localPosition = (start + end) * .5f;
         arm.localRotation = Quaternion.FromToRotation(Vector3.up, delta.normalized);
         arm.localScale = new Vector3(radius, Mathf.Max(.045f, delta.magnitude * .55f), radius);
+    }
+
+    void OnGUI()
+    {
+        if (XRSettings.isDeviceActive && XRSettings.loadedDeviceName != "") return;
+
+        GUI.Box(new Rect(12f, 12f, 510f, 174f), "WAREHOUSE ORDER CONSOLIDATION");
+        GUI.Label(new Rect(26f, 42f, 486f, 22f),
+            "1. Pick one SKU from SOURCE A or SOURCE B (press E).");
+        GUI.Label(new Rect(26f, 65f, 486f, 22f),
+            "2. Carry it to CUSTOMER ORDER tote and press E to place.");
+        GUI.Label(new Rect(26f, 88f, 486f, 22f),
+            "3. Collect the other SKU and place it in the SAME order tote.");
+        if (heldBox != null)
+            GUI.Label(new Rect(26f, 111f, 486f, 22f),
+                "IN HAND: " + heldBox.customerOrderId + " / " + heldBox.skuCode +
+                " — move to the customer-order tote.");
+        else
+            GUI.Label(new Rect(26f, 111f, 486f, 22f),
+                "READY: approach a labelled source tote and press E.");
+        GUI.Label(new Rect(26f, 137f, 486f, 22f),
+            "WASD move | Mouse look | E pick/place | P start/stop | T test carton");
+        GUI.Label(new Rect(26f, 158f, 486f, 22f),
+            "O emergency stop | L reset | Esc release/re-capture mouse for panel buttons");
     }
 
     void SetXRProxyVisibility(bool visible)
