@@ -145,7 +145,7 @@ public class OCRAProductionLineController : MonoBehaviour
         // The first carton is launched from the operator's local conveyor hand-off
         // immediately. No timer wait and no journey from a remote inbound dock.
         if (wasStopped && !HasCartonOnOperatorFeed())
-            SpawnCarton(false, false);
+            SpawnCarton(false, true);
     }
 
     public void StopLine() { lineRunning = false; }
