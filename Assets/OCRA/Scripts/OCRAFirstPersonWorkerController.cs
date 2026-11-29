@@ -551,9 +551,12 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
                         + Mathf.Abs(gripAxis.y) * bounds.extents.y
                         + Mathf.Abs(gripAxis.z) * bounds.extents.z;
 
-        const float palmThickness = .026f;
-        const float clearance = .012f;
-        position = bounds.center + outward * (halfDepth + palmThickness + clearance);
+        // The palm mesh is 22 mm thick, so its half-thickness is 11 mm.
+        // Keep a 6 mm gap between the glove surface and carton: close enough
+        // to read as a grip, but with no visible mesh interpenetration.
+        const float palmHalfThickness = .011f;
+        const float clearance = .006f;
+        position = bounds.center + outward * (halfDepth + palmHalfThickness + clearance);
         position.y = Mathf.Clamp(bounds.center.y, bounds.min.y + bounds.extents.y * .30f,
                                              bounds.max.y - bounds.extents.y * .30f);
 
