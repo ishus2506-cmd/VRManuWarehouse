@@ -23,7 +23,7 @@ public class OCRAProductionLineController : MonoBehaviour
     [Header("Conveyor datum")]
     public float productCentreY = 1.02f; // 0.845 m belt top + half of 0.35 m carton
     public Vector3 startPoint = new Vector3(5.35f, 1.02f, 3.0f);
-    public Vector3 operatorFeedPoint = new Vector3(5.65f, 1.02f, 1.48f);
+    public Vector3 operatorFeedPoint = new Vector3(5.65f, 1.02f, 1.60f);
     public Vector3 xrayPoint = new Vector3(11f, 1.02f, 6.1f);
     public Vector3 rejectPoint = new Vector3(15.55f, 1.02f, 7.55f);
     public Vector3 acceptedPoint = new Vector3(15.55f, 1.02f, 6.1f);
