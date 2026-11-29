@@ -224,6 +224,31 @@ public class OCRAProductionLineController : MonoBehaviour
         OCRAWorkCycleRecorder recorder = FindFirstObjectByType<OCRAWorkCycleRecorder>();
         if (recorder != null) recorder.nominalBoxMassKg = 5f;
 
+        // The serialized layout had its two lift platforms/support frames at z=0,
+        // while the packing cells and totes are at z=1. Align the platforms with
+        // their totes and shift both stands away from the bench edges.
+        foreach (Transform sceneObject in FindObjectsByType<Transform>(FindObjectsSortMode.None))
+        {
+            if (sceneObject == null) continue;
+            string n = sceneObject.name;
+            if (n == "Height-adjustable source lift platform")
+            {
+                sceneObject.position += new Vector3(-.30f, 0f, 1f);
+            }
+            else if (n == "Height-adjustable destination stand")
+            {
+                sceneObject.position += new Vector3(.30f, 0f, 1f);
+            }
+            else if (n.StartsWith("Source lift support"))
+            {
+                sceneObject.position += new Vector3(-.30f, 0f, 1f);
+            }
+            else if (n.StartsWith("Destination stand support"))
+            {
+                sceneObject.position += new Vector3(.30f, 0f, 1f);
+            }
+        }
+
         ConfigurePackingWorkcell("PACK_CELL_A");
         ConfigurePackingWorkcell("PACK_CELL_B");
     }
@@ -318,7 +343,8 @@ public class OCRAProductionLineController : MonoBehaviour
         // Dimensions are a modelling adjustment to the existing 780 x 780 mm tote:
         // 900 x 820 mm overall, 60 mm floor/walls, with a 440 mm internal wall height.
         tote.localScale = Vector3.one;
-        tote.localPosition = new Vector3(tote.localPosition.x, .86f, tote.localPosition.z);
+        float x = role == "Infeed" ? -1.65f : 1.65f;
+        tote.localPosition = new Vector3(x, .86f, 0f);
 
         CreateTotePart(tote, role + " tote open-bin floor", new Vector3(0f, -.22f, 0f),
             new Vector3(.90f, .06f, .82f), toteMaterial, true);
