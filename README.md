@@ -43,6 +43,9 @@ The primary process reference for the current order-consolidation workflow is th
 
 **Process interpretation used in the simulation:** receiving/unpacking and storage precede manual order picking; a worker gathers products for one order; prepared products are handed onto a conveyor; automated packing/dimensioning and downstream conveyor dispatch follow. The current manual cell represents the pick-and-consolidate stage, and its operator-side feed represents the hand-off to the downstream conveyor.
 
+**Additional official stage footage:** Galaxus also provides a central-warehouse media page with separate 4K clips for goods receipt, pick-to-pack, shuttle, Skypod, picktower, commissioning, packaging, lorry loading and conveyor technology. The page is dated 16 Jun 2026; it is a clip library, not evidence that every clip was filmed on that date.  
+https://www.galaxus.ch/en/page/videos-central-warehouse-wohlen-32511
+
 **Evidence limits:** the Galaxus material is a visual/process reference, not a dimensioned engineering drawing. It does not publish the exact workstation coordinates, clearances, conveyor dimensions, individual product masses, or validated worker joint trajectories. No such values are claimed to have been measured from the video. The scene's serialized 0.5 kg pick-unit value is a simulation input, not a weight supplied by Galaxus. The event recorder captures pick/reorientation/place timing; it does not calculate a validated OCRA score.
 
 ## Research/reference sources
