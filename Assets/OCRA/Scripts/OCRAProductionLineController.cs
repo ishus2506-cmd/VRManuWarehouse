@@ -70,6 +70,7 @@ public class OCRAProductionLineController : MonoBehaviour
         // begin a remote feed or leave a 3-second gap before the first carton.
         lineRunning = false;
         nextAutoSpawn = Time.time;
+        EnsureDesktopWorkerController();
         ConfigurePackingWorkcells();
 
         // Derive roller angular speed from the same linear speed used by the carton
@@ -82,6 +83,24 @@ public class OCRAProductionLineController : MonoBehaviour
         BuildOrderToteLabels();
         BuildPhysicalOperatorPanel();
         RefreshStatusLamps();
+    }
+
+    void EnsureDesktopWorkerController()
+    {
+        // Older saved scenes may predate the builder change that attaches the
+        // desktop rehearsal controller. Add it at runtime as well, so the manual
+        // consolidation workflow works without destructively rebuilding the scene.
+        if (FindFirstObjectByType<OCRAFirstPersonWorkerController>() != null) return;
+
+        QuestTrackingRig tracking = FindFirstObjectByType<QuestTrackingRig>();
+        if (tracking == null || tracking.head == null) return;
+
+        OCRAFirstPersonWorkerController worker =
+            tracking.gameObject.AddComponent<OCRAFirstPersonWorkerController>();
+        worker.workerCamera = tracking.head.GetComponent<Camera>();
+        worker.leftTrackedHand = tracking.leftHand;
+        worker.rightTrackedHand = tracking.rightHand;
+        worker.actionRecorder = FindFirstObjectByType<OCRAActionRecorder>();
     }
 
     Material MakeMaterial(string n, Color c)
