@@ -46,6 +46,7 @@ public class OCRAProductionLineController : MonoBehaviour
 
     readonly List<Carton> cartons = new List<Carton>();
     readonly Queue<bool> completedOrderQueue = new Queue<bool>();
+    readonly Queue<bool> commissioningTestQueue = new Queue<bool>();
     readonly Dictionary<EntityId, int> workcellOrderCounts = new Dictionary<EntityId, int>();
     readonly Dictionary<EntityId, int> workcellOrderCycles = new Dictionary<EntityId, int>();
     readonly List<Transform> conveyorRollers = new List<Transform>();
@@ -108,10 +109,17 @@ public class OCRAProductionLineController : MonoBehaviour
         // Only completed manual orders enter the conveyor. P starts/stops the
         // belt; it never invents or injects cartons.
         if (lineRunning && !emergencyStopped &&
-            completedOrderQueue.Count > 0 && Time.time >= nextAutoSpawn)
+            (completedOrderQueue.Count > 0 || commissioningTestQueue.Count > 0) &&
+            Time.time >= nextAutoSpawn)
         {
-            bool reject = completedOrderQueue.Dequeue();
-            SpawnCompletedOrderParcel(reject);
+            // Commissioning test cartons use the full visible conveyor route.
+            // Real customer parcels are released only after the worker consolidates
+            // all SKU lines for that order at the packing cell.
+            if (commissioningTestQueue.Count > 0)
+                SpawnConveyorTestCarton(commissioningTestQueue.Dequeue());
+            else
+                SpawnCompletedOrderParcel(completedOrderQueue.Dequeue());
+
             nextAutoSpawn = Time.time + spawnInterval;
         }
 
@@ -161,6 +169,16 @@ public class OCRAProductionLineController : MonoBehaviour
     public void TriggerEmergencyStop() { emergencyStopped = true; lineRunning = false; }
     public void ResetEmergencyStop() { emergencyStopped = false; lineRunning = false; }
 
+    // Explicit commissioning feed: proves the entire physical conveyor route is
+    // moving without pretending that a test carton is a manually consolidated order.
+    public void QueueConveyorTestCarton(bool reject = false)
+    {
+        commissioningTestQueue.Enqueue(reject);
+        if (lineRunning && !emergencyStopped && commissioningTestQueue.Count == 1)
+            nextAutoSpawn = Time.time;
+        Debug.Log("[Conveyor commissioning] Test carton queued. Start the line to run it.", this);
+    }
+
     // Called only after a complete order has been manually consolidated into the
     // output tote. The next available parcel enters the conveyor when the belt runs.
     public void RegisterConsolidatedItem(OCRABox item)
@@ -190,6 +208,41 @@ public class OCRAProductionLineController : MonoBehaviour
         workcellOrderCycles.TryGetValue(key, out completedCycle);
         workcellOrderCycles[key] = completedCycle + 1;
         ReplenishWorkcellInventory(workcell);
+    }
+
+    void SpawnConveyorTestCarton(bool reject)
+    {
+        var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        go.name = reject ? "COMMISSIONING_TEST_CARTON_REJECT" : "COMMISSIONING_TEST_CARTON_PASS";
+        go.transform.position = startPoint;
+        go.transform.localScale = new Vector3(cartonLength, .35f, .34f);
+        go.GetComponent<Renderer>().sharedMaterial = cartonMaterial;
+        Collider collider = go.GetComponent<Collider>();
+        if (collider != null) collider.isTrigger = true;
+
+        // Full upstream-to-outbound route follows the builder's actual conveyor
+        // centreline: inbound X run, 90-degree transfer, pack-feed X run,
+        // pack merge Z run, X-ray inspection, then accepted/reject discharge.
+        var route = new List<Vector3>
+        {
+            new Vector3(-3f, productCentreY, -2.5f),
+            new Vector3(-3f, productCentreY, 3f),
+            new Vector3(9f, productCentreY, 3f),
+            new Vector3(9f, productCentreY, 6.1f),
+            xrayPoint,
+            new Vector3(14.5f, productCentreY, 6.1f)
+        };
+        if (reject)
+        {
+            route.Add(new Vector3(15.5f, productCentreY, 7.5f));
+            route.Add(rejectPoint);
+        }
+        else
+        {
+            route.Add(acceptedPoint);
+        }
+        cartons.Add(new Carton { go = go, route = route, next = 0, reject = reject });
+        Debug.Log("[Conveyor commissioning] Test carton entered the full conveyor route.", this);
     }
 
     void SpawnCompletedOrderParcel(bool reject)
@@ -568,6 +621,7 @@ public class OCRAProductionLineController : MonoBehaviour
         Material stopMat = MakeMaterial("Operator amber pushbutton", new Color(.95f, .56f, .04f));
         Material emergencyMat = MakeMaterial("Operator red mushroom button", new Color(.82f, .035f, .025f));
         Material resetMat = MakeMaterial("Operator blue pushbutton", new Color(.035f, .24f, .82f));
+        Material testFeedMat = MakeMaterial("Operator test feed pushbutton", new Color(.08f, .62f, .72f));
 
         lampGreen = MakeMaterial("Stack light running green", new Color(.035f, .24f, .055f));
         lampAmber = MakeMaterial("Stack light stopped amber", new Color(.24f, .12f, .015f));
@@ -582,6 +636,13 @@ public class OCRAProductionLineController : MonoBehaviour
         MakePhysicalButton("OCRA_BUTTON_STOP", new Vector3(0f, .22f, -.09f), stopMat, .16f);
         MakePhysicalButton("OCRA_BUTTON_ESTOP", new Vector3(.43f, .22f, -.10f), emergencyMat, .21f);
         MakePhysicalButton("OCRA_BUTTON_RESET", new Vector3(-.42f, -.22f, -.09f), resetMat, .14f);
+        MakePhysicalButton("OCRA_BUTTON_TEST_FEED", new Vector3(0f, -.22f, -.09f), testFeedMat, .14f);
+
+        MakePanelLabel("START", new Vector3(-.42f, .405f, -.061f));
+        MakePanelLabel("STOP", new Vector3(0f, .405f, -.061f));
+        MakePanelLabel("E-STOP", new Vector3(.43f, .405f, -.061f));
+        MakePanelLabel("RESET", new Vector3(-.42f, -.405f, -.061f));
+        MakePanelLabel("TEST FEED", new Vector3(0f, -.405f, -.061f));
 
         MakePanelPart("Status tower stem", new Vector3(.80f, .02f, .02f), new Vector3(.055f, .56f, .055f), panelMat);
         runningLamp = MakeLamp("Status running lamp", new Vector3(.80f, .25f, -.045f));
@@ -614,6 +675,22 @@ public class OCRAProductionLineController : MonoBehaviour
         Renderer renderer = button.GetComponent<Renderer>();
         if (renderer != null) renderer.sharedMaterial = material;
         // The cylinder collider intentionally remains enabled for physical pointer selection.
+    }
+
+    void MakePanelLabel(string label, Vector3 localPosition)
+    {
+        GameObject labelObject = new GameObject("Operator label " + label);
+        labelObject.transform.SetParent(controlsRoot, false);
+        labelObject.transform.localPosition = localPosition;
+        // The panel faces the worker approach (negative Z).
+        labelObject.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
+        TextMesh text = labelObject.AddComponent<TextMesh>();
+        text.text = label;
+        text.fontSize = 32;
+        text.characterSize = .0045f;
+        text.anchor = TextAnchor.MiddleCenter;
+        text.alignment = TextAlignment.Center;
+        text.color = Color.white;
     }
 
     Renderer MakeLamp(string name, Vector3 localPosition)
@@ -661,6 +738,10 @@ public class OCRAProductionLineController : MonoBehaviour
             }
             if (keyboard.f8Key.wasPressedThisFrame) TriggerEmergencyStop();
             if (keyboard.f9Key.wasPressedThisFrame) ResetEmergencyStop();
+
+            // T feeds one clearly identified commissioning carton through the
+            // complete conveyor route; it does not count as a customer order.
+            if (keyboard.tKey.wasPressedThisFrame) QueueConveyorTestCarton();
         }
 
         Mouse mouse = Mouse.current;
@@ -683,6 +764,7 @@ public class OCRAProductionLineController : MonoBehaviour
             case "OCRA_BUTTON_STOP": StopLine(); break;
             case "OCRA_BUTTON_ESTOP": TriggerEmergencyStop(); break;
             case "OCRA_BUTTON_RESET": ResetEmergencyStop(); break;
+            case "OCRA_BUTTON_TEST_FEED": QueueConveyorTestCarton(); break;
             default: return;
         }
 
