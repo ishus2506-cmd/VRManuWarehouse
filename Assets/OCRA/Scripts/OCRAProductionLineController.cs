@@ -411,13 +411,8 @@ public class OCRAProductionLineController : MonoBehaviour
 
         CreateTotePart(tote, role + " tote open-bin floor", new Vector3(0f, -.22f, 0f),
             new Vector3(.90f, .06f, .82f), toteMaterial, true);
-        // Source tote is open at both ends for bilateral picking. The outfeed
-        // tote keeps its worker-facing wall but opens at the rear to the roller spur.
-        if (role != "Infeed")
-        {
-            CreateTotePart(tote, role + " tote front wall", new Vector3(0f, 0f, -.38f),
-                new Vector3(.84f, .44f, .06f), toteMaterial, false);
-        }
+        // Both source and destination trays are open at the worker-facing and
+        // conveyor-facing ends. Side walls retain the cartons without blocking hands.
         CreateTotePart(tote, role + " tote left wall", new Vector3(-.42f, 0f, 0f),
             new Vector3(.06f, .44f, .82f), toteMaterial, false);
         CreateTotePart(tote, role + " tote right wall", new Vector3(.42f, 0f, 0f),
