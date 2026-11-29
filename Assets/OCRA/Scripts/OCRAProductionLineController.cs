@@ -47,6 +47,7 @@ public class OCRAProductionLineController : MonoBehaviour
     readonly List<Carton> cartons = new List<Carton>();
     readonly Queue<bool> completedOrderQueue = new Queue<bool>();
     readonly Dictionary<EntityId, int> workcellOrderCounts = new Dictionary<EntityId, int>();
+    readonly Dictionary<EntityId, int> workcellOrderCycles = new Dictionary<EntityId, int>();
     readonly List<Transform> conveyorRollers = new List<Transform>();
     Material cartonMaterial;
     Material passMaterial;
@@ -183,8 +184,11 @@ public class OCRAProductionLineController : MonoBehaviour
         if (lineRunning && !emergencyStopped && completedOrderQueue.Count == 1)
             nextAutoSpawn = Time.time;
 
-        // The two product cartons have been consolidated into one outbound order.
-        // Replenish the source tote so the same repeatable assessment cycle can run.
+        // One outbound parcel is released only after every distinct SKU line for
+        // this customer order has been transferred into its matching order tote.
+        int completedCycle;
+        workcellOrderCycles.TryGetValue(key, out completedCycle);
+        workcellOrderCycles[key] = completedCycle + 1;
         ReplenishWorkcellInventory(workcell);
     }
 
@@ -369,6 +373,10 @@ public class OCRAProductionLineController : MonoBehaviour
                 sourceTote.localPosition.x + slots[i % 4, 0],
                 sourceTote.localPosition.y - .22f + .06f + .14f + .01f,
                 sourceTote.localPosition.z + slots[i % 4, 1]);
+            int cycle;
+            workcellOrderCycles.TryGetValue(cell.GetEntityId(), out cycle);
+            ConfigureOrderItemIdentity(box, cellName, cycle + 1, i);
+
             box.availableForPicking = true;
             box.consolidated = false;
             box.held = false;
@@ -384,6 +392,28 @@ public class OCRAProductionLineController : MonoBehaviour
             }
         }
         workcellOrderCounts[cell.GetEntityId()] = 0;
+        if (!workcellOrderCycles.ContainsKey(cell.GetEntityId()))
+            workcellOrderCycles[cell.GetEntityId()] = 0;
+    }
+
+    void ConfigureOrderItemIdentity(OCRABox box, string cellName, int cycle, int itemIndex)
+    {
+        string cellCode = cellName.EndsWith("B") ? "B" : "A";
+        box.customerOrderId = "ORD-" + cellCode + "-" + cycle.ToString("000");
+        box.orderLineNumber = itemIndex + 1;
+        box.skuCode = "SKU-" + cellCode + "-" + (itemIndex + 1).ToString("00");
+        box.gameObject.name = "ORDER_" + box.customerOrderId + "_" + box.skuCode;
+
+        // Distinct SKU appearance makes the two order lines visually distinguishable
+        // without relying on decorative wall symbols or floating instruction text.
+        Renderer itemRenderer = box.GetComponentInChildren<Renderer>();
+        if (itemRenderer != null)
+        {
+            Material itemMaterial = itemRenderer.material;
+            itemMaterial.color = itemIndex == 0
+                ? new Color(.72f, .48f, .22f)
+                : new Color(.24f, .48f, .68f);
+        }
     }
 
     Transform FindChildByName(Transform parent, string childName)
@@ -457,6 +487,10 @@ public class OCRAProductionLineController : MonoBehaviour
                 source.localPosition.y - .22f + .06f + .14f + .01f,
                 source.localPosition.z + slots[index, 1]);
             box.transform.localRotation = Quaternion.identity;
+            int cycle;
+            workcellOrderCycles.TryGetValue(workcell.GetEntityId(), out cycle);
+            string cellCode = workcell.name.EndsWith("B") ? "B" : "A";
+            ConfigureOrderItemIdentity(box, workcell.name, cycle + 1, index);
             box.availableForPicking = true;
             box.consolidated = false;
             box.held = false;
