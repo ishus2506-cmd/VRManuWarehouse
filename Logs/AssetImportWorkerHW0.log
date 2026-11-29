@@ -7,9 +7,18 @@ Darwin version:          27.0.0
 Architecture:            arm64
 Running under Rosetta:   NO
 Available memory:        8192 MB
-Date:                    2026-11-28T12:43:39Z
+Date:                    2026-11-28T22:58:14Z
 [Licensing::Module] Trying to connect to existing licensing client channel...
-[Licensing::IpcConnector] Successfully connected to: "LicenseClient-ishwaryasampath" at "2026-11-28T12:43:39.923751Z"
+[Licensing::IpcConnector] Successfully connected to: "LicenseClient-ishwaryasampath" at "2026-11-28T22:58:14.26523Z"
+Initialising UDS system complete:
+  - System type: Client
+  - Resource namespace: 0a944aae1cd3d0b5d31e4dac24800773
+  - Shared memory size: 1073741824
+  - Command buffer id: 1052672
+  - Command buffer size: 8192
+  - Hashmap size: 4194304
+  - Service connected: true
+  - Service working directory: Library/DataStore/
 
 COMMAND LINE ARGUMENTS:
 /Applications/Unity/Hub/Editor/6000.6.5f1/Unity.app/Contents/MacOS/Unity
@@ -23,9 +32,9 @@ AssetImportWorkerHW0
 -logFile
 Logs/AssetImportWorkerHW0.log
 -srvPort
-49546
+49401
 -parentPid
-6588
+4331
 -analyticsCloudUserId
 anonymous
 -analyticsLocalProjectId
@@ -86,27 +95,18 @@ Successfully changed project path to: /Users/ishwaryasampath/Desktop/VR Unity/VR
     "memorysetup-job-temp-allocator-block-size=2097152"
     "memorysetup-job-temp-allocator-block-size-background=1048576"
     "memorysetup-job-temp-allocator-reduction-small-platforms=262144"
-Player connection [8485404544]  Target information:
+Player connection [8357658496]  Target information:
 
-Player connection [8485404544]  * "[IP] 10.175.28.81 [Port] 0 [Flags] 2 [Guid] 2588685122 [EditorId] 2588685122 [Version] 1048832 [Id] OSXEditor(0,Ishwaryas-MacBook-Air.local) [Debug] 1 [PackageName] OSXEditor [ProjectName] Editor" 
+Player connection [8357658496]  * "[IP] 192.168.1.65 [Port] 0 [Flags] 2 [Guid] 2856165692 [EditorId] 2856165692 [Version] 1048832 [Id] OSXEditor(0,MacBookAir.lan) [Debug] 1 [PackageName] OSXEditor [ProjectName] Editor" 
 
-Player connection [8485404544] Host joined multi-casting on [225.0.0.222:54997]...
-Player connection [8485404544] Host joined alternative multi-casting on [225.0.0.222:34997]...
+Player connection [8357658496] Host joined multi-casting on [225.0.0.222:54997]...
+Player connection [8357658496] Host joined alternative multi-casting on [225.0.0.222:34997]...
 JobSystem: Creating JobQueue using job-worker-count value 3
 Input System module state changed to: Initialized.
 [Physics::Module] Initialized fallback backend.
 [Physics::Module] Id: 0xdecafbad
 Library Redirect Path: Library/
-Initialising UDS system complete:
-  - System type: Client
-  - Resource namespace: 0a944aae1cd3d0b5d31e4dac24800773
-  - Shared memory size: 1073741824
-  - Command buffer id: 1052672
-  - Command buffer size: 8192
-  - Hashmap size: 4194304
-  - Service connected: true
-  - Service working directory: Library/DataStore/
-Refreshing native plugins compatible for Editor in 6.10 ms, found 10 plugins.
+Refreshing native plugins compatible for Editor in 18.93 ms, found 10 plugins.
 [Physics::Module] Selected backend (deferred post-plugins).
 [Physics::Module] Name: PhysX
 [Physics::Module] Id: 0xf2b8ea05
@@ -132,19 +132,19 @@ Has Float Filtering: 1
 ReadWrite Texture Tier: 2
 [Licensing::Client] Handshaking with LicensingClient:
   Version:                 1.18.3+d7ffd15
-  Session Id:              55c38324757b46a39fc534dc92bb8b4b
-  Correlation Id:          f02ca04c0d7c18dcbbbac7d61aadff21
-  External correlation Id: 5308638915902310890
+  Session Id:              fcb8c94197684851a4cbd23fa7ad08e8
+  Correlation Id:          dc376941fc1dd549967b8ecaba8e1b01
+  External correlation Id: 1814093566116477782
   Machine Id:              MsX2/96H+JbPZPVxVJSCrrQTtLk=
-[Licensing::Module] Successfully connected to LicensingClient on channel: "LicenseClient-ishwaryasampath" (connect: 0.00s, validation: 0.00s, handshake: 0.92s)
-[Licensing::IpcConnector] Successfully connected to: "LicenseClient-ishwaryasampath-notifications" at "2026-11-28T12:43:40.846397Z"
-[Licensing::Module] Licensing Background thread has ended after 0.92s
+[Licensing::Module] Successfully connected to LicensingClient on channel: "LicenseClient-ishwaryasampath" (connect: 0.00s, validation: 0.00s, handshake: 0.89s)
+[Licensing::IpcConnector] Successfully connected to: "LicenseClient-ishwaryasampath-notifications" at "2026-11-28T22:58:15.158755Z"
+[Licensing::Module] Licensing Background thread has ended after 0.89s
 Initialize mono
 Mono path[0] = '/Applications/Unity/Hub/Editor/6000.6.5f1/Unity.app/Contents/Resources/Scripting/Managed'
 Mono path[1] = '/Applications/Unity/Hub/Editor/6000.6.5f1/Unity.app/Contents/Resources/Scripting/BCLExtensions/runtime/netstandard2.1'
 Mono path[2] = '/Applications/Unity/Hub/Editor/6000.6.5f1/Unity.app/Contents/Resources/Scripting/MonoBleedingEdge/lib/mono/unityjit-macos'
 Mono config path = '/Applications/Unity/Hub/Editor/6000.6.5f1/Unity.app/Contents/Resources/Scripting/MonoBleedingEdge/etc'
-Using monoOptions --debugger-agent=transport=dt_socket,embedding=1,server=y,suspend=n,address=127.0.0.1:56618
+Using monoOptions --debugger-agent=transport=dt_socket,embedding=1,server=y,suspend=n,address=127.0.0.1:56359
 CodeReloadManager initialized
 Begin MonoManager ReloadAssembly
 Registering precompiled unity dll's ...
@@ -158,7 +158,7 @@ Register platform support module: /Applications/Unity/Hub/Editor/6000.6.5f1/Play
   Type: Assigned
   Expiration: Unlimited
 Register platform support module: /Applications/Unity/Hub/Editor/6000.6.5f1/PlaybackEngines/AndroidPlayer/UnityEditor.Android.Extensions.dll
-Registered in 0.003066 seconds.
+Registered in 0.002506 seconds.
 Native extension for Android target not found
 Native extension for WindowsStandalone target not found
 Native extension for OSXStandalone target not found
@@ -169,23 +169,23 @@ Package Manager log level set to [2]
 [Package Manager] Cannot connect to Unity Package Manager local server
 ScheduleIndexationOnStartup MainProcess:False IndexOnStartup:True
 Scripting: successfully reloaded assembly
-- Finished resetting the current domain, in  0.975 seconds
-Domain Reload Profiling: 1529ms
-	BeginReloadAssembly (103ms)
+- Finished resetting the current domain, in  0.564 seconds
+Domain Reload Profiling: 1101ms
+	BeginReloadAssembly (100ms)
 	RebuildCommonClasses (6ms)
-	RebuildNativeTypeToScriptingClass (21ms)
+	RebuildNativeTypeToScriptingClass (22ms)
 	initialDomainReloadingComplete (58ms)
-	LoadAllAssembliesAndSetupDomain (364ms)
-		LoadAssemblies (103ms)
-		TypeCache.Refresh (258ms)
-			TypeCache.ScanAssembly (238ms)
+	LoadAllAssembliesAndSetupDomain (351ms)
+		LoadAssemblies (100ms)
+		TypeCache.Refresh (254ms)
+			TypeCache.ScanAssembly (235ms)
 		AnalyzeDomain (1ms)
-	FinalizeReload (977ms)
+	FinalizeReload (565ms)
 		SetupLoadedEditorAssemblies (0ms)
-			InitializePlatformSupportModulesInManaged (47ms)
-			BeforeProcessingInitializeOnLoad (114ms)
-			ProcessInitializeOnLoadAttributes (107ms)
-			ProcessInitializeOnLoadMethodAttributes (566ms)
+			InitializePlatformSupportModulesInManaged (48ms)
+			BeforeProcessingInitializeOnLoad (100ms)
+			ProcessInitializeOnLoadAttributes (90ms)
+			ProcessInitializeOnLoadMethodAttributes (225ms)
 Initializing Unity extensions:
 [Licensing::Client] Successfully resolved entitlement details
 [CoreBusinessMetrics] Unexpected thread when updating session info.
@@ -194,7 +194,7 @@ Initializing Unity extensions:
 Worker process is ready to serve import requests
 Import Worker Mode flag is 0x00
 Begin MonoManager ReloadAssembly
-Refreshing native plugins compatible for Editor in 9.28 ms, found 10 plugins.
+Refreshing native plugins compatible for Editor in 7.38 ms, found 10 plugins.
 Native extension for Android target not found
 Native extension for WindowsStandalone target not found
 Native extension for OSXStandalone target not found
@@ -210,27 +210,28 @@ Scripting: successfully reloaded assembly
 [Package Manager] Failed to launch server process. Reason: Unity was launched with the -noUpm command-line argument
 [Package Manager] Unable to send message (not connected to server process).
 [Package Manager] Cannot connect to Unity Package Manager local server
-- Finished resetting the current domain, in  1.260 seconds
-Domain Reload Profiling: 1971ms
-	BeginReloadAssembly (256ms)
-		DisableScriptedObjects (13ms)
-		CreateAndSetChildDomain (27ms)
-	RebuildCommonClasses (10ms)
+- Finished resetting the current domain, in  1.139 seconds
+Domain Reload Profiling: 1964ms
+	BeginReloadAssembly (249ms)
+		DisableScriptedObjects (10ms)
+		CreateAndSetChildDomain (30ms)
+	RebuildCommonClasses (12ms)
 	RebuildNativeTypeToScriptingClass (24ms)
-	initialDomainReloadingComplete (43ms)
-	LoadAllAssembliesAndSetupDomain (377ms)
-		LoadAssemblies (237ms)
-		TypeCache.Refresh (76ms)
-			TypeCache.ScanAssembly (62ms)
-		AnalyzeDomain (29ms)
-			BuildScriptInfoCaches (25ms)
-	FinalizeReload (1261ms)
+	initialDomainReloadingComplete (67ms)
+	LoadAllAssembliesAndSetupDomain (472ms)
+		LoadAssemblies (251ms)
+		TypeCache.Refresh (97ms)
+			TypeCache.ScanAssembly (79ms)
+		AnalyzeDomain (39ms)
+			BuildScriptInfoCaches (33ms)
+			ResolveRequiredComponents (4ms)
+	FinalizeReload (1140ms)
 		SetupLoadedEditorAssemblies (0ms)
-			InitializePlatformSupportModulesInManaged (15ms)
-			BeforeProcessingInitializeOnLoad (163ms)
-			ProcessInitializeOnLoadAttributes (724ms)
-			ProcessInitializeOnLoadMethodAttributes (147ms)
-		AwakeInstancesAfterBackupRestoration (10ms)
+			InitializePlatformSupportModulesInManaged (13ms)
+			BeforeProcessingInitializeOnLoad (100ms)
+			ProcessInitializeOnLoadAttributes (703ms)
+			ProcessInitializeOnLoadMethodAttributes (116ms)
+		AwakeInstancesAfterBackupRestoration (8ms)
 AcceleratorClientConnectionCallback - disconnected - :0
 WARNING: Shader Unsupported: 'Hidden/Simulation/URP/Synthetic' - All subshaders removed
 WARNING: Shader Did you use #pragma only_renderers and omit this platform?
@@ -252,27 +253,311 @@ WARNING: Shader Did you use #pragma only_renderers and omit this platform?
 WARNING: Shader If subshaders removal was intentional, you may have forgotten turning Fallback off?
 Launching external process: /Applications/Unity/Hub/Editor/6000.6.5f1/Unity.app/Contents/Helpers/UnityShaderCompiler
 Launched and connected shader compiler UnityShaderCompiler after 0.02 seconds
-Refreshing native plugins compatible for Editor in 4.03 ms, found 10 plugins.
+Refreshing native plugins compatible for Editor in 3.75 ms, found 10 plugins.
 Unloading 6 Unused Serialized files (Serialized files now loaded: 0)
-Unloading 3051 unused Assets / (3.0 MB). Loaded Objects now: 3858.
-Memory consumption went from 121.3 MB to 118.3 MB.
-Total: 20.271500 ms (FindLiveObjects: 0.509625 ms CreateObjectMapping: 0.134209 ms MarkObjects: 18.088750 ms  DeleteObjects: 1.374875 ms)
+Unloading 3051 unused Assets / (2.1 MB). Loaded Objects now: 3858.
+Memory consumption went from 121.1 MB to 119.0 MB.
+Total: 25.526417 ms (FindLiveObjects: 0.496959 ms CreateObjectMapping: 0.134750 ms MarkObjects: 23.220375 ms  DeleteObjects: 1.469791 ms)
 
 ========================================================================
 Received Import Request.
-  Time of request: 2026-11-28T12:43:45.367901Z
-  Time since last request: 23861.8031642499991 seconds.
-  importAddress: GUID: a45741f72e4544b97bf67d712408d806 - Path: Assets/OCRA/Scenes/OCRA_Manufacturing_Warehouse copy.unity - Importer: ScriptedImporter/UnityEditor.QuickSearchModule:UnityEditor.Search:ASIAI0B
-Importing 'GUID: a45741f72e4544b97bf67d712408d806 - Path: Assets/OCRA/Scenes/OCRA_Manufacturing_Warehouse copy.unity - Importer: ScriptedImporter/UnityEditor.QuickSearchModule:UnityEditor.Search:ASIAI0B' with importer (ScriptedImporter : UnityEditor.QuickSearchModule:UnityEditor.Search:ASIAI0B)
-Imported 'GUID: a45741f72e4544b97bf67d712408d806' -> (Import Result ID: 'f079704205a715ad70c947c91217499d') in 0.222 seconds [static and dynamic dependencies]. Details - ImportResultOutputID=abf047153a21403d0c1d66da9c48dbbb DependenciesID=9e9b48e4052b255fe47bd9ba44a3285c StaticDependenciesID=c337f3129ddd60a55677798727bdec06 
-Number of updated asset objects reloaded before import = 0
-Number of asset objects unloaded after import = 1
-========================================================================
-Received Import Request.
-  Time of request: 2026-11-28T12:43:52.140353Z
-  Time since last request: 6.547105042 seconds.
-  importAddress: GUID: a45741f72e4544b97bf67d712408d806 - Path: Assets/OCRA/Scenes/OCRA_Manufacturing_Warehouse copy.unity - Importer: PreviewImporter
-Importing 'GUID: a45741f72e4544b97bf67d712408d806 - Path: Assets/OCRA/Scenes/OCRA_Manufacturing_Warehouse copy.unity - Importer: PreviewImporter' with importer (PreviewImporter)
-Imported 'GUID: a45741f72e4544b97bf67d712408d806' -> (Import Result ID: 'cdff917377eebfdb87d8e68a51e48628') in 0.007 seconds [static and dynamic dependencies]. Details - ImportResultOutputID=6cfabfff216be67ad571c56f7924995a DependenciesID=9b39bfe51be2ff9ea2c9f9d67a55cdae StaticDependenciesID=fca4474eb13559dd401fbf791d8f55ae 
+  Time of request: 2026-11-28T22:58:19.465197Z
+  Time since last request: 11780.06413804099975 seconds.
+  importAddress: GUID: c98131df3078a46b2a580e2a59e2418d - Path: Assets/OCRA/Editor/OCRAWarehouseBuilder.cs - Importer: ScriptedImporter/UnityEditor.QuickSearchModule:UnityEditor.Search:ASIAI0B
+Importing 'GUID: c98131df3078a46b2a580e2a59e2418d - Path: Assets/OCRA/Editor/OCRAWarehouseBuilder.cs - Importer: ScriptedImporter/UnityEditor.QuickSearchModule:UnityEditor.Search:ASIAI0B' with importer (ScriptedImporter : UnityEditor.QuickSearchModule:UnityEditor.Search:ASIAI0B)
+Imported 'GUID: c98131df3078a46b2a580e2a59e2418d' -> (Import Result ID: 'd3618ee78faf7d88013c5fd48a1a3d36') in 0.152 seconds [static and dynamic dependencies]. Details - ImportResultOutputID=51eecc8b45ea7fd7b95a1e56906d9a77 DependenciesID=f180605e9f80e93a5746b5edd163a0e9 StaticDependenciesID=d5943e22fa0bb72bebf86266ee2f5f53 
 Number of updated asset objects reloaded before import = 0
 Number of asset objects unloaded after import = 0
+========================================================================
+Received Import Request.
+  Time of request: 2026-11-28T22:58:19.622555Z
+  Time since last request: 0.002013584 seconds.
+  importAddress: GUID: e1eda2d5231fa4b50bb5b24d982d058b - Path: Assets/OCRA/Editor/OCRA_NonDestructive_ProcessAndAssessmentUpgrade.cs - Importer: ScriptedImporter/UnityEditor.QuickSearchModule:UnityEditor.Search:ASIAI0B
+Importing 'GUID: e1eda2d5231fa4b50bb5b24d982d058b - Path: Assets/OCRA/Editor/OCRA_NonDestructive_ProcessAndAssessmentUpgrade.cs - Importer: ScriptedImporter/UnityEditor.QuickSearchModule:UnityEditor.Search:ASIAI0B' with importer (ScriptedImporter : UnityEditor.QuickSearchModule:UnityEditor.Search:ASIAI0B)
+Imported 'GUID: e1eda2d5231fa4b50bb5b24d982d058b' -> (Import Result ID: '0b691cee77de9b81e0cb4612c16f8f4e') in 0.005 seconds [static and dynamic dependencies]. Details - ImportResultOutputID=e43610061d88db752ecc3054e11287f8 DependenciesID=17e97293b8a056956ea0b467e788b9af StaticDependenciesID=e21b94e9012e40cba0e0c0b4dce2e9f8 
+Number of updated asset objects reloaded before import = 0
+Number of asset objects unloaded after import = 0
+========================================================================
+Received Import Request.
+  Time of request: 2026-11-28T22:58:19.630038Z
+  Time since last request: 0.001685292 seconds.
+  importAddress: GUID: 9d16cf99f0f2743a8bf0e635ca39d441 - Path: Assets/OCRA/Scripts/OCRAProductionLineController.cs - Importer: ScriptedImporter/UnityEditor.QuickSearchModule:UnityEditor.Search:ASIAI0B
+Importing 'GUID: 9d16cf99f0f2743a8bf0e635ca39d441 - Path: Assets/OCRA/Scripts/OCRAProductionLineController.cs - Importer: ScriptedImporter/UnityEditor.QuickSearchModule:UnityEditor.Search:ASIAI0B' with importer (ScriptedImporter : UnityEditor.QuickSearchModule:UnityEditor.Search:ASIAI0B)
+Imported 'GUID: 9d16cf99f0f2743a8bf0e635ca39d441' -> (Import Result ID: '848374515ddc5ae43b6f03ca5b196e81') in 0.003 seconds [static and dynamic dependencies]. Details - ImportResultOutputID=e464a4b02e933c78c1f74443fc00040c DependenciesID=3290ac2202bc1cd7eeb1604972d4dbbc StaticDependenciesID=7d80093e859450da35e6761fd32d0a89 
+Number of updated asset objects reloaded before import = 0
+Number of asset objects unloaded after import = 0
+========================================================================
+Received Import Request.
+  Time of request: 2026-11-28T22:58:19.634737Z
+  Time since last request: 0.001210709 seconds.
+  importAddress: GUID: adaa773c2df894af49993757c6c7c52f - Path: Assets/OCRA/Scripts/OCRAFirstPersonWorkerController.cs - Importer: ScriptedImporter/UnityEditor.QuickSearchModule:UnityEditor.Search:ASIAI0B
+Importing 'GUID: adaa773c2df894af49993757c6c7c52f - Path: Assets/OCRA/Scripts/OCRAFirstPersonWorkerController.cs - Importer: ScriptedImporter/UnityEditor.QuickSearchModule:UnityEditor.Search:ASIAI0B' with importer (ScriptedImporter : UnityEditor.QuickSearchModule:UnityEditor.Search:ASIAI0B)
+Imported 'GUID: adaa773c2df894af49993757c6c7c52f' -> (Import Result ID: 'd52d47f15cf5754f33a0891fba0e2780') in 0.002 seconds [static and dynamic dependencies]. Details - ImportResultOutputID=bc1f437ed667df8dc015c3757d8e8624 DependenciesID=40578800ebef530371d1fd1f1977bc7a StaticDependenciesID=8467dbd304e114e90e86d91eea55c503 
+Number of updated asset objects reloaded before import = 0
+Number of asset objects unloaded after import = 0
+========================================================================
+Received Prepare
+AcceleratorClientConnectionCallback - disconnected - :0
+Begin MonoManager ReloadAssembly
+Thread 0x17ff03000 may have been prematurely finalized
+Refreshing native plugins compatible for Editor in 2.78 ms, found 10 plugins.
+Native extension for Android target not found
+Native extension for WindowsStandalone target not found
+Native extension for OSXStandalone target not found
+Native extension for WebGL target not found
+[Package Manager] Failed to launch server process. Reason: Unity was launched with the -noUpm command-line argument
+[Package Manager] Unable to send message (not connected to server process).
+[Package Manager] Cannot connect to Unity Package Manager local server
+ScheduleIndexationOnStartup MainProcess:False IndexOnStartup:True
+Scripting: successfully reloaded assembly
+[Package Manager] Failed to launch server process. Reason: Unity was launched with the -noUpm command-line argument
+[Package Manager] Unable to send message (not connected to server process).
+[Package Manager] Cannot connect to Unity Package Manager local server
+- Finished resetting the current domain, in  1.408 seconds
+Domain Reload Profiling: 1974ms
+	BeginReloadAssembly (223ms)
+		DisableScriptedObjects (10ms)
+		CreateAndSetChildDomain (46ms)
+	RebuildCommonClasses (10ms)
+	RebuildNativeTypeToScriptingClass (21ms)
+	initialDomainReloadingComplete (41ms)
+	LoadAllAssembliesAndSetupDomain (268ms)
+		LoadAssemblies (212ms)
+		TypeCache.Refresh (10ms)
+		AnalyzeDomain (7ms)
+			ResolveRequiredComponents (3ms)
+	FinalizeReload (1410ms)
+		SetupLoadedEditorAssemblies (0ms)
+			InitializePlatformSupportModulesInManaged (15ms)
+			BeforeProcessingInitializeOnLoad (111ms)
+			ProcessInitializeOnLoadAttributes (888ms)
+			ProcessInitializeOnLoadMethodAttributes (148ms)
+		AwakeInstancesAfterBackupRestoration (16ms)
+WARNING: Shader Unsupported: 'Hidden/Simulation/URP/Synthetic' - All subshaders removed
+WARNING: Shader Did you use #pragma only_renderers and omit this platform?
+WARNING: Shader If subshaders removal was intentional, you may have forgotten turning Fallback off?
+WARNING: Shader Unsupported: 'Hidden/Simulation/Synthetic Lit' - All subshaders removed
+WARNING: Shader Did you use #pragma only_renderers and omit this platform?
+WARNING: Shader If subshaders removal was intentional, you may have forgotten turning Fallback off?
+WARNING: Shader Unsupported: 'Simulation/URP/Room X-Ray' - All subshaders removed
+WARNING: Shader Did you use #pragma only_renderers and omit this platform?
+WARNING: Shader If subshaders removal was intentional, you may have forgotten turning Fallback off?
+WARNING: Shader Unsupported: 'Simulation/URP/Lit' - All subshaders removed
+WARNING: Shader Did you use #pragma only_renderers and omit this platform?
+WARNING: Shader If subshaders removal was intentional, you may have forgotten turning Fallback off?
+WARNING: Shader Unsupported: 'Simulation/Standard Lit' - All subshaders removed
+WARNING: Shader Did you use #pragma only_renderers and omit this platform?
+WARNING: Shader If subshaders removal was intentional, you may have forgotten turning Fallback off?
+WARNING: Shader Unsupported: 'Simulation/Room X-Ray' - All subshaders removed
+WARNING: Shader Did you use #pragma only_renderers and omit this platform?
+WARNING: Shader If subshaders removal was intentional, you may have forgotten turning Fallback off?
+Refreshing native plugins compatible for Editor in 5.85 ms, found 10 plugins.
+Unloading 6 Unused Serialized files (Serialized files now loaded: 0)
+Unloading 3049 unused Assets / (0.7 MB). Loaded Objects now: 3862.
+Memory consumption went from 129.9 MB to 129.2 MB.
+Total: 32.230500 ms (FindLiveObjects: 0.739916 ms CreateObjectMapping: 0.190375 ms MarkObjects: 29.523959 ms  DeleteObjects: 1.533333 ms)
+
+Prepare: number of updated asset objects reloaded= 0
+========================================================================
+Received Prepare
+AcceleratorClientConnectionCallback - disconnected - :0
+Begin MonoManager ReloadAssembly
+Thread 0x179287000 may have been prematurely finalized
+Refreshing native plugins compatible for Editor in 5.14 ms, found 10 plugins.
+Native extension for Android target not found
+Native extension for WindowsStandalone target not found
+Native extension for OSXStandalone target not found
+Native extension for WebGL target not found
+[Package Manager] Failed to launch server process. Reason: Unity was launched with the -noUpm command-line argument
+[Package Manager] Unable to send message (not connected to server process).
+[Package Manager] Cannot connect to Unity Package Manager local server
+ScheduleIndexationOnStartup MainProcess:False IndexOnStartup:True
+Scripting: successfully reloaded assembly
+[Package Manager] Failed to launch server process. Reason: Unity was launched with the -noUpm command-line argument
+[Package Manager] Unable to send message (not connected to server process).
+[Package Manager] Cannot connect to Unity Package Manager local server
+- Finished resetting the current domain, in  1.687 seconds
+Domain Reload Profiling: 2334ms
+	BeginReloadAssembly (252ms)
+		DisableScriptedObjects (9ms)
+		CreateAndSetChildDomain (62ms)
+	RebuildCommonClasses (9ms)
+	RebuildNativeTypeToScriptingClass (21ms)
+	initialDomainReloadingComplete (41ms)
+	LoadAllAssembliesAndSetupDomain (322ms)
+		LoadAssemblies (233ms)
+		TypeCache.Refresh (14ms)
+		AnalyzeDomain (6ms)
+			ResolveRequiredComponents (3ms)
+	FinalizeReload (1688ms)
+		SetupLoadedEditorAssemblies (0ms)
+			LogAssemblyErrors (3ms)
+			InitializePlatformSupportModulesInManaged (19ms)
+			BeforeProcessingInitializeOnLoad (161ms)
+			ProcessInitializeOnLoadAttributes (1016ms)
+			ProcessInitializeOnLoadMethodAttributes (123ms)
+		AwakeInstancesAfterBackupRestoration (13ms)
+WARNING: Shader Unsupported: 'Hidden/Simulation/URP/Synthetic' - All subshaders removed
+WARNING: Shader Did you use #pragma only_renderers and omit this platform?
+WARNING: Shader If subshaders removal was intentional, you may have forgotten turning Fallback off?
+WARNING: Shader Unsupported: 'Hidden/Simulation/Synthetic Lit' - All subshaders removed
+WARNING: Shader Did you use #pragma only_renderers and omit this platform?
+WARNING: Shader If subshaders removal was intentional, you may have forgotten turning Fallback off?
+WARNING: Shader Unsupported: 'Simulation/URP/Room X-Ray' - All subshaders removed
+WARNING: Shader Did you use #pragma only_renderers and omit this platform?
+WARNING: Shader If subshaders removal was intentional, you may have forgotten turning Fallback off?
+WARNING: Shader Unsupported: 'Simulation/URP/Lit' - All subshaders removed
+WARNING: Shader Did you use #pragma only_renderers and omit this platform?
+WARNING: Shader If subshaders removal was intentional, you may have forgotten turning Fallback off?
+WARNING: Shader Unsupported: 'Simulation/Standard Lit' - All subshaders removed
+WARNING: Shader Did you use #pragma only_renderers and omit this platform?
+WARNING: Shader If subshaders removal was intentional, you may have forgotten turning Fallback off?
+WARNING: Shader Unsupported: 'Simulation/Room X-Ray' - All subshaders removed
+WARNING: Shader Did you use #pragma only_renderers and omit this platform?
+WARNING: Shader If subshaders removal was intentional, you may have forgotten turning Fallback off?
+Refreshing native plugins compatible for Editor in 5.31 ms, found 10 plugins.
+Unloading 6 Unused Serialized files (Serialized files now loaded: 0)
+Unloading 3049 unused Assets / (1.2 MB). Loaded Objects now: 3864.
+Memory consumption went from 129.3 MB to 128.1 MB.
+Total: 30.573875 ms (FindLiveObjects: 1.118083 ms CreateObjectMapping: 0.181750 ms MarkObjects: 27.691041 ms  DeleteObjects: 1.367791 ms)
+
+Prepare: number of updated asset objects reloaded= 0
+========================================================================
+Received Prepare
+AcceleratorClientConnectionCallback - disconnected - :0
+[Licensing::Client] Successfully resolved entitlement details
+Begin MonoManager ReloadAssembly
+Thread 0x179287000 may have been prematurely finalized
+Refreshing native plugins compatible for Editor in 4.41 ms, found 10 plugins.
+[Licensing::Client] Successfully resolved entitlement details
+Native extension for Android target not found
+Native extension for WindowsStandalone target not found
+Native extension for OSXStandalone target not found
+Native extension for WebGL target not found
+[Package Manager] Failed to launch server process. Reason: Unity was launched with the -noUpm command-line argument
+[Package Manager] Unable to send message (not connected to server process).
+[Package Manager] Cannot connect to Unity Package Manager local server
+ScheduleIndexationOnStartup MainProcess:False IndexOnStartup:True
+Scripting: successfully reloaded assembly
+[Package Manager] Failed to launch server process. Reason: Unity was launched with the -noUpm command-line argument
+[Package Manager] Unable to send message (not connected to server process).
+[Package Manager] Cannot connect to Unity Package Manager local server
+- Finished resetting the current domain, in  1.186 seconds
+Domain Reload Profiling: 2134ms
+	BeginReloadAssembly (327ms)
+		DisableScriptedObjects (12ms)
+		CreateAndSetChildDomain (58ms)
+	RebuildCommonClasses (11ms)
+	RebuildNativeTypeToScriptingClass (24ms)
+	initialDomainReloadingComplete (59ms)
+	LoadAllAssembliesAndSetupDomain (526ms)
+		LoadAssemblies (417ms)
+		TypeCache.Refresh (22ms)
+		AnalyzeDomain (80ms)
+			BuildScriptInfoCaches (74ms)
+			ResolveRequiredComponents (3ms)
+	FinalizeReload (1187ms)
+		SetupLoadedEditorAssemblies (0ms)
+			InitializePlatformSupportModulesInManaged (22ms)
+			BeforeProcessingInitializeOnLoad (189ms)
+			ProcessInitializeOnLoadAttributes (579ms)
+			ProcessInitializeOnLoadMethodAttributes (77ms)
+		AwakeInstancesAfterBackupRestoration (7ms)
+WARNING: Shader Unsupported: 'Hidden/Simulation/URP/Synthetic' - All subshaders removed
+WARNING: Shader Did you use #pragma only_renderers and omit this platform?
+WARNING: Shader If subshaders removal was intentional, you may have forgotten turning Fallback off?
+WARNING: Shader Unsupported: 'Hidden/Simulation/Synthetic Lit' - All subshaders removed
+WARNING: Shader Did you use #pragma only_renderers and omit this platform?
+WARNING: Shader If subshaders removal was intentional, you may have forgotten turning Fallback off?
+WARNING: Shader Unsupported: 'Simulation/URP/Room X-Ray' - All subshaders removed
+WARNING: Shader Did you use #pragma only_renderers and omit this platform?
+WARNING: Shader If subshaders removal was intentional, you may have forgotten turning Fallback off?
+WARNING: Shader Unsupported: 'Simulation/URP/Lit' - All subshaders removed
+WARNING: Shader Did you use #pragma only_renderers and omit this platform?
+WARNING: Shader If subshaders removal was intentional, you may have forgotten turning Fallback off?
+WARNING: Shader Unsupported: 'Simulation/Standard Lit' - All subshaders removed
+WARNING: Shader Did you use #pragma only_renderers and omit this platform?
+WARNING: Shader If subshaders removal was intentional, you may have forgotten turning Fallback off?
+WARNING: Shader Unsupported: 'Simulation/Room X-Ray' - All subshaders removed
+WARNING: Shader Did you use #pragma only_renderers and omit this platform?
+WARNING: Shader If subshaders removal was intentional, you may have forgotten turning Fallback off?
+Refreshing native plugins compatible for Editor in 3.30 ms, found 10 plugins.
+Unloading 6 Unused Serialized files (Serialized files now loaded: 0)
+Unloading 3049 unused Assets / (1.6 MB). Loaded Objects now: 3866.
+Memory consumption went from 130.3 MB to 128.8 MB.
+Total: 19.030125 ms (FindLiveObjects: 0.804084 ms CreateObjectMapping: 0.673459 ms MarkObjects: 16.543083 ms  DeleteObjects: 0.875333 ms)
+
+Prepare: number of updated asset objects reloaded= 0
+========================================================================
+Received Prepare
+AcceleratorClientConnectionCallback - disconnected - :0
+[Licensing::Client] Successfully resolved entitlement details
+Begin MonoManager ReloadAssembly
+Thread 0x179287000 may have been prematurely finalized
+Refreshing native plugins compatible for Editor in 5.63 ms, found 10 plugins.
+[Licensing::Client] Successfully resolved entitlement details
+Native extension for Android target not found
+Native extension for WindowsStandalone target not found
+Native extension for OSXStandalone target not found
+Native extension for WebGL target not found
+[Package Manager] Failed to launch server process. Reason: Unity was launched with the -noUpm command-line argument
+[Package Manager] Unable to send message (not connected to server process).
+[Package Manager] Cannot connect to Unity Package Manager local server
+ScheduleIndexationOnStartup MainProcess:False IndexOnStartup:True
+Scripting: successfully reloaded assembly
+[Package Manager] Failed to launch server process. Reason: Unity was launched with the -noUpm command-line argument
+[Package Manager] Unable to send message (not connected to server process).
+[Package Manager] Cannot connect to Unity Package Manager local server
+- Finished resetting the current domain, in  1.623 seconds
+Domain Reload Profiling: 2320ms
+	BeginReloadAssembly (266ms)
+		DisableScriptedObjects (10ms)
+		CreateAndSetChildDomain (49ms)
+	RebuildCommonClasses (12ms)
+	RebuildNativeTypeToScriptingClass (21ms)
+	initialDomainReloadingComplete (43ms)
+	LoadAllAssembliesAndSetupDomain (354ms)
+		LoadAssemblies (264ms)
+		TypeCache.Refresh (10ms)
+		AnalyzeDomain (7ms)
+			ResolveRequiredComponents (3ms)
+	FinalizeReload (1624ms)
+		SetupLoadedEditorAssemblies (0ms)
+			LogAssemblyErrors (3ms)
+			InitializePlatformSupportModulesInManaged (18ms)
+			BeforeProcessingInitializeOnLoad (150ms)
+			ProcessInitializeOnLoadAttributes (976ms)
+			ProcessInitializeOnLoadMethodAttributes (143ms)
+		AwakeInstancesAfterBackupRestoration (13ms)
+WARNING: Shader Unsupported: 'Hidden/Simulation/URP/Synthetic' - All subshaders removed
+WARNING: Shader Did you use #pragma only_renderers and omit this platform?
+WARNING: Shader If subshaders removal was intentional, you may have forgotten turning Fallback off?
+WARNING: Shader Unsupported: 'Hidden/Simulation/Synthetic Lit' - All subshaders removed
+WARNING: Shader Did you use #pragma only_renderers and omit this platform?
+WARNING: Shader If subshaders removal was intentional, you may have forgotten turning Fallback off?
+WARNING: Shader Unsupported: 'Simulation/URP/Room X-Ray' - All subshaders removed
+WARNING: Shader Did you use #pragma only_renderers and omit this platform?
+WARNING: Shader If subshaders removal was intentional, you may have forgotten turning Fallback off?
+WARNING: Shader Unsupported: 'Simulation/URP/Lit' - All subshaders removed
+WARNING: Shader Did you use #pragma only_renderers and omit this platform?
+WARNING: Shader If subshaders removal was intentional, you may have forgotten turning Fallback off?
+WARNING: Shader Unsupported: 'Simulation/Standard Lit' - All subshaders removed
+WARNING: Shader Did you use #pragma only_renderers and omit this platform?
+WARNING: Shader If subshaders removal was intentional, you may have forgotten turning Fallback off?
+WARNING: Shader Unsupported: 'Simulation/Room X-Ray' - All subshaders removed
+WARNING: Shader Did you use #pragma only_renderers and omit this platform?
+WARNING: Shader If subshaders removal was intentional, you may have forgotten turning Fallback off?
+Refreshing native plugins compatible for Editor in 5.80 ms, found 10 plugins.
+Unloading 6 Unused Serialized files (Serialized files now loaded: 0)
+Unloading 3049 unused Assets / (0.8 MB). Loaded Objects now: 3868.
+Memory consumption went from 130.3 MB to 129.5 MB.
+Total: 31.160500 ms (FindLiveObjects: 0.663833 ms CreateObjectMapping: 0.328541 ms MarkObjects: 28.454542 ms  DeleteObjects: 1.477500 ms)
+
+Prepare: number of updated asset objects reloaded= 0
+Editor requested this worker to shutdown with reason: Editor is closing down
+AssetImportWorkerClient::OnTransportError - code=2 error=End of file
+AcceleratorClientConnectionCallback - disconnected - :0
+Thread 0x17a887000 may have been prematurely finalized
+AssetImportWorker is now disconnected from the server
+Process exiting
+[ExitDontLaunchBugReporter] Exiting without the bug reporter. Application will exit with return code 0
