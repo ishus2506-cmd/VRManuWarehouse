@@ -46,7 +46,7 @@ public class OCRAProductionLineController : MonoBehaviour
 
     readonly List<Carton> cartons = new List<Carton>();
     readonly Queue<bool> completedOrderQueue = new Queue<bool>();
-    readonly Dictionary<int, int> workcellOrderCounts = new Dictionary<int, int>();
+    readonly Dictionary<EntityId, int> workcellOrderCounts = new Dictionary<EntityId, int>();
     readonly List<Transform> conveyorRollers = new List<Transform>();
     Material cartonMaterial;
     Material passMaterial;
@@ -168,7 +168,7 @@ public class OCRAProductionLineController : MonoBehaviour
         Transform workcell = item.transform.parent;
         if (workcell == null) return;
 
-        int key = workcell.GetInstanceID();
+        EntityId key = workcell.GetEntityId();
         int count;
         workcellOrderCounts.TryGetValue(key, out count);
         count++;
@@ -383,7 +383,7 @@ public class OCRAProductionLineController : MonoBehaviour
                 body.angularVelocity = Vector3.zero;
             }
         }
-        workcellOrderCounts[cell.GetInstanceID()] = 0;
+        workcellOrderCounts[cell.GetEntityId()] = 0;
     }
 
     Transform FindChildByName(Transform parent, string childName)
