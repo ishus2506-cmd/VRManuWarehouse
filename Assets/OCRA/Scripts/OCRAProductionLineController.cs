@@ -17,8 +17,8 @@ public class OCRAProductionLineController : MonoBehaviour
     [Min(0f)] public float rollerDegreesPerSecond = 420f;
     [Min(0.005f)] public float rollerRadiusMeters = 0.0375f;
     [Min(0.5f)] public float operatorFeedSpeed = 1.25f;
-    public bool autoRunOnPlay = false;
-    public bool continuousAutoFeed = false;
+    [Min(1)] public int itemsPerConsolidatedOrder = 4;
+
 
     [Header("Conveyor datum")]
     public float productCentreY = 1.02f; // 0.845 m belt top + half of 0.35 m carton
@@ -45,6 +45,8 @@ public class OCRAProductionLineController : MonoBehaviour
     }
 
     readonly List<Carton> cartons = new List<Carton>();
+    readonly Queue<bool> completedOrderQueue = new Queue<bool>();
+    readonly Dictionary<int, int> workcellOrderCounts = new Dictionary<int, int>();
     readonly List<Transform> conveyorRollers = new List<Transform>();
     Material cartonMaterial;
     Material passMaterial;
@@ -64,6 +66,7 @@ public class OCRAProductionLineController : MonoBehaviour
         // begin a remote feed or leave a 3-second gap before the first carton.
         lineRunning = false;
         nextAutoSpawn = Time.time;
+        ConfigurePackingWorkcells();
 
         // Derive roller angular speed from the same linear speed used by the carton
         // path. The attached scene's cylindrical rollers have a 37.5 mm radius.
@@ -101,9 +104,13 @@ public class OCRAProductionLineController : MonoBehaviour
             }
         }
 
-        if (continuousAutoFeed && lineRunning && !emergencyStopped && Time.time >= nextAutoSpawn)
+        // Only completed manual orders enter the conveyor. P starts/stops the
+        // belt; it never invents or injects cartons.
+        if (lineRunning && !emergencyStopped &&
+            completedOrderQueue.Count > 0 && Time.time >= nextAutoSpawn)
         {
-            SpawnCarton(false, false);
+            bool reject = completedOrderQueue.Dequeue();
+            SpawnCompletedOrderParcel(reject);
             nextAutoSpawn = Time.time + spawnInterval;
         }
 
@@ -145,73 +152,61 @@ public class OCRAProductionLineController : MonoBehaviour
     public void StartLine()
     {
         if (emergencyStopped) return;
-        bool wasStopped = !lineRunning;
         lineRunning = true;
-        nextAutoSpawn = Time.time + spawnInterval;
-
-        // The first carton is launched from the operator's local conveyor hand-off
-        // immediately. No timer wait and no journey from a remote inbound dock.
-        if (wasStopped && !HasCartonOnOperatorFeed())
-            SpawnCarton(false, true);
+        nextAutoSpawn = Time.time;
     }
 
     public void StopLine() { lineRunning = false; }
     public void TriggerEmergencyStop() { emergencyStopped = true; lineRunning = false; }
     public void ResetEmergencyStop() { emergencyStopped = false; lineRunning = false; }
 
-    public void SpawnAccepted()
+    // Called only after a complete order has been manually consolidated into the
+    // output tote. The next available parcel enters the conveyor when the belt runs.
+    public void RegisterConsolidatedItem(OCRABox item)
     {
-        if (emergencyStopped) return;
-        lineRunning = true;
-        SpawnCarton(false, true);
-    }
+        if (item == null) return;
+        Transform workcell = item.transform.parent;
+        if (workcell == null) return;
 
-    public void SpawnRejected()
-    {
-        if (emergencyStopped) return;
-        lineRunning = true;
-        SpawnCarton(true, true);
-    }
-
-    bool HasCartonOnOperatorFeed()
-    {
-        foreach (Carton carton in cartons)
+        int key = workcell.GetInstanceID();
+        int count;
+        workcellOrderCounts.TryGetValue(key, out count);
+        count++;
+        if (count < Mathf.Max(1, itemsPerConsolidatedOrder))
         {
-            if (carton.go == null || carton.next >= carton.route.Count) continue;
-            if (Vector3.Distance(carton.go.transform.position, operatorFeedPoint) < 0.8f)
-                return true;
+            workcellOrderCounts[key] = count;
+            return;
         }
-        return false;
+
+        workcellOrderCounts[key] = 0;
+        completedOrderQueue.Enqueue(false);
+        if (lineRunning && !emergencyStopped && completedOrderQueue.Count == 1)
+            nextAutoSpawn = Time.time;
+
+        // The four product cartons have been consolidated into one outbound order.
+        // Replenish the source tote so the same repeatable assessment cycle can run.
+        ReplenishWorkcellInventory(workcell);
     }
 
-    void SpawnCarton(bool reject, bool fromOperatorFeed)
+    void SpawnCompletedOrderParcel(bool reject)
     {
-        // Items enter beside the manual consolidation cell and travel immediately
-        // along the existing pack-feed conveyor to inspection, then pass/reject outfeed.
-        Vector3 origin = fromOperatorFeed ? operatorFeedPoint : startPoint;
         var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
-        go.name = reject ? "Commissioning carton - REJECT route" : "Commissioning carton - PASS route";
-        go.transform.position = origin;
+        go.name = reject ? "Completed order parcel - REJECT route" : "Completed order parcel - PASS route";
+        go.transform.position = operatorFeedPoint;
         go.transform.localScale = new Vector3(cartonLength, 0.35f, 0.34f);
         go.GetComponent<Renderer>().sharedMaterial = cartonMaterial;
-        go.GetComponent<Collider>().isTrigger = true;
+        var collider = go.GetComponent<Collider>();
+        if (collider != null) collider.isTrigger = true;
 
-        var route = new List<Vector3>();
-        if (fromOperatorFeed)
+        // The parcel starts at the physical hand-off immediately downstream of the
+        // packing cell, then follows the existing guarded conveyor to inspection.
+        var route = new List<Vector3>
         {
-            route.Add(new Vector3(9f, productCentreY, 3f));
-            route.Add(new Vector3(9f, productCentreY, 6.1f));
-        }
-        else
-        {
-            route.Add(new Vector3(-3f, productCentreY, -2.5f));
-            route.Add(new Vector3(-3f, productCentreY, 3f));
-            route.Add(new Vector3(9f, productCentreY, 3f));
-            route.Add(new Vector3(9f, productCentreY, 6.1f));
-        }
-
-        route.Add(xrayPoint);
-        route.Add(new Vector3(14.5f, productCentreY, 6.1f));
+            new Vector3(9f, productCentreY, 3f),
+            new Vector3(9f, productCentreY, 6.1f),
+            xrayPoint,
+            new Vector3(14.5f, productCentreY, 6.1f)
+        };
         if (reject)
         {
             route.Add(new Vector3(15.5f, productCentreY, 7.5f));
@@ -224,7 +219,167 @@ public class OCRAProductionLineController : MonoBehaviour
         cartons.Add(new Carton { go = go, route = route, next = 0, reject = reject });
     }
 
+    void ConfigurePackingWorkcells()
+    {
+        ConfigurePackingWorkcell("PACK_CELL_A");
+        ConfigurePackingWorkcell("PACK_CELL_B");
+    }
 
+    void ConfigurePackingWorkcell(string cellName)
+    {
+        GameObject cellObject = GameObject.Find(cellName);
+        if (cellObject == null) return;
+        Transform cell = cellObject.transform;
+        Transform sourceTote = FindChildByName(cell, "Infeed tote");
+        Transform destinationTote = FindChildByName(cell, "Outfeed tote");
+        if (sourceTote == null || destinationTote == null) return;
+
+        BuildOpenTote(sourceTote, "Infeed");
+        BuildOpenTote(destinationTote, "Outfeed");
+
+        // The small white face tabs were decorative labels, not grip geometry.
+        foreach (Transform child in cell.GetComponentsInChildren<Transform>(true))
+        {
+            if (child.name.StartsWith("Carton grip label"))
+                child.gameObject.SetActive(false);
+        }
+
+        OCRABox[] existing = cell.GetComponentsInChildren<OCRABox>(true);
+        OCRABox template = existing.Length > 0 ? existing[0] : null;
+        if (template == null) return;
+
+        // Remove any previously generated runtime stock before creating a four-item batch.
+        foreach (OCRABox box in existing)
+        {
+            if (box != template && box.name.StartsWith("ORDER_ITEM_RUNTIME_"))
+                Destroy(box.gameObject);
+        }
+
+        float[,] slots = {
+            { -.195f, -.165f }, { .195f, -.165f },
+            { -.195f, .165f },  { .195f, .165f }
+        };
+        for (int i = 0; i < itemsPerConsolidatedOrder; i++)
+        {
+            OCRABox box;
+            if (i == 0)
+                box = template;
+            else
+            {
+                GameObject clone = Instantiate(template.gameObject, cell, false);
+                box = clone.GetComponent<OCRABox>();
+                clone.name = "ORDER_ITEM_RUNTIME_" + (i + 1).ToString("00");
+            }
+
+            box.transform.SetParent(cell, false);
+            box.transform.localScale = new Vector3(.36f, .28f, .30f);
+            box.transform.localRotation = Quaternion.identity;
+            box.transform.localPosition = new Vector3(
+                sourceTote.localPosition.x + slots[i % 4, 0],
+                sourceTote.localPosition.y - .22f + .06f + .14f + .01f,
+                sourceTote.localPosition.z + slots[i % 4, 1]);
+            box.availableForPicking = true;
+            box.consolidated = false;
+            box.held = false;
+            box.massKg = 5f;
+            Rigidbody body = box.GetComponent<Rigidbody>();
+            if (body != null)
+            {
+                body.mass = 5f;
+                body.useGravity = true;
+                body.isKinematic = false;
+                body.linearVelocity = Vector3.zero;
+                body.angularVelocity = Vector3.zero;
+            }
+        }
+        workcellOrderCounts[cell.GetInstanceID()] = 0;
+    }
+
+    Transform FindChildByName(Transform parent, string childName)
+    {
+        foreach (Transform child in parent.GetComponentsInChildren<Transform>(true))
+            if (child != parent && child.name == childName) return child;
+        return null;
+    }
+
+    void BuildOpenTote(Transform tote, string role)
+    {
+        if (FindChildByName(tote, role + " tote open-bin floor") != null) return;
+
+        Renderer sourceRenderer = tote.GetComponent<Renderer>();
+        Material toteMaterial = sourceRenderer != null ? sourceRenderer.sharedMaterial : cartonMaterial;
+        if (sourceRenderer != null) sourceRenderer.enabled = false;
+        Collider originalCollider = tote.GetComponent<Collider>();
+        if (originalCollider != null) originalCollider.enabled = false;
+
+        // Dimensions are a modelling adjustment to the existing 780 x 780 mm tote:
+        // 900 x 820 mm overall, 60 mm floor/walls, with a 440 mm internal wall height.
+        tote.localScale = Vector3.one;
+        tote.localPosition = new Vector3(tote.localPosition.x, .86f, tote.localPosition.z);
+
+        CreateTotePart(tote, role + " tote open-bin floor", new Vector3(0f, -.22f, 0f),
+            new Vector3(.90f, .06f, .82f), toteMaterial, true);
+        CreateTotePart(tote, role + " tote front wall", new Vector3(0f, 0f, -.38f),
+            new Vector3(.84f, .44f, .06f), toteMaterial, false);
+        CreateTotePart(tote, role + " tote rear wall", new Vector3(0f, 0f, .38f),
+            new Vector3(.84f, .44f, .06f), toteMaterial, false);
+        CreateTotePart(tote, role + " tote left wall", new Vector3(-.42f, 0f, 0f),
+            new Vector3(.06f, .44f, .82f), toteMaterial, false);
+        CreateTotePart(tote, role + " tote right wall", new Vector3(.42f, 0f, 0f),
+            new Vector3(.06f, .44f, .82f), toteMaterial, false);
+    }
+
+    GameObject CreateTotePart(Transform parent, string name, Vector3 localPosition,
+        Vector3 localScale, Material material, bool floor)
+    {
+        GameObject part = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        part.name = name;
+        part.transform.SetParent(parent, false);
+        part.transform.localPosition = localPosition;
+        part.transform.localRotation = Quaternion.identity;
+        part.transform.localScale = localScale;
+        Renderer renderer = part.GetComponent<Renderer>();
+        if (renderer != null && material != null) renderer.sharedMaterial = material;
+        if (floor)
+        {
+            Collider collider = part.GetComponent<Collider>();
+            if (collider != null) collider.isTrigger = false;
+        }
+        return part;
+    }
+
+    void ReplenishWorkcellInventory(Transform workcell)
+    {
+        Transform source = FindChildByName(workcell, "Infeed tote");
+        if (source == null) return;
+        OCRABox[] boxes = workcell.GetComponentsInChildren<OCRABox>(true);
+        float[,] slots = {
+            { -.195f, -.165f }, { .195f, -.165f },
+            { -.195f, .165f },  { .195f, .165f }
+        };
+        int index = 0;
+        foreach (OCRABox box in boxes)
+        {
+            if (box == null || index >= itemsPerConsolidatedOrder) continue;
+            box.transform.SetParent(workcell, false);
+            box.transform.localPosition = new Vector3(
+                source.localPosition.x + slots[index, 0],
+                source.localPosition.y - .22f + .06f + .14f + .01f,
+                source.localPosition.z + slots[index, 1]);
+            box.transform.localRotation = Quaternion.identity;
+            box.availableForPicking = true;
+            box.consolidated = false;
+            box.held = false;
+            Rigidbody body = box.GetComponent<Rigidbody>();
+            if (body != null)
+            {
+                body.linearVelocity = Vector3.zero;
+                body.angularVelocity = Vector3.zero;
+                body.isKinematic = false;
+            }
+            index++;
+        }
+    }
 
     // Remove the scene's TextMesh overlays and world-space instructional labels.
     // Keep all geometry, hazard volumes, machinery, and assessment scripts untouched.
@@ -305,8 +460,6 @@ public class OCRAProductionLineController : MonoBehaviour
         MakePhysicalButton("OCRA_BUTTON_STOP", new Vector3(0f, .22f, -.09f), stopMat, .16f);
         MakePhysicalButton("OCRA_BUTTON_ESTOP", new Vector3(.43f, .22f, -.10f), emergencyMat, .21f);
         MakePhysicalButton("OCRA_BUTTON_RESET", new Vector3(-.42f, -.22f, -.09f), resetMat, .14f);
-        MakePhysicalButton("OCRA_BUTTON_ACCEPT", new Vector3(0f, -.22f, -.09f), acceptMat, .14f);
-        MakePhysicalButton("OCRA_BUTTON_REJECT", new Vector3(.42f, -.22f, -.09f), rejectMat, .14f);
 
         MakePanelPart("Status tower stem", new Vector3(.80f, .02f, .02f), new Vector3(.055f, .56f, .055f), panelMat);
         runningLamp = MakeLamp("Status running lamp", new Vector3(.80f, .25f, -.045f));
@@ -376,8 +529,6 @@ public class OCRAProductionLineController : MonoBehaviour
             {
                 if (lineRunning) StopLine(); else StartLine();
             }
-            if (keyboard.digit1Key.wasPressedThisFrame) SpawnAccepted();
-            if (keyboard.digit2Key.wasPressedThisFrame) SpawnRejected();
             if (keyboard.oKey.wasPressedThisFrame) TriggerEmergencyStop();
             if (keyboard.lKey.wasPressedThisFrame) ResetEmergencyStop();
 
@@ -412,8 +563,6 @@ public class OCRAProductionLineController : MonoBehaviour
             case "OCRA_BUTTON_STOP": StopLine(); break;
             case "OCRA_BUTTON_ESTOP": TriggerEmergencyStop(); break;
             case "OCRA_BUTTON_RESET": ResetEmergencyStop(); break;
-            case "OCRA_BUTTON_ACCEPT": SpawnAccepted(); break;
-            case "OCRA_BUTTON_REJECT": SpawnRejected(); break;
             default: return;
         }
 
