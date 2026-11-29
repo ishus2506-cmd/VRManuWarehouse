@@ -15,11 +15,14 @@ public class OCRAProductionLineController : MonoBehaviour
     [Min(0.1f)] public float cartonLength = 0.42f;
     [Min(0.1f)] public float spawnInterval = 2.5f;
     [Min(0f)] public float rollerDegreesPerSecond = 420f;
+    [Min(0.5f)] public float operatorFeedSpeed = 1.25f;
     public bool autoRunOnPlay = false;
+    public bool continuousAutoFeed = false;
 
     [Header("Conveyor datum")]
     public float productCentreY = 1.02f; // 0.845 m belt top + half of 0.35 m carton
-    public Vector3 startPoint = new Vector3(-12f, 1.02f, -2.5f);
+    public Vector3 startPoint = new Vector3(5.35f, 1.02f, 3.0f);
+    public Vector3 operatorFeedPoint = new Vector3(5.35f, 1.02f, 3.0f);
     public Vector3 xrayPoint = new Vector3(11f, 1.02f, 6.1f);
     public Vector3 rejectPoint = new Vector3(15.55f, 1.02f, 7.55f);
     public Vector3 acceptedPoint = new Vector3(15.55f, 1.02f, 6.1f);
@@ -56,8 +59,10 @@ public class OCRAProductionLineController : MonoBehaviour
         cartonMaterial = MakeMaterial("Runtime corrugated carton", new Color(0.55f, 0.34f, 0.18f));
         passMaterial = MakeMaterial("Runtime accepted status", new Color(0.10f, 0.55f, 0.20f));
         rejectMaterial = MakeMaterial("Runtime rejected status", new Color(0.78f, 0.08f, 0.06f));
-        lineRunning = autoRunOnPlay;
-        nextAutoSpawn = Time.time + spawnInterval;
+        // The operator starts each batch from the physical panel. Do not silently
+        // begin a remote feed or leave a 3-second gap before the first carton.
+        lineRunning = false;
+        nextAutoSpawn = Time.time;
         CacheConveyorRollers();
         SuppressWarehouseText();
         BuildPhysicalOperatorPanel();
@@ -89,13 +94,13 @@ public class OCRAProductionLineController : MonoBehaviour
             }
         }
 
-        if (lineRunning && !emergencyStopped && Time.time >= nextAutoSpawn)
+        if (continuousAutoFeed && lineRunning && !emergencyStopped && Time.time >= nextAutoSpawn)
         {
-            SpawnCarton(false);
+            SpawnCarton(false, false);
             nextAutoSpawn = Time.time + spawnInterval;
         }
 
-        float step = conveyorSpeed * Time.deltaTime;
+        float step = operatorFeedSpeed * Time.deltaTime;
         for (int i = cartons.Count - 1; i >= 0; i--)
         {
             Carton c = cartons[i];
@@ -133,43 +138,82 @@ public class OCRAProductionLineController : MonoBehaviour
     public void StartLine()
     {
         if (emergencyStopped) return;
+        bool wasStopped = !lineRunning;
         lineRunning = true;
         nextAutoSpawn = Time.time + spawnInterval;
+
+        // The first carton is launched from the operator's local conveyor hand-off
+        // immediately. No timer wait and no journey from a remote inbound dock.
+        if (wasStopped && !HasCartonOnOperatorFeed())
+            SpawnCarton(false, false);
     }
 
     public void StopLine() { lineRunning = false; }
     public void TriggerEmergencyStop() { emergencyStopped = true; lineRunning = false; }
     public void ResetEmergencyStop() { emergencyStopped = false; lineRunning = false; }
 
-    public void SpawnAccepted() { SpawnCarton(false); }
-    public void SpawnRejected() { SpawnCarton(true); }
-
-    void SpawnCarton(bool reject)
+    public void SpawnAccepted()
     {
-        // Existing conveyors: inbound (-12,-2.5) -> transfer (-3,3) -> pack feed
-        // (9,3) -> merge (9,6.1) -> X-ray (11,6.1) -> reject/pass endpoint.
+        if (emergencyStopped) return;
+        lineRunning = true;
+        SpawnCarton(false, true);
+    }
+
+    public void SpawnRejected()
+    {
+        if (emergencyStopped) return;
+        lineRunning = true;
+        SpawnCarton(true, true);
+    }
+
+    bool HasCartonOnOperatorFeed()
+    {
+        foreach (Carton carton in cartons)
+        {
+            if (carton.go == null || carton.next >= carton.route.Count) continue;
+            if (Vector3.Distance(carton.go.transform.position, operatorFeedPoint) < 0.8f)
+                return true;
+        }
+        return false;
+    }
+
+    void SpawnCarton(bool reject, bool fromOperatorFeed)
+    {
+        // Items enter beside the manual consolidation cell and travel immediately
+        // along the existing pack-feed conveyor to inspection, then pass/reject outfeed.
+        Vector3 origin = fromOperatorFeed ? operatorFeedPoint : startPoint;
         var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
         go.name = reject ? "Commissioning carton - REJECT route" : "Commissioning carton - PASS route";
-        go.transform.position = startPoint;
+        go.transform.position = origin;
         go.transform.localScale = new Vector3(cartonLength, 0.35f, 0.34f);
         go.GetComponent<Renderer>().sharedMaterial = cartonMaterial;
         go.GetComponent<Collider>().isTrigger = true;
 
-        var route = new List<Vector3>
+        var route = new List<Vector3>();
+        if (fromOperatorFeed)
         {
-            new Vector3(-3f, productCentreY, -2.5f),
-            new Vector3(-3f, productCentreY, 3f),
-            new Vector3(9f, productCentreY, 3f),
-            new Vector3(9f, productCentreY, 6.1f),
-            xrayPoint,
-            new Vector3(14.5f, productCentreY, 6.1f)
-        };
+            route.Add(new Vector3(9f, productCentreY, 3f));
+            route.Add(new Vector3(9f, productCentreY, 6.1f));
+        }
+        else
+        {
+            route.Add(new Vector3(-3f, productCentreY, -2.5f));
+            route.Add(new Vector3(-3f, productCentreY, 3f));
+            route.Add(new Vector3(9f, productCentreY, 3f));
+            route.Add(new Vector3(9f, productCentreY, 6.1f));
+        }
+
+        route.Add(xrayPoint);
+        route.Add(new Vector3(14.5f, productCentreY, 6.1f));
         if (reject)
         {
-            route.Add(new Vector3(15.5f, productCentreY, 7.5f)); // spur discharge above open reject tote
-            route.Add(rejectPoint); // controlled drop into the tote
+            route.Add(new Vector3(15.5f, productCentreY, 7.5f));
+            route.Add(rejectPoint);
         }
-        else route.Add(acceptedPoint); // accepted carton waits at downstream palletising infeed
+        else
+        {
+            route.Add(acceptedPoint);
+        }
         cartons.Add(new Carton { go = go, route = route, next = 0, reject = reject });
     }
 
@@ -228,19 +272,10 @@ public class OCRAProductionLineController : MonoBehaviour
 
         controlsRoot = new GameObject("PHYSICAL_OPERATOR_CONTROL_STATION").transform;
 
-        // Place the buttons immediately in front of the actual worker camera, so
-        // the control station is visible/reachable from the scene's saved spawn pose.
-        Vector3 viewForward = worker != null && worker.workerCamera != null
-            ? Vector3.ProjectOnPlane(worker.workerCamera.transform.forward, Vector3.up).normalized
-            : Vector3.forward;
-        Vector3 viewRight = worker != null && worker.workerCamera != null
-            ? Vector3.ProjectOnPlane(worker.workerCamera.transform.right, Vector3.up).normalized
-            : Vector3.right;
-        Vector3 viewPosition = worker != null && worker.workerCamera != null
-            ? worker.workerCamera.transform.position
-            : new Vector3(4f, 1.65f, -4f);
-        controlsRoot.position = viewPosition + viewForward * 1.45f + viewRight * 0.28f - Vector3.up * 0.34f;
-        controlsRoot.rotation = Quaternion.LookRotation(viewForward, Vector3.up);
+        // The panel is fixed beside the manual packing-cell outfeed, not floating
+        // in front of the camera. Buttons control the nearby conveyor hand-off.
+        controlsRoot.position = new Vector3(5.85f, 1.22f, 1.88f);
+        controlsRoot.rotation = Quaternion.identity;
 
         Material panelMat = MakeMaterial("Operator panel graphite", new Color(.12f, .15f, .17f));
         Material startMat = MakeMaterial("Operator green pushbutton", new Color(.06f, .72f, .18f));
