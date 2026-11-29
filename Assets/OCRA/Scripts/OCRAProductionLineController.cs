@@ -403,6 +403,25 @@ public class OCRAProductionLineController : MonoBehaviour
         BuildOpenTote(sourceTote, "Infeed");
         BuildOpenTote(destinationTote, "Outfeed");
 
+        // Order consolidation requires products arriving from different picking
+        // locations. Model two physically separate source totes, not two cartons
+        // stacked in one source bin. The worker transfers one SKU from each tote
+        // into the single customer-order tote.
+        Transform sourceToteB = FindChildByName(cell, "Infeed tote B");
+        if (sourceToteB == null)
+        {
+            GameObject secondSource = Instantiate(sourceTote.gameObject, cell, false);
+            secondSource.name = "Infeed tote B";
+            sourceToteB = secondSource.transform;
+            sourceToteB.localPosition = sourceTote.localPosition + new Vector3(0f, 0f, 1.02f);
+            foreach (Transform part in sourceToteB.GetComponentsInChildren<Transform>(true))
+            {
+                if (part.name == "Infeed tote open-bin floor") part.name = "Infeed B tote open-bin floor";
+                else if (part.name == "Infeed tote left wall") part.name = "Infeed B tote left wall";
+                else if (part.name == "Infeed tote right wall") part.name = "Infeed B tote right wall";
+            }
+        }
+
         // The small white face tabs were decorative labels, not grip geometry.
         foreach (Transform child in cell.GetComponentsInChildren<Transform>(true))
         {
@@ -440,10 +459,11 @@ public class OCRAProductionLineController : MonoBehaviour
             box.transform.SetParent(cell, false);
             box.transform.localScale = new Vector3(.36f, .28f, .30f);
             box.transform.localRotation = Quaternion.identity;
+            Transform itemSource = (i % 2 == 0) ? sourceTote : sourceToteB;
             box.transform.localPosition = new Vector3(
-                sourceTote.localPosition.x + slots[i % 4, 0],
-                sourceTote.localPosition.y - .22f + .06f + .14f + .01f,
-                sourceTote.localPosition.z + slots[i % 4, 1]);
+                itemSource.localPosition.x + slots[(i / 2) % 4, 0],
+                itemSource.localPosition.y - .22f + .06f + .14f + .01f,
+                itemSource.localPosition.z + slots[(i / 2) % 4, 1]);
             int cycle;
             workcellOrderCycles.TryGetValue(cell.GetEntityId(), out cycle);
             ConfigureOrderItemIdentity(box, cellName, cycle + 1, i);
@@ -541,8 +561,9 @@ public class OCRAProductionLineController : MonoBehaviour
 
     void ReplenishWorkcellInventory(Transform workcell)
     {
-        Transform source = FindChildByName(workcell, "Infeed tote");
-        if (source == null) return;
+        Transform sourceA = FindChildByName(workcell, "Infeed tote");
+        Transform sourceB = FindChildByName(workcell, "Infeed tote B");
+        if (sourceA == null || sourceB == null) return;
         OCRABox[] boxes = workcell.GetComponentsInChildren<OCRABox>(true);
         float[,] slots = {
             { -.195f, -.165f }, { .195f, -.165f },
@@ -553,10 +574,11 @@ public class OCRAProductionLineController : MonoBehaviour
         {
             if (box == null || index >= itemsPerConsolidatedOrder) continue;
             box.transform.SetParent(workcell, false);
+            Transform itemSource = (index % 2 == 0) ? sourceA : sourceB;
             box.transform.localPosition = new Vector3(
-                source.localPosition.x + slots[index, 0],
-                source.localPosition.y - .22f + .06f + .14f + .01f,
-                source.localPosition.z + slots[index, 1]);
+                itemSource.localPosition.x + slots[(index / 2) % 4, 0],
+                itemSource.localPosition.y - .22f + .06f + .14f + .01f,
+                itemSource.localPosition.z + slots[(index / 2) % 4, 1]);
             box.transform.localRotation = Quaternion.identity;
             int cycle;
             workcellOrderCycles.TryGetValue(workcell.GetEntityId(), out cycle);
