@@ -21,7 +21,10 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
     [Header("Desktop walking")]
     public float walkSpeed = 1.55f;
     public float slowWalkSpeed = 0.85f;
-    public float mouseSensitivity = 0.12f;
+    public float mouseSensitivity = 0.18f;
+    public float keyboardTurnSpeed = 135f;
+    public float walkAcceleration = 9f;
+    public float walkDeceleration = 12f;
     public float gravity = -18f;
     public float standingCameraHeight = 1.65f;
     public float crouchedCameraHeight = 1.18f;
@@ -37,6 +40,12 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
 
     Rigidbody rigBody;
     CapsuleCollider playerTrigger;
+    Vector3 planarVelocity;
+    Vector3 cameraBaseLocalPosition;
+    float walkCyclePhase;
+    float walkBobOffset;
+    float handSwingOffset;
+    bool mouseLookCaptured = true;
     OCRABox heldBox;
     Rigidbody heldBody;
     float pitch;
@@ -87,7 +96,9 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
 
         cameraHeight = standingCameraHeight;
         var lp = workerCamera.transform.localPosition; lp.y = standingCameraHeight; workerCamera.transform.localPosition = lp;
+        cameraBaseLocalPosition = workerCamera.transform.localPosition;
         CreateDesktopArms();
+        CaptureMouseForLook();
         xrWasActive = XRSettings.isDeviceActive;
         SetXRProxyVisibility(xrWasActive);
     }
@@ -106,6 +117,7 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         SetDesktopArmsVisible(!xrActive);
         HandleMouseLook();
         HandleMovement();
+        UpdateWalkingMotion();
 
         if (!xrActive)
         {
@@ -115,34 +127,59 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         }
     }
 
-    [Header("Worker orientation")]
-    public float keyboardTurnSpeed = 135f;
+    // Standard first-person mouse look: the cursor is captured when Play starts.
+    // Escape releases it for physical panel clicks; clicking the scene away from a
+    // button captures it again. Left-clicking a real machine button never steals focus.
+    void CaptureMouseForLook()
+    {
+        mouseLookCaptured = true;
+        Cursor.lockState = CursorLockMode.Locked;
+        Cursor.visible = false;
+    }
 
-    // WASD remains translation. Left/right arrow keys rotate the worker body;
-    // hold the right mouse button and drag for continuous mouse look. Left-click
-    // stays free for the equipment controls.
+    void ReleaseMouseForControls()
+    {
+        mouseLookCaptured = false;
+        Cursor.lockState = CursorLockMode.None;
+        Cursor.visible = true;
+    }
+
+    bool PointerIsOverMachineButton(Vector2 screenPosition)
+    {
+        if (workerCamera == null) return false;
+        Ray ray = workerCamera.ScreenPointToRay(screenPosition);
+        if (!Physics.Raycast(ray, out RaycastHit hit, 10f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+            return false;
+        return hit.collider != null && hit.collider.name.StartsWith("OCRA_BUTTON_");
+    }
+
     void HandleMouseLook()
     {
         Mouse mouse = Mouse.current;
         Keyboard keyboard = Keyboard.current;
-        float yawDelta = 0f;
 
         if (keyboard != null && keyboard.escapeKey.wasPressedThisFrame)
-            Cursor.lockState = CursorLockMode.None;
+        {
+            if (mouseLookCaptured) ReleaseMouseForControls();
+            else CaptureMouseForLook();
+        }
 
-        if (mouse != null && mouse.rightButton.isPressed)
+        if (!mouseLookCaptured && mouse != null && mouse.leftButton.wasPressedThisFrame &&
+            !PointerIsOverMachineButton(mouse.position.ReadValue()))
+        {
+            CaptureMouseForLook();
+        }
+
+        float yawDelta = 0f;
+        if (mouseLookCaptured && mouse != null)
         {
             if (Cursor.lockState != CursorLockMode.Locked)
-                Cursor.lockState = CursorLockMode.Locked;
+                CaptureMouseForLook();
 
             Vector2 delta = mouse.delta.ReadValue();
             yawDelta += delta.x * mouseSensitivity;
             pitch = Mathf.Clamp(pitch - delta.y * mouseSensitivity, -78f, 78f);
             workerCamera.transform.localRotation = Quaternion.Euler(pitch, 0f, 0f);
-        }
-        else if (Cursor.lockState == CursorLockMode.Locked)
-        {
-            Cursor.lockState = CursorLockMode.None;
         }
 
         if (keyboard != null)
@@ -166,14 +203,14 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
 
     void OnDisable()
     {
-        if (Cursor.lockState == CursorLockMode.Locked)
-            Cursor.lockState = CursorLockMode.None;
+        Cursor.lockState = CursorLockMode.None;
+        Cursor.visible = true;
     }
 
     void OnApplicationFocus(bool hasFocus)
     {
-        if (!hasFocus && Cursor.lockState == CursorLockMode.Locked)
-            Cursor.lockState = CursorLockMode.None;
+        if (hasFocus && mouseLookCaptured) CaptureMouseForLook();
+        else if (!hasFocus) ReleaseMouseForControls();
     }
 
     void HandleMovement()
@@ -196,9 +233,12 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         if (k.dKey.isPressed) input.x += 1;
         if (k.aKey.isPressed) input.x -= 1;
         input = Vector2.ClampMagnitude(input, 1f);
+
         float speed = k.leftShiftKey.isPressed ? slowWalkSpeed : walkSpeed;
-        Vector3 planar = (transform.forward * input.y + transform.right * input.x) * speed;
-        Vector3 displacement = planar * Time.deltaTime;
+        Vector3 desiredVelocity = (transform.forward * input.y + transform.right * input.x) * speed;
+        float response = desiredVelocity.sqrMagnitude > 0.0001f ? walkAcceleration : walkDeceleration;
+        planarVelocity = Vector3.MoveTowards(planarVelocity, desiredVelocity, response * Time.deltaTime);
+        Vector3 displacement = planarVelocity * Time.deltaTime;
         if (displacement.sqrMagnitude > 0.000001f)
         {
             Vector3 bottom = transform.position + Vector3.up * (crouchHeld ? .22f : .24f);
@@ -231,6 +271,15 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
                     // otherwise a zero-distance ground hit can stop the sweep completely.
                     if (Mathf.Abs(moveDir.y) < 0.05f && candidateHit.normal.y > 0.55f)
                         continue;
+
+                    // Painted lane strips and flush floor markings are thin colliders.
+                    // They sit inside the lower capsule volume by design and must not
+                    // behave like walls. Keep full-height boxes, rails and machinery solid.
+                    Bounds hitBounds = candidateHit.collider.bounds;
+                    if (hitBounds.size.y <= 0.08f &&
+                        hitBounds.max.y <= transform.position.y + 0.10f)
+                        continue;
+
                     if (candidateHit.distance < nearestDistance)
                     {
                         nearestDistance = candidateHit.distance;
@@ -259,6 +308,30 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         }
     }
 
+    void UpdateWalkingMotion()
+    {
+        float movementAmount = Mathf.Clamp01(planarVelocity.magnitude / Mathf.Max(0.1f, walkSpeed));
+        if (heldBox == null && movementAmount > 0.01f)
+            walkCyclePhase += Time.deltaTime * Mathf.Lerp(5.8f, 9.2f, movementAmount);
+
+        float targetBob = heldBox == null ? Mathf.Sin(walkCyclePhase * 2f) * 0.018f * movementAmount : 0f;
+        float targetSway = heldBox == null ? Mathf.Sin(walkCyclePhase) * 0.012f * movementAmount : 0f;
+        walkBobOffset = Mathf.Lerp(walkBobOffset, targetBob, Time.deltaTime * 10f);
+        handSwingOffset = Mathf.Lerp(handSwingOffset, targetSway, Time.deltaTime * 10f);
+
+        Vector3 cameraPosition = workerCamera.transform.localPosition;
+        cameraPosition.x = cameraBaseLocalPosition.x + handSwingOffset * 0.35f;
+        cameraPosition.y = cameraHeight + walkBobOffset;
+        cameraPosition.z = cameraBaseLocalPosition.z;
+        workerCamera.transform.localPosition = cameraPosition;
+
+        if (heldBox == null && leftGlove != null && rightGlove != null)
+        {
+            leftGlove.localPosition = leftHandRestLocal + new Vector3(handSwingOffset, 0f, 0f);
+            rightGlove.localPosition = rightHandRestLocal - new Vector3(handSwingOffset, 0f, 0f);
+        }
+    }
+
     void HandleTaskInput()
     {
         var k = Keyboard.current;
@@ -271,27 +344,14 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         }
         if (heldBox != null && k.fKey.wasPressedThisFrame)
         {
-            if (!cartonOrientedForScan)
-            {
-                Debug.Log("[OCRA Task] Rotate carton with R before confirming the scan.", this);
-                return;
-            }
-            if (!barcodeScanConfirmed)
-            {
-                barcodeScanConfirmed = true;
-                workCycleRecorder?.RegisterPhase("BARCODE_SCAN_CONFIRM");
-                Debug.Log("[OCRA Task] Simulated barcode verification confirmed. This is a task event, not a hardware scanner reading.", this);
-            }
+            barcodeScanConfirmed = true;
+            workCycleRecorder?.RegisterPhase("BARCODE_SCAN_CONFIRM");
             return;
         }
         if (!k.eKey.wasPressedThisFrame) return;
 
         if (heldBox == null)
             StartCoroutine(PickSequence());
-        else if (!barcodeScanConfirmed)
-        {
-            Debug.Log("[OCRA Task] Complete carton orientation (R) and simulated scan (F) before placement.", this);
-        }
         else
             StartCoroutine(PlaceSequence());
     }
@@ -331,6 +391,7 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         }
         heldBox.transform.SetPositionAndRotation(endPos, endRot);
         workCycleRecorder?.RegisterPhase("LIFT_AND_TRANSFER_START");
+        yield return ReturnCameraToWorkingHeight(.22f);
         actionBusy = false;
     }
 
@@ -383,8 +444,28 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         heldBox = null; heldBody = null;
         cartonOrientedForScan = false;
         barcodeScanConfirmed = false;
+        yield return ReturnCameraToWorkingHeight(.22f);
         yield return ReturnHandsToRest(.24f);
         actionBusy = false;
+    }
+
+    IEnumerator ReturnCameraToWorkingHeight(float duration)
+    {
+        Vector3 startPosition = workerCamera.transform.localPosition;
+        Quaternion startRotation = workerCamera.transform.localRotation;
+        Vector3 targetPosition = new Vector3(cameraBaseLocalPosition.x, cameraHeight, cameraBaseLocalPosition.z);
+        Quaternion targetRotation = Quaternion.Euler(pitch, 0f, 0f);
+        float elapsed = 0f;
+        while (elapsed < 1f)
+        {
+            elapsed += Time.deltaTime / Mathf.Max(0.05f, duration);
+            float blend = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(elapsed));
+            workerCamera.transform.localPosition = Vector3.Lerp(startPosition, targetPosition, blend);
+            workerCamera.transform.localRotation = Quaternion.Slerp(startRotation, targetRotation, blend);
+            yield return null;
+        }
+        workerCamera.transform.localPosition = targetPosition;
+        workerCamera.transform.localRotation = targetRotation;
     }
 
     IEnumerator ReturnHandsToRest(float duration)
@@ -414,6 +495,12 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
 
         Quaternion startRotL = leftGlove.rotation;
         Quaternion startRotR = rightGlove.rotation;
+        Vector3 cameraStart = workerCamera.transform.localPosition;
+        Quaternion cameraStartRotation = workerCamera.transform.localRotation;
+        Vector3 cameraReach = cameraStart + new Vector3(0f, -0.105f, 0.055f);
+        Quaternion cameraReachRotation = Quaternion.Euler(Mathf.Clamp(pitch + 7f, -78f, 78f), 0f, 0f);
+        // A small forward lean and lowered viewpoint make the reach visible without
+        // forcing a full-body animation that this first-person rig does not contain.
         // Keep the wrist roll continuous: target poses are derived from the operator
         // frame above, not from the carton yaw. A longer reach blend prevents a snap.
         float t = 0f;
@@ -423,11 +510,15 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
             float e = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(t));
             leftGlove.SetPositionAndRotation(Vector3.Lerp(startL, targetL, e), Quaternion.Slerp(startRotL, rotL, e));
             rightGlove.SetPositionAndRotation(Vector3.Lerp(startR, targetR, e), Quaternion.Slerp(startRotR, rotR, e));
+            workerCamera.transform.localPosition = Vector3.Lerp(cameraStart, cameraReach, e);
+            workerCamera.transform.localRotation = Quaternion.Slerp(cameraStartRotation, cameraReachRotation, e);
             UpdateArmGeometry();
             yield return null;
         }
         leftGlove.SetPositionAndRotation(targetL, rotL);
         rightGlove.SetPositionAndRotation(targetR, rotR);
+        workerCamera.transform.localPosition = cameraReach;
+        workerCamera.transform.localRotation = cameraReachRotation;
     }
 
     void GetSideGripPose(OCRABox box, bool left, out Vector3 position, out Quaternion rotation)
@@ -475,6 +566,50 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
     Vector3 FindPlacementCenter(OCRABox box)
     {
         Bounds bounds = GetBoxBounds(box);
+
+        // Consolidated order items are placed inside the nearest real outfeed tote.
+        // The scene contains one destination tote for each manual work cell.
+        Transform nearestOutfeedFloor = null;
+        float nearestOutfeedDistance = float.MaxValue;
+        foreach (Transform candidate in FindObjectsByType<Transform>(FindObjectsSortMode.None))
+        {
+            if (candidate == null || candidate.name != "Outfeed tote open-bin floor") continue;
+            float distance = Vector3.Distance(
+                Vector3.ProjectOnPlane(candidate.position - transform.position, Vector3.up),
+                Vector3.zero);
+            if (distance < nearestOutfeedDistance)
+            {
+                nearestOutfeedDistance = distance;
+                nearestOutfeedFloor = candidate;
+            }
+        }
+
+        if (nearestOutfeedFloor != null)
+        {
+            Collider floorCollider = nearestOutfeedFloor.GetComponent<Collider>();
+            if (floorCollider != null)
+            {
+                Bounds tote = floorCollider.bounds;
+                int existingItems = 0;
+                foreach (OCRABox existing in FindObjectsByType<OCRABox>(FindObjectsSortMode.None))
+                {
+                    if (existing == null || existing == box || existing.held) continue;
+                    Vector3 check = new Vector3(existing.transform.position.x, tote.center.y, existing.transform.position.z);
+                    if (tote.Contains(check)) existingItems++;
+                }
+
+                int slot = existingItems % 4;
+                int layer = existingItems / 4;
+                float slotOffsetX = (slot % 2 == 0 ? -1f : 1f) * Mathf.Min(0.18f, tote.extents.x * 0.42f);
+                float slotOffsetZ = (slot < 2 ? -1f : 1f) * Mathf.Min(0.18f, tote.extents.z * 0.42f);
+                float layerHeight = layer * (bounds.size.y + 0.012f);
+                return new Vector3(
+                    tote.center.x + slotOffsetX,
+                    tote.max.y + bounds.extents.y + 0.012f + layerHeight,
+                    tote.center.z + slotOffsetZ);
+            }
+        }
+
         Vector3 probe = heldBox != null
             ? heldBox.transform.position + transform.forward * .18f + Vector3.up * .45f
             : workerCamera.transform.position + transform.forward * placeForwardDistance;
