@@ -431,19 +431,43 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         actionBusy = true;
         Vector3 start = heldBox.transform.position;
         Vector3 target = FindPlacementCenter(heldBox);
+
+        // First travel horizontally at carry height to a point above the open tote.
+        // Only then lower vertically through the tote opening. This prevents the
+        // carton from cutting diagonally through the bench top or tote side walls.
+        float clearHeight = Mathf.Max(start.y, target.y + .42f);
+        Vector3 aboveTarget = new Vector3(target.x, clearHeight, target.z);
         Quaternion startRot = heldBox.transform.rotation;
         Quaternion endRot = Quaternion.Euler(0f, transform.eulerAngles.y, 0f) * heldBoxRotationOffset;
+
+        float travelDuration = Mathf.Max(.25f, liftDuration * .9f);
         float t = 0f;
         while (t < 1f)
         {
-            t += Time.deltaTime / Mathf.Max(.05f, liftDuration);
-            float eased = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(t));
-            heldBox.transform.SetPositionAndRotation(Vector3.Lerp(start, target, eased), Quaternion.Slerp(startRot, endRot, eased));
+            t += Time.deltaTime / travelDuration;
+            float e = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(t));
+            heldBox.transform.SetPositionAndRotation(
+                Vector3.Lerp(start, aboveTarget, e),
+                Quaternion.Slerp(startRot, endRot, e));
             SetHandsForCarry();
             yield return null;
         }
+
+        Vector3 lowerStart = heldBox.transform.position;
+        t = 0f;
+        while (t < 1f)
+        {
+            t += Time.deltaTime / Mathf.Max(.25f, liftDuration * .75f);
+            float e = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(t));
+            heldBox.transform.SetPositionAndRotation(
+                Vector3.Lerp(lowerStart, target, e),
+                endRot);
+            SetHandsForCarry();
+            yield return null;
+        }
+
         var placed = heldBox;
-        placed.transform.position = target;
+        placed.transform.SetPositionAndRotation(target, endRot);
         workCycleRecorder?.RegisterPhase("PLACE_AND_RELEASE");
         placed.held = false;
         placed.consolidated = true;
@@ -458,7 +482,8 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         workCycleRecorder?.RegisterPlaceComplete(placed);
         OCRAProductionLineController line = FindFirstObjectByType<OCRAProductionLineController>();
         line?.RegisterConsolidatedItem(placed);
-        heldBox = null; heldBody = null;
+        heldBox = null;
+        heldBody = null;
         heldBoxRotationOffset = Quaternion.identity;
         itemReorientedForTote = false;
         yield return ReturnCameraToWorkingHeight(.22f);
