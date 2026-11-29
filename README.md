@@ -30,6 +30,21 @@ Before Quest testing:
 
 Package resolution, compilation, headset deployment, controller/hand tracking and passthrough must be tested in the target Unity installation and on the actual Quest hardware. No successful build or headset test is claimed by this generated source bundle.
 
+## Recent warehouse workflow reference (2024)
+
+The primary process reference for the current order-consolidation workflow is the official Galaxus warehouse video series from the Wohlen distribution centre:
+
+- **Galaxus — “Waren zusammenführen in der Kommissionierung” (2 Oct 2024).** The video focuses on workers consolidating the individual products belonging to one customer order.  
+  https://www.youtube.com/watch?v=2gupDVjHvUY
+- **Galaxus — “High-tech and muscles – the packing and loading process in our warehouse” (2 Oct 2024).** The accompanying article describes the worker gathering individual order items, the manual hand-off of prepared products onto a conveyor, automated laser dimensioning/cardboard sizing, and conveyor transport to truck loading.  
+  https://www.galaxus.ch/en/page/high-tech-and-muscles-the-packing-and-loading-process-in-our-warehouse-34984
+- **Galaxus — “From click to delivery: a glimpse behind the scenes of the Galaxus warehouse” (18 Sep 2024).** Documents supplier receiving/unpacking, conveyor transfer to warehouse areas, storage, robotic shuttle movement of order boxes to preparation workstations, and forklift handling of larger products.  
+  https://www.galaxus.ch/en/page/from-click-to-delivery-a-glimpse-behind-the-scenes-of-the-galaxus-warehouse-34771
+
+**Process interpretation used in the simulation:** receiving/unpacking and storage precede manual order picking; a worker gathers products for one order; prepared products are handed onto a conveyor; automated packing/dimensioning and downstream conveyor dispatch follow. The current manual cell represents the pick-and-consolidate stage, and its operator-side feed represents the hand-off to the downstream conveyor.
+
+**Evidence limits:** the Galaxus material is a visual/process reference, not a dimensioned engineering drawing. It does not publish the exact workstation coordinates, clearances, conveyor dimensions, individual product masses, or validated worker joint trajectories. No such values are claimed to have been measured from the video. The scene's serialized 0.5 kg pick-unit value is a simulation input, not a weight supplied by Galaxus. The event recorder captures pick/reorientation/place timing; it does not calculate a validated OCRA score.
+
 ## Research/reference sources
 1. **Modula World — “Inside Marposs: Near-Zero Picking Errors with Modula” (14 Nov 2023).** Real Marposs facility in Bentivoglio, Italy; video description identifies Modula vertical lift modules, conveyor systems, Put-to-Light sorting, picking, checking, packing and shipping. Used as a visual/process reference for a real industrial intralogistics environment, not as a source of unreported dimensions or weights.  
    https://www.youtube.com/watch?v=JSVRiT5Lv28
