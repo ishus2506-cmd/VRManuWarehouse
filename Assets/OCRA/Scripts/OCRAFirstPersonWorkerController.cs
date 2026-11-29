@@ -31,7 +31,7 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
     public float bodyRadius = 0.24f;
 
     [Header("Manual handling")]
-    public float pickReach = 1.15f;
+    public float pickReach = 1.8f;
     public float pickConeDegrees = 65f;
     public Vector3 carryOffset = new Vector3(0f, -0.48f, 0.92f);
     public float reachDuration = 0.38f;
@@ -55,8 +55,7 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
     bool xrWasActive;
     bool actionBusy;
     Transform leftArm, rightArm, leftUpperArm, rightUpperArm, leftElbow, rightElbow, leftGlove, rightGlove;
-    bool cartonOrientedForScan;
-    bool barcodeScanConfirmed;
+    bool itemReorientedForTote;
     Transform leftFinger1, leftFinger2, leftFinger3, rightFinger1, rightFinger2, rightFinger3;
     Material sleeveMat, gloveMat, gloveDetailMat;
     Vector3 leftHandRestLocal, rightHandRestLocal;
@@ -241,10 +240,13 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         Vector3 displacement = planarVelocity * Time.deltaTime;
         if (displacement.sqrMagnitude > 0.000001f)
         {
-            Vector3 bottom = transform.position + Vector3.up * (crouchHeld ? .22f : .24f);
-            Vector3 top = transform.position + Vector3.up * (crouchHeld ? 1.12f : 1.48f);
+            // Lift the sweep capsule off the floor and leave a small clearance.
+            // A cast tangent to the slab can return zero-distance floor contacts and
+            // prevent consecutive movement frames on some Unity/macOS setups.
+            Vector3 bottom = transform.position + Vector3.up * (crouchHeld ? .29f : .30f);
+            Vector3 top = transform.position + Vector3.up * (crouchHeld ? 1.12f : 1.50f);
+            float sweepRadius = Mathf.Max(.12f, bodyRadius - .02f);
             float distance = displacement.magnitude;
-            Vector3 direction = displacement / distance;
             // Sweep-and-slide in up to two passes. Ignore this rig's own colliders;
             // the old single cast could hit its own trigger and still move through pillars.
             Vector3 remaining = displacement;
@@ -257,7 +259,7 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
                 bool blocked = false;
                 float nearestDistance = remainingDistance + 0.04f;
                 RaycastHit[] hits = Physics.CapsuleCastAll(
-                    bottom + resolved, top + resolved, bodyRadius, moveDir,
+                    bottom + resolved, top + resolved, sweepRadius, moveDir,
                     remainingDistance + 0.04f, Physics.DefaultRaycastLayers,
                     QueryTriggerInteraction.Ignore);
                 foreach (RaycastHit candidateHit in hits)
@@ -334,22 +336,18 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
 
     void HandleTaskInput()
     {
-        var k = Keyboard.current;
+        Keyboard k = Keyboard.current;
         if (k == null || actionBusy) return;
 
+        // R optionally reorients the picked item for a better fit in the order tote.
+        // It is not a barcode scan and is never required to complete the pick-and-place.
         if (heldBox != null && k.rKey.wasPressedThisFrame)
         {
-            if (!cartonOrientedForScan) StartCoroutine(OrientCartonForScan());
+            StartCoroutine(ReorientItemForTote());
             return;
         }
-        if (heldBox != null && k.fKey.wasPressedThisFrame)
-        {
-            barcodeScanConfirmed = true;
-            workCycleRecorder?.RegisterPhase("BARCODE_SCAN_CONFIRM");
-            return;
-        }
-        if (!k.eKey.wasPressedThisFrame) return;
 
+        if (!k.eKey.wasPressedThisFrame) return;
         if (heldBox == null)
             StartCoroutine(PickSequence());
         else
@@ -365,9 +363,8 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
             yield break;
         }
         actionBusy = true;
-        cartonOrientedForScan = false;
-        barcodeScanConfirmed = false;
-        workCycleRecorder?.RegisterPickStart(candidate);
+        itemReorientedForTote = false;
+                workCycleRecorder?.RegisterPickStart(candidate);
         // Hands approach the two side faces; fingertips stop at the carton surface.
         yield return MoveHandsToWorldBox(candidate, reachDuration);
         workCycleRecorder?.RegisterPhase("BILATERAL_GRIP_ESTABLISHED");
@@ -395,7 +392,7 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         actionBusy = false;
     }
 
-    IEnumerator OrientCartonForScan()
+    IEnumerator ReorientItemForTote()
     {
         if (heldBox == null) yield break;
         actionBusy = true;
@@ -414,7 +411,7 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         heldBox.transform.rotation = to;
         SetHandsForCarry();
         cartonOrientedForScan = true;
-        workCycleRecorder?.RegisterPhase("CARTON_ORIENTED_FOR_SCAN");
+        workCycleRecorder?.RegisterPhase("ITEM_REORIENTED_FOR_TOTE");
         actionBusy = false;
     }
 
