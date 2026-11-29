@@ -169,12 +169,13 @@ public class OCRAProductionLineController : MonoBehaviour
     public void StartLine()
     {
         if (emergencyStopped) return;
+        bool wasStopped = !lineRunning;
         lineRunning = true;
 
-        // If no customer order is ready, send one clearly identified commissioning
-        // carton so START visibly proves the conveyor route is operating. This test
-        // carton is excluded from accepted/rejected production totals.
-        if (completedOrderQueue.Count == 0 && commissioningTestQueue.Count == 0)
+        // On a stopped-to-running transition, if no customer order is ready,
+        // send one clearly identified commissioning carton. Repeated clicks on
+        // an already-running START button do not keep injecting test cartons.
+        if (wasStopped && completedOrderQueue.Count == 0 && commissioningTestQueue.Count == 0)
             commissioningTestQueue.Enqueue(false);
 
         nextAutoSpawn = Time.time;
