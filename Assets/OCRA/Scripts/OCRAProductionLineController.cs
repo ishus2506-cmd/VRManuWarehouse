@@ -231,11 +231,11 @@ public class OCRAProductionLineController : MonoBehaviour
         {
             if (sceneObject == null) continue;
             string n = sceneObject.name;
-            if (n == "Height-adjustable source lift platform")
+            if (n == "Height adjustable source lift platform")
             {
                 sceneObject.position += new Vector3(-.30f, 0f, 1f);
             }
-            else if (n == "Height-adjustable destination stand")
+            else if (n == "Height adjustable destination stand")
             {
                 sceneObject.position += new Vector3(.30f, 0f, 1f);
             }
