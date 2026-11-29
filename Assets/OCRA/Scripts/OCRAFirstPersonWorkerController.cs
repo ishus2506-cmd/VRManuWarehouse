@@ -410,7 +410,7 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         }
         heldBox.transform.rotation = to;
         SetHandsForCarry();
-        cartonOrientedForScan = true;
+        itemReorientedForTote = true;
         workCycleRecorder?.RegisterPhase("ITEM_REORIENTED_FOR_TOTE");
         actionBusy = false;
     }
@@ -439,9 +439,8 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         actionRecorder?.EndPlace(placed);
         workCycleRecorder?.RegisterPlaceComplete(placed);
         heldBox = null; heldBody = null;
-        cartonOrientedForScan = false;
-        barcodeScanConfirmed = false;
-        yield return ReturnCameraToWorkingHeight(.22f);
+        itemReorientedForTote = false;
+                yield return ReturnCameraToWorkingHeight(.22f);
         yield return ReturnHandsToRest(.24f);
         actionBusy = false;
     }
