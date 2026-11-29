@@ -1010,6 +1010,16 @@ public static class OCRAWarehouseBuilder
         var task=new GameObject("OCRA_ACTION_RECORDER"); task.transform.SetParent(root,false); var recorder=task.AddComponent<OCRAActionRecorder>();
         var gl=left.AddComponent<XRHandBoxGrab>(); gl.handNode=UnityEngine.XR.XRNode.LeftHand; gl.handVisual=left.transform; gl.recorder=recorder;
         var gr=right.AddComponent<XRHandBoxGrab>(); gr.handNode=UnityEngine.XR.XRNode.RightHand; gr.handVisual=right.transform; gr.recorder=recorder;
+
+        // The desktop rehearsal rig must own the same camera, hands and action
+        // recorder. Without this component the operator cannot perform the manual
+        // order-consolidation step, so the production line's real-order queue stays empty.
+        var desktopWorker = rig.AddComponent<OCRAFirstPersonWorkerController>();
+        desktopWorker.workerCamera = cam.GetComponent<Camera>();
+        desktopWorker.leftTrackedHand = left.transform;
+        desktopWorker.rightTrackedHand = right.transform;
+        desktopWorker.actionRecorder = recorder;
+
         var exposure = root.Find("OCRA_EXPOSURE_MONITOR").GetComponent<OCRAExposureMonitor>();
         exposure.headOrUpperTrunkProxy = cam.transform;
         exposure.leftHand = left.transform; exposure.rightHand = right.transform;
