@@ -365,8 +365,8 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         actionBusy = true;
         itemReorientedForTote = false;
         workCycleRecorder?.RegisterPickStart(candidate);
-        taskPrompt = "Order " + candidate.customerOrderId + " — collect " +
-            candidate.skuCode + " (line " + candidate.orderLineNumber + ")";
+        Debug.Log("[Order consolidation] Order " + candidate.customerOrderId +
+            " — collect " + candidate.skuCode + " (line " + candidate.orderLineNumber + ")", this);
         // Hands approach the two side faces; fingertips stop at the carton surface.
         yield return MoveHandsToWorldBox(candidate, reachDuration);
         workCycleRecorder?.RegisterPhase("BILATERAL_GRIP_ESTABLISHED");
@@ -438,8 +438,8 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
 
         var placed = heldBox;
         placed.transform.SetPositionAndRotation(target, endRot);
-        taskPrompt = "Consolidating " + placed.skuCode + " into " +
-            placed.customerOrderId + " order tote";
+        Debug.Log("[Order consolidation] Consolidated " + placed.skuCode +
+            " into " + placed.customerOrderId + " order tote", this);
         workCycleRecorder?.RegisterPhase("PLACE_AND_RELEASE");
         placed.held = false;
         placed.consolidated = true;
