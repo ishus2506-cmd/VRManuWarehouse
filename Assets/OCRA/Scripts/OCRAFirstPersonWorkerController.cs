@@ -1330,27 +1330,21 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         Vector3 offset = bounds.center - heldBox.transform.position;
         Vector3 orientedOffset = rotation * (Quaternion.Inverse(heldBox.transform.rotation) * offset);
         Vector3 center = target + orientedOffset;
-        // Rebuild oriented half-extents from the collider's local dimensions.
-        // Using its current world AABB after a yaw change overestimates width
-        // and depth, causing false collision rejection at the work surface.
+        // OverlapBox expects half-extents in the box's own oriented frame,
+        // not world-AABB extents combined with a second rotation. The old
+        // mixed frame made cartons appear to collide with empty space or pass
+        // through tote walls after a yaw change.
         Vector3 extents = bounds.extents;
+        Quaternion queryRotation = rotation;
         if (ownCollider is BoxCollider ownBox)
         {
             Vector3 localHalf = ownBox.size * .5f;
-            // Convert the child collider's local basis into the product root's
-            // local frame first, then apply the intended final root rotation.
-            Quaternion childToRoot = Quaternion.Inverse(heldBox.transform.rotation) * ownBox.transform.rotation;
             Vector3 scale = ownBox.transform.lossyScale;
-            Vector3 axisX = rotation * (childToRoot * Vector3.right) * (localHalf.x * scale.x);
-            Vector3 axisY = rotation * (childToRoot * Vector3.up) * (localHalf.y * scale.y);
-            Vector3 axisZ = rotation * (childToRoot * Vector3.forward) * (localHalf.z * scale.z);
-            extents = new Vector3(
-                Mathf.Abs(axisX.x)+Mathf.Abs(axisY.x)+Mathf.Abs(axisZ.x),
-                Mathf.Abs(axisX.y)+Mathf.Abs(axisY.y)+Mathf.Abs(axisZ.y),
-                Mathf.Abs(axisX.z)+Mathf.Abs(axisY.z)+Mathf.Abs(axisZ.z));
+            extents = Vector3.Scale(localHalf, scale) * .985f;
+            Quaternion childToRoot = Quaternion.Inverse(heldBox.transform.rotation) * ownBox.transform.rotation;
+            queryRotation = rotation * childToRoot;
         }
-        extents *= .985f;
-        Collider[] overlaps = Physics.OverlapBox(center, extents, rotation,
+        Collider[] overlaps = Physics.OverlapBox(center, extents, queryRotation,
             Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
         foreach (Collider obstacle in overlaps)
         {
@@ -1402,17 +1396,11 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
             float distance = delta.magnitude;
             if (distance > .0005f)
             {
-                Vector3 half = Vector3.Scale(boxCollider.size * .5f, boxCollider.transform.lossyScale);
+                Vector3 half = Vector3.Scale(boxCollider.size * .5f, boxCollider.transform.lossyScale) * .96f;
                 Quaternion childToRoot = Quaternion.Inverse(heldBox.transform.rotation) * boxCollider.transform.rotation;
-                Vector3 ax = rotation * (childToRoot * Vector3.right) * half.x;
-                Vector3 ay = rotation * (childToRoot * Vector3.up) * half.y;
-                Vector3 az = rotation * (childToRoot * Vector3.forward) * half.z;
-                Vector3 ext = new Vector3(
-                    Mathf.Abs(ax.x)+Mathf.Abs(ay.x)+Mathf.Abs(az.x),
-                    Mathf.Abs(ax.y)+Mathf.Abs(ay.y)+Mathf.Abs(az.y),
-                    Mathf.Abs(ax.z)+Mathf.Abs(ay.z)+Mathf.Abs(az.z)) * .96f;
-                RaycastHit[] hits = Physics.BoxCastAll(b.center, ext, delta / distance,
-                    rotation, distance, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+                Quaternion castRotation = rotation * childToRoot;
+                RaycastHit[] hits = Physics.BoxCastAll(b.center, half, delta / distance,
+                    castRotation, distance, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
                 float allowed = distance;
                 foreach (RaycastHit hit in hits)
                 {
