@@ -508,7 +508,7 @@ public class OCRAProductionLineController : MonoBehaviour
                 body.useGravity = true;
                 body.isKinematic = false;
                 body.interpolation = RigidbodyInterpolation.Interpolate;
-                body.constraints = RigidbodyConstraints.FreezeRotationX | RigidbodyConstraints.FreezeRotationZ;
+                body.constraints = RigidbodyConstraints.FreezeRotationX | RigidbodyConstraints.FreezeRotationY | RigidbodyConstraints.FreezeRotationZ;
                 body.linearVelocity = Vector3.zero;
                 body.angularVelocity = Vector3.zero;
             }
