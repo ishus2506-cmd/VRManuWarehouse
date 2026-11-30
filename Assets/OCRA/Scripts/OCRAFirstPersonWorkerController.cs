@@ -766,25 +766,29 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         OCRABox candidate = FindReachableBox();
         if (candidate == null)
         {
-            Debug.Log("[Returns] No eligible product in reach. Approach the incoming tote or inspection surface.", this);
+            Debug.Log("[Returns] No product within a clear two-hand reach. Move closer and aim at the carton.", this);
             yield break;
         }
         if (returnsStage == 4 && candidate != activeReturnItem) yield break;
-
         actionBusy = true;
         itemReorientedForTote = false;
         if (returnsStage == 0) inspectionRotations = 0;
-        if (returnsStage == 0)
-            workCycleRecorder?.RegisterPickStart(candidate);
-        else
-            workCycleRecorder?.RegisterPhase("REACH_TO_DISPOSITION_TOTE_START");
+        if (returnsStage == 0) workCycleRecorder?.RegisterPickStart(candidate);
+        else workCycleRecorder?.RegisterPhase("REACH_TO_DISPOSITION_TOTE_START");
 
+        Vector3 startPosition = candidate.transform.position;
+        Quaternion startRotation = candidate.transform.rotation;
         yield return MoveHandsToWorldBox(candidate, reachDuration);
-        workCycleRecorder?.RegisterPhase("BILATERAL_GRIP_ESTABLISHED");
+
+        SetFingerCurl(true, .25f);
+        yield return new WaitForSeconds(.08f);
+        SetFingerCurl(true, .65f);
+        yield return new WaitForSeconds(.08f);
+        SetFingerCurl(true, 1f);
+
         heldBox = candidate;
-        Quaternion pickYaw = Quaternion.Euler(0f, transform.eulerAngles.y, 0f);
-        heldBoxRotationOffset = Quaternion.Inverse(pickYaw) * candidate.transform.rotation;
-        heldBody = heldBox.GetComponent<Rigidbody>();
+        heldBody = candidate.GetComponent<Rigidbody>();
+        heldBoxRotationOffset = Quaternion.Inverse(Quaternion.Euler(0f, transform.eulerAngles.y, 0f)) * startRotation;
         if (heldBody != null)
         {
             if (!heldBody.isKinematic)
@@ -799,23 +803,21 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         heldBox.held = true;
         heldBox.availableForPicking = false;
         actionRecorder?.BeginPick(heldBox);
+        workCycleRecorder?.RegisterPhase("BILATERAL_GRIP_ESTABLISHED");
 
-        Vector3 startPos = heldBox.transform.position;
-        Quaternion startRot = heldBox.transform.rotation;
-        Vector3 endPos = workerCamera.transform.TransformPoint(carryOffset);
-        Quaternion endRot = Quaternion.Euler(0f, transform.eulerAngles.y, 0f) * heldBoxRotationOffset;
+        Vector3 liftEnd = startPosition + Vector3.up * .22f;
         float t = 0f;
         while (t < 1f)
         {
-            t += Time.deltaTime / Mathf.Max(.05f, liftDuration);
-            float eased = Mathf.SmoothStep(0f,1f,Mathf.Clamp01(t));
-            SetHeldPose(Vector3.Lerp(startPos,endPos,eased), Quaternion.Slerp(startRot,endRot,eased));
+            t += Time.deltaTime / .42f;
+            float e = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(t));
+            SetHeldPose(Vector3.Lerp(startPosition, liftEnd, e), startRotation);
             SetHandsForCarry();
             yield return null;
         }
-        SetHeldPose(endPos,endRot);
-        workCycleRecorder?.RegisterPhase("LIFT_AND_TRANSFER_START");
-        yield return ReturnCameraToWorkingHeight(.22f);
+        SetHeldPose(liftEnd, startRotation);
+        SetHandsForCarry();
+        workCycleRecorder?.RegisterPhase("LIFT_FROM_SUPPORT_SURFACE");
         actionBusy = false;
     }
 
@@ -1041,28 +1043,28 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
 
     OCRABox FindReachableBox()
     {
-        // Pick only the product the operator is actually pointing at. The old
-        // nearest-bounds search could select a carton below/behind the camera
-        // when crouching, so the hands then reached into empty space and the
-        // unrelated carton appeared in the carry pose.
         if (workerCamera == null) return null;
-
         Ray ray = workerCamera.ViewportPointToRay(new Vector3(.5f, .5f, 0f));
-        RaycastHit[] hits = Physics.RaycastAll(ray, Mathf.Min(pickReach, .95f),
-            Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+        RaycastHit[] hits = Physics.RaycastAll(ray, .85f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
         System.Array.Sort(hits, (a, b) => a.distance.CompareTo(b.distance));
-
+        Vector3 leftShoulder = transform.TransformPoint(new Vector3(-.19f, 1.42f, .04f));
+        Vector3 rightShoulder = transform.TransformPoint(new Vector3(.19f, 1.42f, .04f));
         foreach (RaycastHit hit in hits)
         {
             if (hit.collider == null) continue;
             OCRABox item = hit.collider.GetComponentInParent<OCRABox>();
-            if (item == null) continue;
+            if (item == null) return null;
             if (item.held || !item.availableForPicking || item.processed) return null;
             if (returnsStage == 0 && item.transform.position.x > -5.7f) return null;
             if (returnsStage == 4 && item != activeReturnItem) return null;
-
-            // Do not grab through the tote wall, bench or another object.
-            // The first solid thing under the crosshair must be this carton.
+            Bounds bounds = GetBoxBounds(item);
+            Vector3 leftContact = bounds.ClosestPoint(leftShoulder);
+            Vector3 rightContact = bounds.ClosestPoint(rightShoulder);
+            if (Vector3.Distance(leftShoulder, leftContact) > .68f ||
+                Vector3.Distance(rightShoulder, rightContact) > .68f)
+                return null;
+            float shoulderHeight = (leftShoulder.y + rightShoulder.y) * .5f;
+            if (Mathf.Abs(bounds.center.y - shoulderHeight) > .48f) return null;
             return item;
         }
         return null;
