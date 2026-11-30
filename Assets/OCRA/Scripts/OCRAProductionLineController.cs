@@ -795,7 +795,7 @@ public class OCRAProductionLineController : MonoBehaviour
         // The returned product is handed onto the real inbound conveyor trunk,
         // then follows the existing inspection/sortation route. The disposition
         // determines the final branch and is preserved in the product identity.
-        const float returnBeltCentreY = .905f;
+        const float returnBeltCentreY = .965f;
         Vector3 entry = new Vector3(-3f, returnBeltCentreY, -2.5f);
         Vector3 xray = new Vector3(xrayPoint.x, returnBeltCentreY, xrayPoint.z);
         Vector3 accepted = new Vector3(acceptedPoint.x, returnBeltCentreY, acceptedPoint.z);
