@@ -1,5 +1,0 @@
-sceneSetups:
-- path: Assets/OCRA/Scenes/OCRA_Manufacturing_Warehouse copy.unity
-  isLoaded: 1
-  isActive: 1
-  isSubScene: 0
