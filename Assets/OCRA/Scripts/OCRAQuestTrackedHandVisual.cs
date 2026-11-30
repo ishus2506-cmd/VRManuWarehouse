@@ -27,6 +27,14 @@ public sealed class OCRAQuestTrackedHandVisual : MonoBehaviour
         new[] { XRHandJointID.LittleMetacarpal, XRHandJointID.LittleProximal, XRHandJointID.LittleIntermediate, XRHandJointID.LittleDistal, XRHandJointID.LittleTip }
     };
 
+    static readonly XRHandJointID[][] PowerGripFingers =
+    {
+        new[] { XRHandJointID.IndexProximal, XRHandJointID.IndexIntermediate, XRHandJointID.IndexDistal },
+        new[] { XRHandJointID.MiddleProximal, XRHandJointID.MiddleIntermediate, XRHandJointID.MiddleDistal },
+        new[] { XRHandJointID.RingProximal, XRHandJointID.RingIntermediate, XRHandJointID.RingDistal },
+        new[] { XRHandJointID.LittleProximal, XRHandJointID.LittleIntermediate, XRHandJointID.LittleDistal }
+    };
+
     static readonly XRHandJointID[] KeyJoints =
     {
         XRHandJointID.Wrist, XRHandJointID.Palm,
@@ -253,17 +261,9 @@ public sealed class OCRAQuestTrackedHandVisual : MonoBehaviour
         }
         if (!found) return 0f;
 
-        XRHandJointID[][] fingers =
-        {
-            new[] { XRHandJointID.IndexProximal, XRHandJointID.IndexIntermediate, XRHandJointID.IndexDistal },
-            new[] { XRHandJointID.MiddleProximal, XRHandJointID.MiddleIntermediate, XRHandJointID.MiddleDistal },
-            new[] { XRHandJointID.RingProximal, XRHandJointID.RingIntermediate, XRHandJointID.RingDistal },
-            new[] { XRHandJointID.LittleProximal, XRHandJointID.LittleIntermediate, XRHandJointID.LittleDistal }
-        };
-
         float totalCurl = 0f;
         int validFingers = 0;
-        foreach (XRHandJointID[] ids in fingers)
+        foreach (XRHandJointID[] ids in PowerGripFingers)
         {
             if (!hand.GetJoint(ids[0]).TryGetPose(out Pose proximal) ||
                 !hand.GetJoint(ids[1]).TryGetPose(out Pose intermediate) ||
