@@ -1464,8 +1464,8 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
 
         // Keep both relaxed hands inside the visible lower working field.
         // Fingers hang down at rest instead of pointing vertically out of frame.
-        leftGlove.localPosition = new Vector3(-.155f,-.205f,.62f);
-        rightGlove.localPosition = new Vector3(.155f,-.205f,.62f);
+        leftGlove.localPosition = new Vector3(-.145f,-.235f,.56f);
+        rightGlove.localPosition = new Vector3(.145f,-.235f,.56f);
         leftGlove.localRotation = Quaternion.Euler(90f,0f,0f);
         rightGlove.localRotation = Quaternion.Euler(90f,0f,0f);
         leftHandRestLocal = leftGlove.localPosition;
@@ -1657,7 +1657,7 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         // Shoulder anchors sit lower and slightly behind the camera so the
         // first-person sleeves read as arms attached to the torso, not pipes
         // emerging beside the eyes.
-        Vector3 shoulder = new Vector3(left ? -.18f : .18f, -.235f, .055f);
+        Vector3 shoulder = new Vector3(left ? -.165f : .165f, -.285f, -.045f);
         // The mesh wrist is at the palm heel (local -Y). The old -Z anchor
         // attached the forearm to the side of the palm, which made it visibly
         // cut through the hand and carton as the hand rotated for a grip.
@@ -1670,15 +1670,15 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         // Bend outward and slightly upward while pulling the elbow back toward
         // the torso; this gives the forearm a clear, visible two-segment path.
         Vector3 elbowWorld = midWorld
-            + Vector3.up * .035f
-            + workerCamera.transform.right * (left ? -.075f : .075f)
-            - workerCamera.transform.forward * .055f;
+            + Vector3.up * .055f
+            + workerCamera.transform.right * (left ? -.085f : .085f)
+            - workerCamera.transform.forward * .075f;
         Vector3 elbowPoint = workerCamera.transform.InverseTransformPoint(elbowWorld);
         Vector3 wrist = workerCamera.transform.InverseTransformPoint(wristWorld);
-        PositionArm(upper, shoulder, elbowPoint, .020f);
-        PositionArm(forearm, elbowPoint, wrist, .017f);
+        PositionArm(upper, shoulder, elbowPoint, .018f);
+        PositionArm(forearm, elbowPoint, wrist, .015f);
         elbow.localPosition = elbowPoint;
-        elbow.localScale = Vector3.one * .030f;
+        elbow.localScale = Vector3.one * .024f;
     }
 
     static void PositionArm(Transform arm, Vector3 start, Vector3 end, float radius)
