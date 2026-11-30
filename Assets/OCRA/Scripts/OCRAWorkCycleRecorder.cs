@@ -4,7 +4,7 @@ using System.IO;
 using UnityEngine;
 
 /// <summary>
-/// Event logger for a human-centric order-consolidation task.
+/// Event logger for manual returned-product inspection, testing and disposition.
 /// It records task events and cycle intervals; it does not calculate OCRA scores.
 /// </summary>
 [DisallowMultipleComponent]
@@ -13,9 +13,9 @@ public sealed class OCRAWorkCycleRecorder : MonoBehaviour
     [Header("Scenario metadata")]
     public string participantCode = "P01";
     public string layoutId = "A";
-    public string taskId = "HumanCentric_OrderConsolidation";
+    public string taskId = "Manual_Returns_Inspection_Test_Disposition";
     public string condition = "Baseline_FixedWorkstation";
-    public float nominalBoxMassKg = 5f;
+    public float nominalBoxMassKg = 1.2f;
 
     float pickStartTime = -1f;
     float lastCycleStart = -1f;
@@ -47,8 +47,9 @@ public sealed class OCRAWorkCycleRecorder : MonoBehaviour
 
     public void RegisterPhase(string eventName)
     {
-        // Barcode scanning is not shown as part of the referenced manual consolidation
-        // sequence, so it is not required to complete or record a pick-and-place cycle.
+        // Event names are supplied by the worker task state machine. The recorder
+        // preserves each manual phase; it does not convert these events into an
+        // OCRA score without independently observed force, posture and recovery data.
         float now = Time.realtimeSinceStartup;
         float elapsed = pickStartTime < 0f ? -1f : now - pickStartTime;
         string row = string.Join(",",
