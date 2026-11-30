@@ -23,10 +23,10 @@ public sealed class OCRAQuestHandArticulation : MonoBehaviour
     Quaternion visualPoseRotation = Quaternion.identity;
     Transform ignoredObjectRoot;
     readonly Collider[] overlapBuffer = new Collider[24];
+    readonly Vector3[] contactDirections = new Vector3[6];
     [Range(.01f, .08f)] public float palmContactRadius = .034f;
     [Range(.004f, .02f)] public float fingertipContactRadius = .010f;
-    [Range(.004f, .02f)] public float fingerSegmentContactRadius = .008f;
-    [Range(.04f, .24f)] public float maximumVisualContactCorrection = .16f;
+    [Range(.03f, .12f)] public float maximumVisualContactCorrection = .09f;
     Transform palm;
     Transform forearm;
     Transform wristCuff;
@@ -143,23 +143,20 @@ public sealed class OCRAQuestHandArticulation : MonoBehaviour
         Quaternion orientation = visualRoot.rotation;
         if (!PoseBlocked(origin, orientation)) return;
 
-        Vector3[] directions =
-        {
-            -visualRoot.up,
-            visualRoot.forward,
-            -visualRoot.forward,
-            visualRoot.right,
-            -visualRoot.right,
-            visualRoot.up
-        };
+        contactDirections[0] = -visualRoot.up;
+        contactDirections[1] = visualRoot.forward;
+        contactDirections[2] = -visualRoot.forward;
+        contactDirections[3] = visualRoot.right;
+        contactDirections[4] = -visualRoot.right;
+        contactDirections[5] = visualRoot.up;
 
-        int steps = Mathf.CeilToInt(maximumVisualContactCorrection / .02f);
+        int steps = Mathf.CeilToInt(maximumVisualContactCorrection / .03f);
         for (int step = 1; step <= steps; step++)
         {
-            float distance = step * .02f;
-            for (int d = 0; d < directions.Length; d++)
+            float distance = step * .03f;
+            for (int d = 0; d < contactDirections.Length; d++)
             {
-                Vector3 candidate = origin + directions[d] * distance;
+                Vector3 candidate = origin + contactDirections[d] * distance;
                 if (PoseBlocked(candidate, orientation)) continue;
 
                 visualRoot.SetPositionAndRotation(candidate, orientation);
@@ -186,21 +183,9 @@ public sealed class OCRAQuestHandArticulation : MonoBehaviour
             Transform[] joints = fingerJoints[i];
             if (tip == null || joints == null) continue;
 
-            // Sample every phalanx midpoint as well as the fingertip. This
-            // approximates the swept volume of each articulated digit without
-            // adding rigidbodies or physical joints to tracked controller bones.
-            for (int j = 0; j < joints.Length; j++)
-            {
-                Vector3 segmentStart = joints[j].position;
-                Vector3 segmentEnd = j + 1 < joints.Length
-                    ? joints[j + 1].position : tip.position;
-                Vector3 midpoint = (segmentStart + segmentEnd) * .5f;
-                Vector3 localMidpoint = visualRoot.InverseTransformPoint(midpoint);
-                if (SphereBlocked(rootPosition + rootRotation * localMidpoint,
-                    fingerSegmentContactRadius))
-                    return true;
-            }
-
+            // Check each distal contact pad. The articulated finger chains
+            // remain visible and collider-free; these checks keep their tips
+            // outside tables, tote walls and other fixed equipment.
             Vector3 localTip = visualRoot.InverseTransformPoint(tip.position);
             if (SphereBlocked(rootPosition + rootRotation * localTip, fingertipContactRadius))
                 return true;
