@@ -1289,13 +1289,15 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
             float distal = i == 4 ? 24f : 34f;
             float leftThumbSpread = i == 4 ? -42f : 0f;
             float rightThumbSpread = i == 4 ? 42f : 0f;
+            // The thumb starts abducted across the palm, then closes in
+            // opposition; each of its two segments flexes independently.
             if (leftDigitRoots[i] != null)
                 leftDigitRoots[i].localRotation = i == 4
-                    ? Quaternion.Euler(0f, 0f, -proximal * curl)
+                    ? Quaternion.Euler(0f, 0f, -42f - proximal * curl)
                     : Quaternion.Euler(proximal * curl, 0f, 0f);
             if (rightDigitRoots[i] != null)
                 rightDigitRoots[i].localRotation = i == 4
-                    ? Quaternion.Euler(0f, 0f, proximal * curl)
+                    ? Quaternion.Euler(0f, 0f, 42f + proximal * curl)
                     : Quaternion.Euler(proximal * curl, 0f, 0f);
             if (leftDigitMiddleJoints[i] != null)
                 leftDigitMiddleJoints[i].localRotation = Quaternion.Euler(middle * curl, 0f, 0f);
@@ -1402,13 +1404,13 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
 
             middle[i] = new GameObject("MIDDLE_JOINT").transform;
             middle[i].SetParent(root, false);
-            middle[i].localPosition = Vector3.forward * proximalLength;
+            middle[i].localPosition = Vector3.up * proximalLength;
             CreateTaperedFinger(middle[i], "Middle", Vector3.zero,
                 Vector3.up * middleLength, .0095f, .008f, gloveMat);
 
             distal[i] = new GameObject("DISTAL_JOINT").transform;
             distal[i].SetParent(middle[i], false);
-            distal[i].localPosition = Vector3.forward * middleLength;
+            distal[i].localPosition = Vector3.up * middleLength;
             CreateTaperedFinger(distal[i], "Distal", Vector3.zero,
                 Vector3.up * distalLength, .008f, .0065f, gloveMat);
             CreateEllipsoid("Grip_Pad", distal[i], Vector3.up * distalLength,
@@ -1419,10 +1421,10 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         // preserved while the proximal and interphalangeal joints curl.
         roots[4] = new GameObject("Thumb_ROOT").transform;
         roots[4].SetParent(hand.transform, false);
-        roots[4].localPosition = new Vector3(isLeft ? -.035f : .035f, -.018f, 0f);
-        roots[4].localRotation = Quaternion.Euler(0f, 0f, isLeft ? -28f : 28f);
-        Vector3 thumbBase = new Vector3(isLeft ? .018f : -.018f, .034f, 0f);
-        Vector3 thumbTip = new Vector3(isLeft ? .012f : -.012f, .027f, 0f);
+        roots[4].localPosition = new Vector3(isLeft ? -.034f : .034f, -.018f, 0f);
+        roots[4].localRotation = Quaternion.Euler(0f, 0f, isLeft ? -42f : 42f);
+        Vector3 thumbBase = new Vector3(isLeft ? .020f : -.020f, .038f, 0f);
+        Vector3 thumbTip = new Vector3(isLeft ? .014f : -.014f, .030f, 0f);
         CreateTaperedFinger(roots[4], "Thumb_Base", Vector3.zero,
             thumbBase, .013f, .011f, gloveMat);
         middle[4] = new GameObject("THUMB_JOINT").transform;
