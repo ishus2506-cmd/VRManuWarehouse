@@ -531,6 +531,11 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
             left.TryGetFeatureValue(UnityEngine.XR.CommonUsages.grip, out leftGripAxis);
             left.TryGetFeatureValue(UnityEngine.XR.CommonUsages.trigger, out leftTriggerAxis);
         }
+
+        // Bare-hand Quest mode has no controller grip axis. Use the actual
+        // thumb-to-index fingertip distance from XR Hands for pinch-to-grab.
+        rightGripAxis = Mathf.Max(rightGripAxis, OCRAQuestTrackedHandVisual.GetPinchAmount(false));
+        leftGripAxis = Mathf.Max(leftGripAxis, OCRAQuestTrackedHandVisual.GetPinchAmount(true));
         bool rightGripButton = right.isValid &&
             right.TryGetFeatureValue(UnityEngine.XR.CommonUsages.gripButton, out gripValue) && gripValue;
         bool leftGripButton = left.isValid &&
