@@ -1334,8 +1334,8 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         rightUpperArm = CreateArm("RIGHT_UPPER_ARM", root, new Vector3(.19f,-.16f,.04f));
         leftArm = CreateArm("LEFT_FOREARM", root, new Vector3(-.22f,-.22f,.12f));
         rightArm = CreateArm("RIGHT_FOREARM", root, new Vector3(.22f,-.22f,.12f));
-        leftElbow = CreateEllipsoid("LEFT_ELBOW", root, new Vector3(-.22f,-.22f,.12f), new Vector3(.064f,.064f,.064f), sleeveMat).transform;
-        rightElbow = CreateEllipsoid("RIGHT_ELBOW", root, new Vector3(.22f,-.22f,.12f), new Vector3(.078f,.078f,.078f), sleeveMat).transform;
+        leftElbow = CreateEllipsoid("LEFT_ELBOW", root, new Vector3(-.22f,-.22f,.12f), new Vector3(.072f,.072f,.072f), sleeveMat).transform;
+        rightElbow = CreateEllipsoid("RIGHT_ELBOW", root, new Vector3(.22f,-.22f,.12f), new Vector3(.072f,.072f,.072f), sleeveMat).transform;
         leftGlove = CreateGlove("LEFT_GLOVE", root, true);
         rightGlove = CreateGlove("RIGHT_GLOVE", root, false);
 
@@ -1429,16 +1429,8 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
             Vector3.up * .030f, .011f, .008f, gloveMat);
         distal[4] = null;
 
-        // Cuff overlaps the sleeve end at the heel of the palm; it is aligned
-        // with the wrist axis rather than floating beneath the glove.
-        GameObject cuff = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-        cuff.name = "Wrist_Cuff";
-        cuff.transform.SetParent(hand.transform, false);
-        cuff.transform.localPosition = new Vector3(0f, -.073f, 0f);
-        cuff.transform.localRotation = Quaternion.identity;
-        cuff.transform.localScale = new Vector3(.060f, .012f, .060f);
-        RemoveCollider(cuff);
-        cuff.GetComponent<Renderer>().sharedMaterial = gloveDetailMat;
+        // The forearm sleeve terminates directly at the palm heel; no detached
+        // wrist block is added between the sleeve and glove.
         return hand.transform;
     }
 
@@ -1526,7 +1518,7 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         // The glove root is at the palm centre. Its wrist is behind the palm on
         // local -Y; connecting the sleeve to the palm centre made the forearm
         // visibly stop short whenever the wrist turned toward a carton.
-        Vector3 wristWorld = glove.TransformPoint(new Vector3(0f, -.078f, 0f));
+        Vector3 wristWorld = glove.TransformPoint(new Vector3(0f, -.040f, 0f));
         Vector3 wrist = workerCamera.transform.InverseTransformPoint(wristWorld);
         Vector3 elbowPoint = Vector3.Lerp(shoulder, wrist, .54f) +
             new Vector3(left ? -.035f : .035f, -.018f, -.025f);
