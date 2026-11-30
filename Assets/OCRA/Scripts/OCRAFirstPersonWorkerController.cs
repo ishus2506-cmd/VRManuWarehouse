@@ -75,6 +75,7 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
     bool xrLeftPrimaryWasPressed;
     bool xrLeftSecondaryWasPressed;
     Transform xrHoldingHand;
+    Quaternion inspectionGrabStartRotation = Quaternion.identity;
     Vector3 xrHoldLocalOffset;
     Quaternion xrHoldLocalRotation;
     TextMesh taskHudText;
@@ -575,8 +576,12 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
             OCRAQuestTrackedHandVisual.GetPinchAmount(true, UnityEngine.XR.Hands.XRHandJointID.RingTip) >= .72f;
 
         if (grip && !xrRightGripWasPressed && !actionBusy &&
-            heldBox == null && (returnsStage == 0 || returnsStage == 4))
+            heldBox == null && (returnsStage == 0 || returnsStage == 1 ||
+                                returnsStage == 2 || returnsStage == 4))
         {
+            // In inspection stages, the operator physically pinches and turns
+            // the returned item. Do not trigger an automatic scripted 90-degree
+            // animation: the tracked wrist and fingers must drive the product.
             TryXRGrab(rightTrackedHand);
         }
 
@@ -585,7 +590,10 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         // attached to the wrist. Only commit the release at a valid destination.
         if (!grip && xrRightGripWasPressed && !actionBusy && heldBox != null)
         {
-            CompleteXRRelease();
+            if (returnsStage == 1 || returnsStage == 2)
+                CompleteXRInspectionRelease();
+            else
+                CompleteXRRelease();
             if (heldBox != null)
             {
                 // Keep a secure power grip if the destination check refuses
@@ -594,9 +602,8 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
                 leftXRHandArticulation?.SetGrip(1f);
             }
         }
-        if (rightPrimary && !xrRightPrimaryWasPressed && !actionBusy &&
-            activeReturnItem != null && (returnsStage == 1 || returnsStage == 2))
-            StartCoroutine(RotateInspectionItem());
+        // Inspection rotation is measured from the real tracked wrist pose while
+        // the item is held. A button/pinch must never rotate the product for the user.
         if (rightSecondary && !xrRightSecondaryWasPressed && !actionBusy && returnsStage == 1)
         {
             if (inspectionRotations > 0)
@@ -635,8 +642,14 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
             inspectionRotations = 0;
             workCycleRecorder?.RegisterPickStart(candidate);
         }
-        else
+        else if (returnsStage == 4)
             workCycleRecorder?.RegisterPhase("REACH_TO_DISPOSITION_TOTE_START");
+        else
+        {
+            if (candidate != activeReturnItem) return;
+            inspectionGrabStartRotation = candidate.transform.rotation;
+            workCycleRecorder?.RegisterPhase("MANUAL_CONDITION_INSPECTION_GRIP_START");
+        }
 
         heldBox = candidate;
         rightXRHandArticulation?.SetIgnoredObject(candidate.transform);
@@ -657,7 +670,8 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         }
         candidate.held = true;
         candidate.availableForPicking = false;
-        actionRecorder?.BeginPick(candidate);
+        if (returnsStage == 0 || returnsStage == 4)
+            actionRecorder?.BeginPick(candidate);
         workCycleRecorder?.RegisterPhase("BILATERAL_GRIP_ESTABLISHED");
         xrHoldingHand = hand;
         xrHoldLocalOffset = hand.InverseTransformPoint(candidate.transform.position);
@@ -676,9 +690,12 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         float bestDistance = .34f;
         foreach (OCRABox item in items)
         {
-            if (item == null || item.held || !item.availableForPicking || item.processed) continue;
+            if (item == null || item.held ||
+                (!item.availableForPicking && returnsStage != 1 && returnsStage != 2) ||
+                item.processed) continue;
             if (returnsStage == 0 && item.transform.position.x > -5.7f) continue;
-            if (returnsStage == 4 && item != activeReturnItem) continue;
+            if ((returnsStage == 1 || returnsStage == 2 || returnsStage == 4) &&
+                item != activeReturnItem) continue;
             Vector3 closestPoint = GetBoxBounds(item).ClosestPoint(handPosition);
             float distance = Vector3.Distance(handPosition, closestPoint);
             if (distance >= bestDistance) continue;
@@ -738,6 +755,47 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
             rightXRHandArticulation.SetGrip(1f);
             UpdateXRArmGeometry();
         }
+    }
+
+    void CompleteXRInspectionRelease()
+    {
+        if (heldBox == null || xrHoldingHand == null) return;
+
+        OCRABox inspected = heldBox;
+        float rotationDegrees = Quaternion.Angle(inspectionGrabStartRotation, inspected.transform.rotation);
+        // Keep the item where the worker physically leaves it. No snapping to a
+        // scripted pivot and no animated rotation; gravity settles it onto the
+        // real inspection surface if the hand releases slightly above the bench.
+        if (heldBody != null)
+        {
+            heldBody.position = inspected.transform.position;
+            heldBody.rotation = inspected.transform.rotation;
+            heldBody.isKinematic = false;
+            heldBody.detectCollisions = true;
+            heldBody.constraints = RigidbodyConstraints.FreezeRotationX |
+                                   RigidbodyConstraints.FreezeRotationZ;
+            heldBody.linearVelocity = Vector3.zero;
+            heldBody.angularVelocity = Vector3.zero;
+        }
+        inspected.held = false;
+        inspected.availableForPicking = false;
+        if (rotationDegrees >= 25f)
+        {
+            inspectionRotations++;
+            workCycleRecorder?.RegisterPhase("MANUAL_PRODUCT_REORIENTATION_" +
+                Mathf.RoundToInt(rotationDegrees).ToString() + "_DEGREES");
+        }
+        else
+            workCycleRecorder?.RegisterPhase("MANUAL_PRODUCT_REPOSITION_WITHOUT_TURN");
+
+        heldBox = null;
+        heldBody = null;
+        xrHoldingHand = null;
+        rightXRHandArticulation?.SetIgnoredObject(null);
+        leftXRHandArticulation?.SetIgnoredObject(null);
+        rightXRHandArticulation?.SetGrip(0f);
+        leftXRHandArticulation?.SetGrip(0f);
+        UpdateXRArmGeometry();
     }
 
     void CompleteXRRelease()
