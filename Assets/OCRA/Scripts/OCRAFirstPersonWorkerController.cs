@@ -1840,6 +1840,25 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
                 if (allowed < distance) safePosition = Vector3.Lerp(
                     heldBox.transform.position, position, allowed / distance);
             }
+
+            // A wrist can rotate a held product without translating its centre.
+            // BoxCast does not detect that rotation-only sweep, so test the final
+            // oriented volume as well; reject a turn that would enter the scale,
+            // tote wall or neighbouring load.
+            Collider[] targetOverlaps = Physics.OverlapBox(targetCentre, half * .96f,
+                castRotation, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+            foreach (Collider obstacle in targetOverlaps)
+            {
+                if (obstacle == null || obstacle.isTrigger ||
+                    obstacle.transform == heldBox.transform ||
+                    obstacle.transform.IsChildOf(heldBox.transform) ||
+                    heldBox.transform.IsChildOf(obstacle.transform) ||
+                    obstacle.transform.IsChildOf(transform)) continue;
+                if (obstacle.bounds.max.y <= targetCentre.y - half.y + .025f) continue;
+                safePosition = heldBox.transform.position;
+                rotation = heldBox.transform.rotation;
+                break;
+            }
         }
         if (!heldBody.isKinematic) heldBody.isKinematic = true;
         heldBody.detectCollisions = true;
