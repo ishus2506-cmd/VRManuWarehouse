@@ -140,8 +140,9 @@ public static class OCRARealReturnsWorkcellBuilder
         for (int i = 0; i < 15; i++)
         {
             float x = centre.x - 1.2f + i * .17f;
-            Cylinder(root, "Returns infeed roller", new Vector3(x, .91f, -7.0f),
+            GameObject roller = Cylinder(root, "Returns infeed roller", new Vector3(x, .91f, -7.0f),
                 new Vector3(.045f, .84f, .045f), steel);
+            roller.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
         }
         foreach (float x in new[] { -9.25f, -6.95f })
         {
