@@ -918,6 +918,7 @@ public class OCRAProductionLineController : MonoBehaviour
             new Vector3(-5.05f,1.21f,-6.55f), new Vector3(.035f,.43f,.035f), darkSteel);
         GameObject magnifierLens = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
         magnifierLens.name = "RETURNS_CONDITION_MAGNIFIER_LENS";
+        magnifierLens.transform.SetParent(transform, false);
         magnifierLens.transform.position = new Vector3(-5.05f,1.44f,-6.55f);
         magnifierLens.transform.rotation = Quaternion.Euler(90f,0f,0f);
         magnifierLens.transform.localScale = new Vector3(.18f,.025f,.18f);
@@ -945,15 +946,16 @@ public class OCRAProductionLineController : MonoBehaviour
             new Vector3(-4.95f,.969f,-6.92f), new Vector3(.42f,.018f,.28f), incomingBlue);
         GameObject bottle = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
         bottle.name = "RETURNS_CLEANING_SOLUTION_BOTTLE";
-        bottle.transform.position = new Vector3(-4.55f,1.11f,-6.58f);
+        bottle.transform.SetParent(transform, false);
+        bottle.transform.position = new Vector3(-5.0f,1.11f,-6.58f);
         bottle.transform.localScale = new Vector3(.075f,.15f,.075f);
         bottle.GetComponent<Renderer>().sharedMaterial = restockGreen;
         Collider bottleCollider = bottle.GetComponent<Collider>();
         if (bottleCollider != null) bottleCollider.enabled = false;
         CreateLinePart(transform, "RETURNS_FRESH_LABEL_DISPENSER",
-            new Vector3(-4.15f,1.05f,-6.58f), new Vector3(.28f,.18f,.20f), darkSteel);
+            new Vector3(-4.55f,1.05f,-6.58f), new Vector3(.28f,.18f,.20f), darkSteel);
         CreateLinePart(transform, "RETURNS_FRESH_LABEL_OUTPUT",
-            new Vector3(-4.15f,1.15f,-6.46f), new Vector3(.20f,.018f,.08f), stainless);
+            new Vector3(-4.55f,1.15f,-6.46f), new Vector3(.20f,.018f,.08f), stainless);
     }
 
     void CreateFlowChevron(string name, Vector3 position, Material material)
