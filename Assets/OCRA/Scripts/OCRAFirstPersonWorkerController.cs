@@ -610,9 +610,14 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
     {
         if (heldBox == null || xrHoldingHand == null) return;
         Vector3 target = FindPlacementCenter(heldBox);
-        if (Vector3.Distance(xrHoldingHand.position,target) > placeReach)
+        // Releasing anywhere within arm's reach used to teleport the carton
+        // into the centre of a bench/tote. Require the carried carton itself
+        // to be physically positioned at the destination before settling it.
+        float placementError = Vector3.Distance(heldBox.transform.position, target);
+        if (placementError > .12f)
         {
-            Debug.Log("[Returns XR] Move the product over the inspection surface or selected output tote before releasing.",this);
+            Debug.Log("[Returns XR] Move the carton fully onto the inspection surface or inside the selected output tote before releasing. Current placement error: " +
+                placementError.ToString("F2") + " m.", this);
             return;
         }
 
