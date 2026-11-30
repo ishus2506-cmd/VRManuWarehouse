@@ -599,18 +599,31 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
             if (distance >= bestDistance) continue;
 
             // Do not allow a nearby carton to be selected through a bench,
-            // tote wall or another solid part of the workstation.
-            if (Physics.Linecast(handPosition, closestPoint, out RaycastHit obstruction,
-                Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+            // tote wall or another solid part of the workstation. Ignore the
+            // worker rig itself, but inspect every other solid hit on the ray.
+            if (distance > .001f)
             {
-                if (obstruction.collider != null)
+                RaycastHit[] visibilityHits = Physics.RaycastAll(
+                    handPosition, (closestPoint - handPosition) / distance, distance + .015f,
+                    Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+                bool blockedByWorkstation = false;
+                foreach (RaycastHit visibilityHit in visibilityHits)
                 {
-                    Transform hitTransform = obstruction.collider.transform;
+                    Collider hitCollider = visibilityHit.collider;
+                    if (hitCollider == null) continue;
+                    Transform hitTransform = hitCollider.transform;
+                    if (hitTransform == transform || hitTransform.IsChildOf(transform))
+                        continue;
                     bool hitIsCandidate = hitTransform == item.transform ||
                         hitTransform.IsChildOf(item.transform) ||
                         item.transform.IsChildOf(hitTransform);
-                    if (!hitIsCandidate) continue;
+                    if (!hitIsCandidate)
+                    {
+                        blockedByWorkstation = true;
+                        break;
+                    }
                 }
+                if (blockedByWorkstation) continue;
             }
 
             bestDistance = distance;
