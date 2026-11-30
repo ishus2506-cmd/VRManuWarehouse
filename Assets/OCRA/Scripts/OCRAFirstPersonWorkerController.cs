@@ -798,28 +798,71 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         UpdateXRArmGeometry();
     }
 
+    bool IsInsideReturnsDestination(OCRABox box, int stage, int disposition)
+    {
+        if (box == null) return false;
+        Bounds product = GetBoxBounds(box);
+
+        if (stage == 0)
+        {
+            GameObject scale = GameObject.Find("Industrial weighing scale");
+            if (scale == null) return false;
+            Renderer renderer = scale.GetComponentInChildren<Renderer>();
+            Collider collider = scale.GetComponentInChildren<Collider>();
+            Bounds support = collider != null ? collider.bounds :
+                renderer != null ? renderer.bounds : new Bounds();
+            if (support.size == Vector3.zero) return false;
+            return product.min.x >= support.min.x + .005f &&
+                   product.max.x <= support.max.x - .005f &&
+                   product.min.z >= support.min.z + .005f &&
+                   product.max.z <= support.max.z - .005f &&
+                   product.min.y >= support.max.y - .035f &&
+                   product.min.y <= support.max.y + .10f &&
+                   product.max.y <= support.max.y + .28f;
+        }
+
+        if (stage == 4)
+        {
+            string toteName = disposition == 0 ? "RETURNS_RESTOCK_TOTE" :
+                              disposition == 1 ? "RETURNS_REWORK_TOTE" :
+                              "RETURNS_RECYCLE_TOTE";
+            GameObject tote = GameObject.Find(toteName);
+            if (tote == null) return false;
+            Transform floor = tote.transform.Find(toteName + "_FLOOR");
+            if (floor == null) return false;
+            Collider floorCollider = floor.GetComponent<Collider>();
+            Renderer floorRenderer = floor.GetComponent<Renderer>();
+            Bounds support = floorCollider != null ? floorCollider.bounds :
+                floorRenderer != null ? floorRenderer.bounds : new Bounds();
+            if (support.size == Vector3.zero) return false;
+            return product.min.x >= support.min.x + .015f &&
+                   product.max.x <= support.max.x - .015f &&
+                   product.min.z >= support.min.z + .015f &&
+                   product.max.z <= support.max.z - .015f &&
+                   product.min.y >= support.max.y - .035f &&
+                   product.min.y <= support.max.y + .10f &&
+                   product.max.y <= support.max.y + .30f;
+        }
+        return false;
+    }
+
     void CompleteXRRelease()
     {
         if (heldBox == null || xrHoldingHand == null) return;
-        Vector3 target = FindPlacementCenter(heldBox);
-        // Releasing anywhere within arm's reach used to teleport the carton
-        // into the centre of a bench/tote. Require the carried carton itself
-        // to be physically positioned at the destination before settling it.
-        float placementError = Vector3.Distance(heldBox.transform.position, target);
-        if (placementError > .12f)
+        OCRABox placed = heldBox;
+        // Release at the exact pose produced by the worker's tracked hand.
+        // Never teleport the product to a scripted centre point: validate the
+        // actual collider footprint against the scale or selected tote instead.
+        Vector3 target = placed.transform.position;
+        Quaternion releaseRotation = placed.transform.rotation;
+        if (!IsInsideReturnsDestination(placed, returnsStage, selectedDisposition))
         {
-            Debug.Log("[Returns XR] Move the carton fully onto the inspection surface or inside the selected output tote before releasing. Current placement error: " +
-                placementError.ToString("F2") + " m.", this);
+            Debug.Log("[Returns XR] The product is not fully supported by the inspection scale or selected output tote. Keep holding it and position it inside the destination.", this);
             return;
         }
-
-        OCRABox placed = heldBox;
-        // Use the same destination-volume validation as desktop placement.
-        // The hand's collision-swept path is not a valid reason to reject a
-        // clear tote opening merely because it stopped short of the exact pivot.
-        if (!TrySettleHeldBoxAtPlacement(target, placed.transform.rotation))
+        if (!TrySettleHeldBoxAtPlacement(target, releaseRotation))
         {
-            Debug.LogWarning("[Returns XR] Target tote/bench is occupied; move the existing carton before placing another.", this);
+            Debug.LogWarning("[Returns XR] The destination is obstructed. Keep holding the product and clear the surface before releasing.", this);
             return;
         }
         if (heldBody != null)
