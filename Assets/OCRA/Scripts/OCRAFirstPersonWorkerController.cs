@@ -1304,17 +1304,17 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
 
     void SetDesktopArmsVisible(bool visible)
     {
-        // Never reactivate the old camera-to-wrist capsules: doing so in Update
-        // undid the one-time hiding in CreateDesktopArms and produced the long
-        // black pipes seen in the Game view. Only compact gloves are rendered.
-        if (leftArm != null) leftArm.gameObject.SetActive(false);
-        if (rightArm != null) rightArm.gameObject.SetActive(false);
-        if (leftUpperArm != null) leftUpperArm.gameObject.SetActive(false);
-        if (rightUpperArm != null) rightUpperArm.gameObject.SetActive(false);
-        if (leftElbow != null) leftElbow.gameObject.SetActive(false);
-        if (rightElbow != null) rightElbow.gameObject.SetActive(false);
+        // Keep the whole shoulder-to-wrist chain visible. Hiding these links
+        // left only floating gloves, disconnected from the operator's body.
+        if (leftUpperArm != null) leftUpperArm.gameObject.SetActive(visible);
+        if (rightUpperArm != null) rightUpperArm.gameObject.SetActive(visible);
+        if (leftArm != null) leftArm.gameObject.SetActive(visible);
+        if (rightArm != null) rightArm.gameObject.SetActive(visible);
+        if (leftElbow != null) leftElbow.gameObject.SetActive(visible);
+        if (rightElbow != null) rightElbow.gameObject.SetActive(visible);
         if (leftGlove != null) leftGlove.gameObject.SetActive(visible);
         if (rightGlove != null) rightGlove.gameObject.SetActive(visible);
+        if (visible) UpdateArmGeometry();
     }
 
     static Material MakeMat(string name, Color c)
