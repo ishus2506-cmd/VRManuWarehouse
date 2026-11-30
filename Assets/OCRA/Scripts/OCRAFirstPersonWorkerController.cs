@@ -1145,21 +1145,18 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
 
     Vector3 FindPlacementCenter(OCRABox box)
     {
-        // Placement coordinates are the PRODUCT PIVOT, not the collider centre.
-        // Several generated products have a non-zero BoxCollider.center. Using
-        // only bounds.extents.y made those products sink into the bench after
-        // release even though the visual bounds appeared correctly measured.
-        Bounds itemBounds = GetBoxBounds(box);
+        // Compute the lowest point of the actual collider after the final yaw
+        // rotation. World AABB extents are not valid after rotation and were
+        // the source of the product intersecting the bench.
         Quaternion targetRotation = Quaternion.Euler(0f, transform.eulerAngles.y, 0f) * heldBoxRotationOffset;
-        Vector3 currentPivot = box.transform.position;
-        Vector3 colliderOffset = itemBounds.center - currentPivot;
-        Vector3 targetOffset = targetRotation * (Quaternion.Inverse(box.transform.rotation) * colliderOffset);
-        float bottomFromPivot = targetOffset.y - itemBounds.extents.y;
+        float lowestOffset = GetLowestColliderOffsetAtRotation(box, targetRotation);
+        float supportTop;
+        Vector3 targetXZ;
 
         if (returnsStage == 0)
         {
             GameObject scale = GameObject.Find("Industrial weighing scale");
-            float supportTop = .96f;
+            supportTop = .96f;
             if (scale != null)
             {
                 Collider supportCollider = scale.GetComponentInChildren<Collider>();
@@ -1167,21 +1164,72 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
                 if (supportCollider != null) supportTop = supportCollider.bounds.max.y;
                 else if (supportRenderer != null) supportTop = supportRenderer.bounds.max.y;
             }
-            float pivotY = supportTop + .012f - bottomFromPivot;
-            return new Vector3(-5.45f, pivotY, -7.0f);
+            targetXZ = new Vector3(-5.45f, 0f, -7.0f);
         }
-        if (returnsStage == 4)
+        else if (returnsStage == 4)
         {
-            // The tote floor top is 1.015 m. Keep the entire collider above
-            // that datum, including any offset between its pivot and centre.
-            float toteFloorTop = 1.015f;
-            float pivotY = toteFloorTop + .008f - bottomFromPivot;
+            // The output tote floor top is 1.02 m (floor centre .99 m,
+            // thickness .06 m). Place the product just clear of that surface.
+            supportTop = 1.02f;
             float z = selectedDisposition == 0 ? -7.48f :
                       selectedDisposition == 1 ? -7.00f : -6.52f;
-            return new Vector3(-3.98f, pivotY, z);
+            targetXZ = new Vector3(-3.98f, 0f, z);
         }
-        Debug.LogError("[Returns] Invalid placement state.",this);
-        return box.transform.position;
+        else
+        {
+            Debug.LogError("[Returns] Invalid placement state.",this);
+            return box.transform.position;
+        }
+
+        return new Vector3(targetXZ.x, supportTop + .006f - lowestOffset, targetXZ.z);
+    }
+
+    float GetLowestColliderOffsetAtRotation(OCRABox box, Quaternion targetRotation)
+    {
+        Collider[] colliders = box.GetComponentsInChildren<Collider>(true);
+        float lowest = 0f;
+        bool found = false;
+        foreach (Collider collider in colliders)
+        {
+            if (collider == null || !collider.enabled || collider.isTrigger) continue;
+            if (collider is BoxCollider boxCollider)
+            {
+                Vector3 half = boxCollider.size * .5f;
+                Vector3 centre = boxCollider.center;
+                for (int x = -1; x <= 1; x += 2)
+                for (int y = -1; y <= 1; y += 2)
+                for (int z = -1; z <= 1; z += 2)
+                {
+                    Vector3 localCorner = centre + Vector3.Scale(half, new Vector3(x,y,z));
+                    Vector3 worldCorner = boxCollider.transform.TransformPoint(localCorner);
+                    Vector3 rootLocalCorner = box.transform.InverseTransformPoint(worldCorner);
+                    float offsetY = (targetRotation * rootLocalCorner).y;
+                    if (!found || offsetY < lowest) lowest = offsetY;
+                    found = true;
+                }
+            }
+            else
+            {
+                Bounds bounds = collider.bounds;
+                for (int x = -1; x <= 1; x += 2)
+                for (int y = -1; y <= 1; y += 2)
+                for (int z = -1; z <= 1; z += 2)
+                {
+                    Vector3 worldCorner = bounds.center + Vector3.Scale(bounds.extents, new Vector3(x,y,z));
+                    Vector3 rootLocalCorner = box.transform.InverseTransformPoint(worldCorner);
+                    float offsetY = (targetRotation * rootLocalCorner).y;
+                    if (!found || offsetY < lowest) lowest = offsetY;
+                    found = true;
+                }
+            }
+        }
+        if (!found)
+        {
+            Bounds fallback = GetBoxBounds(box);
+            lowest = (targetRotation * box.transform.InverseTransformPoint(
+                fallback.center - Vector3.up * fallback.extents.y)).y;
+        }
+        return lowest;
     }
 
     OCRABox FindReachableBox()
@@ -1266,7 +1314,22 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         Vector3 offset = bounds.center - heldBox.transform.position;
         Vector3 orientedOffset = rotation * (Quaternion.Inverse(heldBox.transform.rotation) * offset);
         Vector3 center = target + orientedOffset;
-        Vector3 extents = bounds.extents * .94f;
+        // Rebuild oriented half-extents from the collider's local dimensions.
+        // Using its current world AABB after a yaw change overestimates width
+        // and depth, causing false collision rejection at the work surface.
+        Vector3 extents = bounds.extents;
+        if (ownCollider is BoxCollider ownBox)
+        {
+            Vector3 localHalf = ownBox.size * .5f;
+            Vector3 axisX = rotation * ownBox.transform.TransformVector(Vector3.right * localHalf.x);
+            Vector3 axisY = rotation * ownBox.transform.TransformVector(Vector3.up * localHalf.y);
+            Vector3 axisZ = rotation * ownBox.transform.TransformVector(Vector3.forward * localHalf.z);
+            extents = new Vector3(
+                Mathf.Abs(axisX.x)+Mathf.Abs(axisY.x)+Mathf.Abs(axisZ.x),
+                Mathf.Abs(axisX.y)+Mathf.Abs(axisY.y)+Mathf.Abs(axisZ.y),
+                Mathf.Abs(axisX.z)+Mathf.Abs(axisY.z)+Mathf.Abs(axisZ.z));
+        }
+        extents *= .985f;
         Collider[] overlaps = Physics.OverlapBox(center, extents, rotation,
             Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
         foreach (Collider obstacle in overlaps)
