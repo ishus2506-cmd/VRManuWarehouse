@@ -377,9 +377,4 @@ public sealed class XRHandBoxGrab : MonoBehaviour
         return collider != null ? collider.bounds : new Bounds(held.transform.position, new Vector3(.16f,.10f,.12f));
     }
 
-    static float HorizontalDistance(Vector3 a, Vector3 b)
-    {
-        a.y = 0f; b.y = 0f;
-        return Vector3.Distance(a, b);
-    }
 }
