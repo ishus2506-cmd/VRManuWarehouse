@@ -77,6 +77,8 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
     Transform leftFinger1, leftFinger2, leftFinger3, rightFinger1, rightFinger2, rightFinger3;
     Transform[] leftDigitRoots = new Transform[5];
     Transform[] rightDigitRoots = new Transform[5];
+    OCRAQuestHandArticulation leftXRHandArticulation;
+    OCRAQuestHandArticulation rightXRHandArticulation;
     bool handsGripping = false;
     Vector3 heldBoxFromGripOffsetCameraLocal;
     Vector3 heldLeftHandCameraLocal;
@@ -105,6 +107,15 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
             var q = GetComponent<QuestTrackingRig>();
             if (q != null) { leftTrackedHand = q.leftHand; rightTrackedHand = q.rightHand; }
         }
+        // Quest controller poses do not contain articulated finger joints. Add a
+        // lightweight procedural glove to each tracked hand and drive its curl
+        // from the physical analogue grip/trigger values each frame.
+        if (leftTrackedHand != null)
+            leftXRHandArticulation = leftTrackedHand.GetComponent<OCRAQuestHandArticulation>() ??
+                leftTrackedHand.gameObject.AddComponent<OCRAQuestHandArticulation>();
+        if (rightTrackedHand != null)
+            rightXRHandArticulation = rightTrackedHand.GetComponent<OCRAQuestHandArticulation>() ??
+                rightTrackedHand.gameObject.AddComponent<OCRAQuestHandArticulation>();
 
         // Preserve the existing trigger capsule and kinematic Rigidbody because safety-zone
         // trigger events depend on the Player collider. Movement uses capsule casts instead.
@@ -410,6 +421,7 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         // Initialize every feature result before the short-circuit device checks.
         // This avoids definite-assignment errors when a controller is disconnected.
         bool gripValue = false;
+        float rightGripAxis = 0f, leftGripAxis = 0f, rightTriggerAxis = 0f, leftTriggerAxis = 0f;
         bool rightPrimaryValue = false;
         bool rightSecondaryValue = false;
         bool leftTriggerValue = false;
@@ -418,6 +430,20 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
 
         bool grip = right.isValid &&
             right.TryGetFeatureValue(UnityEngine.XR.CommonUsages.gripButton, out gripValue) && gripValue;
+        if (right.isValid)
+        {
+            right.TryGetFeatureValue(UnityEngine.XR.CommonUsages.grip, out rightGripAxis);
+            right.TryGetFeatureValue(UnityEngine.XR.CommonUsages.trigger, out rightTriggerAxis);
+        }
+        if (left.isValid)
+        {
+            left.TryGetFeatureValue(UnityEngine.XR.CommonUsages.grip, out leftGripAxis);
+            left.TryGetFeatureValue(UnityEngine.XR.CommonUsages.trigger, out leftTriggerAxis);
+        }
+        if (rightXRHandArticulation != null)
+            rightXRHandArticulation.SetGrip(Mathf.Max(rightGripAxis, grip ? 1f : 0f, rightTriggerAxis * .72f));
+        if (leftXRHandArticulation != null)
+            leftXRHandArticulation.SetGrip(Mathf.Max(leftGripAxis, leftTriggerAxis * .72f));
         bool rightPrimary = right.isValid &&
             right.TryGetFeatureValue(UnityEngine.XR.CommonUsages.primaryButton, out rightPrimaryValue) && rightPrimaryValue;
         bool rightSecondary = right.isValid &&
