@@ -887,7 +887,10 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
             if (!heldBody.isKinematic) { heldBody.linearVelocity = Vector3.zero; heldBody.angularVelocity = Vector3.zero; }
             heldBody.constraints = RigidbodyConstraints.None;
             heldBody.isKinematic = true;
-            heldBody.detectCollisions = false;
+            // Keep the item's colliders active while held. SetHeldPose performs
+            // swept-volume checks against the bench, tote walls and other loads;
+            // disabling collisions here allowed visual and physical tunnelling.
+            heldBody.detectCollisions = true;
         }
         heldBox.held = true;
         heldBox.availableForPicking = false;
@@ -1122,8 +1125,13 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         // articulated fingers approach the side face from above the support
         // plane. The previous low palm target sent the fingertips through the
         // inspection bench and tote floor during the closing animation.
-        const float palmClearance = .052f;
-        float palmHeight = Mathf.Max(.035f, bounds.extents.y * .62f);
+        const float palmClearance = .018f;
+        // Keep the entire articulated hand above the supporting surface.
+        // Fingers extend down from the palm; reserve 120 mm for the hand and
+        // a 20 mm safety margin above the tote/bench floor.
+        const float fingertipSupportClearance = .14f;
+        float palmHeight = Mathf.Max(bounds.extents.y * .62f,
+            -bounds.extents.y + fingertipSupportClearance);
         position = bounds.center + outward * (halfWidth + palmClearance)
                  + Vector3.up * palmHeight;
 
@@ -1435,9 +1443,11 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
             // The side-grip palm already faces the carton. Keep the combined
             // flexion shallow enough that fingertips close onto the surface
             // instead of travelling through the carton volume.
-            float proximal = i == 4 ? 18f : 7f;
-            float middle = i == 4 ? 16f : 9f;
-            float distal = i == 4 ? 10f : 6f;
+            // Human power-grip flexion: MCP, PIP and DIP joints all contribute.
+            // The former 7/9/6 degree curl was visually almost an open hand.
+            float proximal = i == 4 ? 34f : 34f;
+            float middle = i == 4 ? 42f : 48f;
+            float distal = i == 4 ? 24f : 34f;
             float fingerSplay = i == 0 ? -9f : i == 1 ? -3f : i == 2 ? 3f : 9f;
             // The thumb starts abducted across the palm, then closes in
             // opposition; each of its two segments flexes independently.
@@ -1470,8 +1480,15 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         if (heldBox == null || leftGlove == null || rightGlove == null) return;
         GetSideGripPose(heldBox, true, out Vector3 leftPos, out Quaternion leftRot);
         GetSideGripPose(heldBox, false, out Vector3 rightPos, out Quaternion rightRot);
-        leftGlove.SetPositionAndRotation(leftPos, leftRot);
-        rightGlove.SetPositionAndRotation(rightPos, rightRot);
+        // Follow the moving carton with a damped wrist response instead of
+        // teleporting both hands to the next pose each frame.
+        float follow = 1f - Mathf.Exp(-22f * Time.deltaTime);
+        leftGlove.SetPositionAndRotation(
+            Vector3.Lerp(leftGlove.position, leftPos, follow),
+            Quaternion.Slerp(leftGlove.rotation, leftRot, follow));
+        rightGlove.SetPositionAndRotation(
+            Vector3.Lerp(rightGlove.position, rightPos, follow),
+            Quaternion.Slerp(rightGlove.rotation, rightRot, follow));
         SetFingerCurl(curlAmount > .001f, curlAmount);
         UpdateArmGeometry();
     }
@@ -1699,12 +1716,12 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         // Shoulder anchors sit lower and slightly behind the camera so the
         // first-person sleeves read as arms attached to the torso, not pipes
         // emerging beside the eyes.
-        Vector3 shoulder = new Vector3(left ? -.165f : .165f, -.285f, -.045f);
+        Vector3 shoulder = new Vector3(left ? -.155f : .155f, -.255f, -.055f);
         // The mesh wrist is at the palm heel (local -Y). The old -Z anchor
         // attached the forearm to the side of the palm, which made it visibly
         // cut through the hand and carton as the hand rotated for a grip.
         Vector3 shoulderWorld = workerCamera.transform.TransformPoint(shoulder);
-        Vector3 wristWorld = glove.TransformPoint(new Vector3(0f, -.058f, 0f));
+        Vector3 wristWorld = glove.TransformPoint(new Vector3(0f, -.066f, 0f));
         Vector3 midWorld = Vector3.Lerp(shoulderWorld, wristWorld, .52f);
         // The elbow must stay on the operator side of the work surface. The
         // previous +forward offset pushed the elbow/forearm through the bench
@@ -1712,15 +1729,15 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         // Bend outward and slightly upward while pulling the elbow back toward
         // the torso; this gives the forearm a clear, visible two-segment path.
         Vector3 elbowWorld = midWorld
-            + Vector3.up * .055f
-            + workerCamera.transform.right * (left ? -.085f : .085f)
-            - workerCamera.transform.forward * .075f;
+            + Vector3.up * .035f
+            + workerCamera.transform.right * (left ? -.055f : .055f)
+            - workerCamera.transform.forward * .105f;
         Vector3 elbowPoint = workerCamera.transform.InverseTransformPoint(elbowWorld);
         Vector3 wrist = workerCamera.transform.InverseTransformPoint(wristWorld);
-        PositionArm(upper, shoulder, elbowPoint, .018f);
-        PositionArm(forearm, elbowPoint, wrist, .015f);
+        PositionArm(upper, shoulder, elbowPoint, .024f);
+        PositionArm(forearm, elbowPoint, wrist, .021f);
         elbow.localPosition = elbowPoint;
-        elbow.localScale = Vector3.one * .024f;
+        elbow.localScale = new Vector3(.030f, .030f, .030f);
     }
 
     static void PositionArm(Transform arm, Vector3 start, Vector3 end, float radius)
@@ -1733,7 +1750,9 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         // wrist instead of protruding through the palm or elbow joint.
         // Unity's capsule is two units high; half-distance makes its
         // rounded sleeve terminate at the shoulder/elbow/wrist anchors.
-        arm.localScale = new Vector3(radius, Mathf.Max(.01f, delta.magnitude * .5f), radius);
+        // Capsules have rounded caps that overlap the palm/elbow. Shorten the
+        // sleeve slightly so the joint transitions remain visible, not merged.
+        arm.localScale = new Vector3(radius, Mathf.Max(.01f, delta.magnitude * .43f), radius);
     }
 
     void OnGUI() { }
