@@ -94,7 +94,7 @@ public sealed class XRHandBoxGrab : MonoBehaviour
                 active.TrySelectDispositionAtHand(GetInteractionPosition());
 
             if (repackPressed && !wasRepackPressed)
-                active.TryRepackToolContact(handVisual != null ? handVisual.position : active.handVisual.position);
+                active.TryRepackToolContact(GetInteractionPosition());
         }
 
         if (!gripPressed && wasGripPressed && held != null)
@@ -273,10 +273,30 @@ public sealed class XRHandBoxGrab : MonoBehaviour
         inspectionRotationDegrees = 0f;
         tapePickupRecorded = false;
         labelApplyRecorded = false;
-        previousHandRotation = handVisual.rotation;
+        previousHandRotation = GetInteractionRotation();
         cycleRecorder?.RegisterPickStart(held);
         cycleRecorder?.RegisterPhase("BILATERAL_GRIP_ESTABLISHED");
         recorder?.BeginPick(held);
+    }
+
+    void TrackInspectionRotation()
+    {
+        if (held == null || !scanConfirmed) return;
+        Transform turntable = FindStationObject(held.transform.parent, "Returns inspection turntable top");
+        if (turntable == null || Vector3.Distance(held.transform.position, turntable.position) > .34f)
+        {
+            previousHandRotation = GetInteractionRotation();
+            return;
+        }
+
+        Quaternion currentRotation = GetInteractionRotation();
+        inspectionRotationDegrees += Quaternion.Angle(previousHandRotation, currentRotation);
+        previousHandRotation = currentRotation;
+        while (inspectionRotationDegrees >= 75f)
+        {
+            inspectionRotationDegrees -= 75f;
+            cycleRecorder?.RegisterPhase("INSPECTION_TURN_90");
+        }
     }
 
     void ConfirmRingScan()
