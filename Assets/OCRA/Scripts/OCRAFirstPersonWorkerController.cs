@@ -1338,9 +1338,10 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
             Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
         foreach (Collider obstacle in overlaps)
         {
-            if (obstacle == null || obstacle == ownCollider ||
+            if (obstacle == null ||
                 obstacle.transform == heldBox.transform ||
                 obstacle.transform.IsChildOf(heldBox.transform) ||
+                heldBox.transform.IsChildOf(obstacle.transform) ||
                 obstacle.transform.IsChildOf(transform))
                 continue;
             // A support surface is allowed to touch the box bottom. Only
@@ -1400,9 +1401,10 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
                 foreach (RaycastHit hit in hits)
                 {
                     Collider obstacle = hit.collider;
-                    if (obstacle == null || obstacle == own ||
+                    if (obstacle == null ||
                         obstacle.transform == heldBox.transform ||
                         obstacle.transform.IsChildOf(heldBox.transform) ||
+                        heldBox.transform.IsChildOf(obstacle.transform) ||
                         obstacle.transform.IsChildOf(transform)) continue;
                     // Ignore only a support directly beneath the carton at the
                     // beginning of the lift; walls and adjacent products block it.
