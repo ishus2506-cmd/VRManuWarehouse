@@ -1286,7 +1286,11 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
             foreach (RaycastHit hit in hits)
             {
                 if (hit.collider == null || hit.collider.transform == heldBox.transform ||
-                    hit.collider.transform.IsChildOf(heldBox.transform)) continue;
+                    hit.collider.transform.IsChildOf(heldBox.transform) ||
+                    hit.collider.transform == transform ||
+                    hit.collider.transform.IsChildOf(transform) ||
+                    hit.collider.attachedRigidbody == heldBody)
+                    continue;
                 if (hit.collider.isTrigger) continue;
                 nearest = Mathf.Min(nearest, Mathf.Max(0f, hit.distance - .012f));
             }
