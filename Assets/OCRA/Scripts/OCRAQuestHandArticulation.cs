@@ -181,12 +181,27 @@ public sealed class OCRAQuestHandArticulation : MonoBehaviour
             Transform[] joints = fingerJoints[i];
             if (tip == null || joints == null) continue;
 
-            // Check each distal contact pad. The articulated finger chains
-            // remain visible and collider-free; these checks keep their tips
-            // outside tables, tote walls and other fixed equipment.
-            Vector3 localTip = visualRoot.InverseTransformPoint(tip.position);
-            if (SphereBlocked(rootPosition + rootRotation * localTip, fingertipContactRadius))
-                return true;
+            // Test the whole articulated finger, not just its fingertip. A tip-only
+            // test allowed proximal and middle phalanges to pass through tote rims,
+            // carton walls and the inspection table while the tip happened to be clear.
+            // Sample each bone in the hand's local frame so the candidate correction
+            // is evaluated consistently before the visual root is moved.
+            Vector3 previous = visualRoot.InverseTransformPoint(fingerRoots[i].position);
+            float boneRadius = Mathf.Max(.0065f, fingertipContactRadius * .72f);
+            for (int segment = 0; segment < joints.Length; segment++)
+            {
+                Vector3 start = visualRoot.InverseTransformPoint(joints[segment].position);
+                Vector3 end = segment + 1 < joints.Length
+                    ? visualRoot.InverseTransformPoint(joints[segment + 1].position)
+                    : visualRoot.InverseTransformPoint(tip.position);
+
+                if (SphereBlocked(rootPosition + rootRotation * start, boneRadius) ||
+                    SphereBlocked(rootPosition + rootRotation * Vector3.Lerp(start, end, .5f), boneRadius) ||
+                    SphereBlocked(rootPosition + rootRotation * end, boneRadius))
+                    return true;
+
+                previous = end;
+            }
         }
         return false;
     }
