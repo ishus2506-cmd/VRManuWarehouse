@@ -54,9 +54,8 @@ public static class OCRAImportRiggedXRHands
             if (!Directory.Exists(source)) continue;
 
             Directory.CreateDirectory(destination);
-            CopyDirectoryWithoutOverwriting(source, destination);
-            CopyMetaIfMissing(source + ".meta", destination + ".meta");
-            copiedAny = true;
+            copiedAny |= CopyDirectoryWithoutOverwriting(source, destination);
+            copiedAny |= CopyMetaIfMissing(source + ".meta", destination + ".meta");
         }
 
         if (copiedAny)
@@ -66,8 +65,9 @@ public static class OCRAImportRiggedXRHands
         }
     }
 
-    static void CopyDirectoryWithoutOverwriting(string source, string destination)
+    static bool CopyDirectoryWithoutOverwriting(string source, string destination)
     {
+        bool copiedAny = false;
         foreach (string sourceFile in Directory.GetFiles(source, "*", SearchOption.AllDirectories))
         {
             string relative = sourceFile.Substring(source.Length + 1);
@@ -77,13 +77,18 @@ public static class OCRAImportRiggedXRHands
                 Directory.CreateDirectory(destinationFolder);
 
             if (!File.Exists(destinationFile))
+            {
                 File.Copy(sourceFile, destinationFile, false);
+                copiedAny = true;
+            }
         }
+        return copiedAny;
     }
 
-    static void CopyMetaIfMissing(string sourceMeta, string destinationMeta)
+    static bool CopyMetaIfMissing(string sourceMeta, string destinationMeta)
     {
-        if (File.Exists(sourceMeta) && !File.Exists(destinationMeta))
-            File.Copy(sourceMeta, destinationMeta, false);
+        if (!File.Exists(sourceMeta) || File.Exists(destinationMeta)) return false;
+        File.Copy(sourceMeta, destinationMeta, false);
+        return true;
     }
 }
