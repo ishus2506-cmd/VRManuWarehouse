@@ -256,8 +256,16 @@ public sealed class OCRAQuestHandArticulation : MonoBehaviour
         if (shader == null) shader = Shader.Find("Standard");
         if (shader == null) return;
 
-        gloveMaterial = new Material(shader) { name = "OCRA Quest glove - charcoal", color = new Color(.075f, .09f, .105f) };
-        seamMaterial = new Material(shader) { name = "OCRA Quest glove - grip pads", color = new Color(.025f, .032f, .038f) };
+        gloveMaterial = new Material(shader)
+        {
+            name = isLeftHand ? "OCRA left warehouse glove - deep blue" : "OCRA right warehouse glove - deep blue",
+            color = new Color(.035f, .12f, .22f)
+        };
+        seamMaterial = new Material(shader)
+        {
+            name = "OCRA warehouse glove - reinforced palm and fingertip grip",
+            color = new Color(.025f, .075f, .14f)
+        };
 
         // The serialized Quest hand anchors in the warehouse scene are scaled
         // to 0.09 for the old controller proxy meshes. Parenting a metre-sized
