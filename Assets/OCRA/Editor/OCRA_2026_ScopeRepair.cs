@@ -411,9 +411,10 @@ public static class OCRA_2026_ScopeRepair
                 item.transform.SetParent(cell, true);
                 item.transform.localScale = new Vector3(.16f,.10f,.12f);
                 Vector3 sourcePosition = sourceTote.TransformPoint(localSlot);
-                // Tote floor top = centre - half-height + 40 mm base.
-                // Seat the 100 mm SKU with its bottom exactly on that surface.
-                sourcePosition.y = sourceTote.position.y - sourceTote.lossyScale.y * .5f + .04f + .05f;
+                // Present each SKU at the open tote's top edge, at standing
+                // hand/waist height, instead of burying it at the tote floor.
+                // The 100 mm carton bottom rests exactly on the tote rim plane.
+                sourcePosition.y = sourceTote.position.y + sourceTote.lossyScale.y * .5f + .05f;
                 item.transform.position = sourcePosition;
 
                 BoxCollider collider = item.GetComponent<BoxCollider>();
@@ -1042,11 +1043,11 @@ public static class OCRA_2026_ScopeRepair
         {
             Undo.RecordObject(rig, "Place operator at returns infeed station");
             rig.SetPositionAndRotation(
-                assignedCell.TransformPoint(new Vector3(-1.35f, 0f, -.72f)),
+                assignedCell.TransformPoint(new Vector3(-1.35f, 0f, -.58f)),
                 assignedCell.rotation);
         }
-        controller.pickReach = 1.50f;
-        controller.pickConeDegrees = 82f;
+        controller.pickReach = 1.65f;
+        controller.pickConeDegrees = 100f;
         controller.walkSpeed = 1.25f;
         controller.slowWalkSpeed = .55f;
 
