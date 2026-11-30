@@ -33,7 +33,7 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
     [Header("Manual handling")]
     public float pickReach = 1.8f;
     public float pickConeDegrees = 65f;
-    public Vector3 carryOffset = new Vector3(0f, -0.24f, 0.48f);
+    public Vector3 carryOffset = new Vector3(0f, -0.16f, 0.36f);
     public float reachDuration = 0.38f;
     public float liftDuration = 0.52f;
     public float placeForwardDistance = 0.82f;
@@ -108,7 +108,7 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         // so raise these legacy overrides to the current packing-cell setup.
         pickReach = Mathf.Max(pickReach, 1.8f);
         if (carryOffset.y < -.32f || carryOffset.z > .62f || carryOffset.z < .30f)
-            carryOffset = new Vector3(0f, -.24f, .48f);
+            carryOffset = new Vector3(0f, -.16f, .36f);
 
         // The warehouse scene was saved with FreezeRotationX/Y/Z (112). That prevents
         // the worker root from yawing. Keep it upright, but explicitly allow Y rotation.
@@ -388,39 +388,11 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         }
     }
 
-    void CreateTaskHud()
-    {
-        GameObject hud = new GameObject("RETURNS_TASK_HUD");
-        hud.transform.SetParent(workerCamera.transform,false);
-        hud.transform.localPosition = new Vector3(-.34f,-.22f,.72f);
-        hud.transform.localRotation = Quaternion.identity;
-        taskHudText = hud.AddComponent<TextMesh>();
-        taskHudText.anchor = TextAnchor.UpperLeft;
-        taskHudText.alignment = TextAlignment.Left;
-        taskHudText.characterSize = .0045f;
-        taskHudText.fontSize = 32;
-        taskHudText.color = Color.white;
-        taskHudText.text = "RETURNS INSPECTION";
-    }
+    // No screen-space instructions: task guidance is mounted physically at the
+    // workstation so the operator can read it in the same space as the equipment.
+    void CreateTaskHud() { }
 
-    void RefreshTaskHud(bool xrActive)
-    {
-        if (taskHudText == null) return;
-        taskHudText.gameObject.SetActive(xrActive);
-        if (!xrActive) return;
-        string step = returnsStage == 0 ? "1 RECEIVE: grip a returned product" :
-            returnsStage == 1 ? "2 INSPECT: rotate (A), confirm (B)" :
-            returnsStage == 2 ? "3 TEST: left A" :
-            returnsStage == 3 ? "4 DISPOSITION: left trigger=restock\nleft B=rework | left A=recycle" :
-            "5 SORT: grip and place in selected tote";
-        OCRABox shownItem = activeReturnItem != null ? activeReturnItem : heldBox;
-        string item = shownItem == null ? "Batch ready: 4 products in blue incoming tote" :
-            shownItem.returnId + "  " + shownItem.skuCode +
-            "  TEST: " + (shownItem.functionalTestComplete ?
-                (shownItem.functionalTestPass ? "PASS" : "FAIL") : "PENDING");
-        taskHudText.text = "MANUAL RETURNS WORKFLOW\n" + step + "\n" + item +
-            "\nRight grip: pick / place\nConveyor: physical START / STOP";
-    }
+    void RefreshTaskHud(bool xrActive) { }
 
     void HandleXRTaskInput()
     {
@@ -515,7 +487,9 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         workCycleRecorder?.RegisterPhase("BILATERAL_GRIP_ESTABLISHED");
         xrHoldingHand = hand;
         xrHoldLocalOffset = hand.InverseTransformPoint(candidate.transform.position);
-        xrHoldLocalRotation = Quaternion.Inverse(hand.rotation) * candidate.transform.rotation;
+        xrHoldLocalRotation = Quaternion.identity;
+        // Keep the carton upright and aligned to its original warehouse orientation;
+        // controller twist is not allowed to spin the load in the operator's hand.
     }
 
     OCRABox FindNearestReturnProduct(Vector3 handPosition)
@@ -571,6 +545,9 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
             heldBody.linearVelocity = Vector3.zero;
             heldBody.angularVelocity = Vector3.zero;
             heldBody.isKinematic = false;
+            heldBody.constraints |= RigidbodyConstraints.FreezeRotationX |
+                                    RigidbodyConstraints.FreezeRotationY |
+                                    RigidbodyConstraints.FreezeRotationZ;
             heldBody.detectCollisions = true;
         }
         if (returnsStage == 0)
@@ -750,7 +727,8 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         yield return MoveHandsToWorldBox(candidate, reachDuration);
         workCycleRecorder?.RegisterPhase("BILATERAL_GRIP_ESTABLISHED");
         heldBox = candidate;
-        heldBoxRotationOffset = Quaternion.identity;
+        Quaternion pickYaw = Quaternion.Euler(0f, transform.eulerAngles.y, 0f);
+        heldBoxRotationOffset = Quaternion.Inverse(pickYaw) * candidate.transform.rotation;
         heldBody = heldBox.GetComponent<Rigidbody>();
         if (heldBody != null)
         {
@@ -766,7 +744,7 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         Vector3 startPos = heldBox.transform.position;
         Quaternion startRot = heldBox.transform.rotation;
         Vector3 endPos = workerCamera.transform.TransformPoint(carryOffset);
-        Quaternion endRot = Quaternion.Euler(0f, transform.eulerAngles.y, 0f);
+        Quaternion endRot = Quaternion.Euler(0f, transform.eulerAngles.y, 0f) * heldBoxRotationOffset;
         float t = 0f;
         while (t < 1f)
         {
@@ -956,31 +934,21 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         // Place the two hands on the worker-left and worker-right carton faces.
         // The source tote is open towards the worker, while the lateral hand path
         // remains inside its 840 mm clear width and does not cross the tote walls.
-        Vector3 operatorRight = Vector3.ProjectOnPlane(workerCamera.transform.right, Vector3.up).normalized;
-        if (operatorRight.sqrMagnitude < .001f)
-            operatorRight = Vector3.ProjectOnPlane(box.transform.right, Vector3.up).normalized;
-        if (operatorRight.sqrMagnitude < .001f)
-            operatorRight = Vector3.right;
-
-        Vector3 outward = operatorRight * (left ? -1f : 1f);
-        float halfWidth = Mathf.Abs(operatorRight.x) * bounds.extents.x
-                        + Mathf.Abs(operatorRight.y) * bounds.extents.y
-                        + Mathf.Abs(operatorRight.z) * bounds.extents.z;
-
-        // The palm mesh is 22 mm thick, so its half-thickness is 11 mm.
-        // Keep a 6 mm gap between the glove surface and carton: close enough
-        // to read as a grip, but with no visible mesh interpenetration.
-        const float palmHalfThickness = .011f;
-        const float clearance = .006f;
-        position = bounds.center + outward * (halfWidth + palmHalfThickness + clearance);
-        position.y = Mathf.Clamp(bounds.center.y, bounds.min.y + bounds.extents.y * .30f,
-                                             bounds.max.y - bounds.extents.y * .30f);
-
-        // Palm local -Y is the inward contact normal; fingers follow the carton width.
-        Vector3 fingerDirection = Vector3.ProjectOnPlane(box.transform.right, Vector3.up).normalized;
-        if (fingerDirection.sqrMagnitude < .001f)
-            fingerDirection = Vector3.ProjectOnPlane(workerCamera.transform.right, Vector3.up).normalized;
-        rotation = Quaternion.LookRotation(fingerDirection, outward);
+        // Grip the two opposing side faces of the product itself. Do not use
+        // camera-right: looking around must never make the hands slide around or
+        // stretch away from the carton.
+        Vector3 productRight = Vector3.ProjectOnPlane(box.transform.right, Vector3.up).normalized;
+        if (productRight.sqrMagnitude < .001f) productRight = Vector3.right;
+        Vector3 outward = productRight * (left ? -1f : 1f);
+        float halfWidth = Mathf.Abs(productRight.x) * bounds.extents.x
+                        + Mathf.Abs(productRight.z) * bounds.extents.z;
+        const float palmHalfThickness = .008f;
+        const float contactClearance = .002f;
+        position = bounds.center + outward * (halfWidth + palmHalfThickness + contactClearance);
+        position.y = bounds.center.y;
+        // The palm's inward-facing side contacts the carton; fingers curl over
+        // the broad face. The wrist remains at the product, not at camera range.
+        rotation = Quaternion.LookRotation(Vector3.up, outward);
     }
 
     Bounds GetBoxBounds(OCRABox box)
@@ -1035,7 +1003,8 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
     {
         if (heldBox == null || actionBusy) return;
         Quaternion workerYaw = Quaternion.Euler(0f,transform.eulerAngles.y,0f);
-        SetHeldPose(workerCamera.transform.TransformPoint(carryOffset),workerYaw);
+        Quaternion fixedProductRotation = workerYaw * heldBoxRotationOffset;
+        SetHeldPose(workerCamera.transform.TransformPoint(carryOffset),fixedProductRotation);
         SetHandsForCarry();
     }
 
@@ -1270,41 +1239,7 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         arm.localScale = new Vector3(radius, Mathf.Max(.045f, delta.magnitude * .55f), radius);
     }
 
-    void OnGUI()
-    {
-        if (UnityEngine.XR.XRSettings.isDeviceActive && UnityEngine.XR.XRSettings.loadedDeviceName != "") return;
-        GUI.Box(new Rect(12f,12f,600f,220f),"MANUAL RETURNS INSPECTION / TEST / DISPOSITION");
-        string step = returnsStage == 0 ? "1  RECEIVE: pick one returned product from the INCOMING tote (E)." :
-            returnsStage == 1 ? "2  INSPECT: rotate product (R), record visual inspection (I)." :
-            returnsStage == 2 ? "3  TEST: connect and run functional test (T)." :
-            returnsStage == 3 ? "4  DISPOSITION: 1 Restock | 2 Rework | 3 Recycle." :
-            "5  SORT: pick the product (E) and place it in the selected output tote.";
-        GUI.Label(new Rect(26f,42f,570f,22f),step);
-        OCRABox displayedItem = activeReturnItem != null ? activeReturnItem : heldBox;
-        GUI.Label(new Rect(26f,68f,570f,22f),
-            displayedItem == null ? "Batch ready: 4 returned products in the blue incoming tote." :
-            displayedItem.returnId + " | " + displayedItem.skuCode +
-            " | visual=" + displayedItem.inspectionComplete +
-            " | test=" + (displayedItem.functionalTestComplete ?
-                (displayedItem.functionalTestPass ? "PASS" : "FAIL") : "PENDING"));
-        string immediateAction = heldBox != null
-            ? (returnsStage == 0 ? "HOLDING: place product flat on the weighing scale (E)." :
-               "HOLDING: place product inside the selected disposition tote (E).")
-            : (returnsStage == 0 ? "Approach the blue INCOMING tote and pick one product (E)." :
-               returnsStage == 1 ? "Product on scale: rotate 90 degrees (R), then confirm visual inspection (I)." :
-               returnsStage == 2 ? "Connect and run the functional test (T)." :
-               returnsStage == 3 ? "Read PASS/FAIL, then choose the permitted disposition (1/2/3)." :
-               "Pick the same product (E), carry it to the selected colour-coded tote and place (E).");
-        GUI.Label(new Rect(26f,94f,570f,34f), immediateAction);
-        GUI.Label(new Rect(26f,120f,570f,22f),
-            "Blue INCOMING tote → weighing scale → visual inspection → functional test → GREEN restock / AMBER rework / RED recycle.");
-        GUI.Label(new Rect(26f,146f,570f,22f),
-            "WASD move | Mouse look | E grip/place | R rotate | I inspect | T functional test");
-        GUI.Label(new Rect(26f,172f,570f,22f),
-            "1 Restock | 2 Rework | 3 Recycle | P conveyor start/stop | O emergency stop | Esc cursor");
-        GUI.Label(new Rect(26f,198f,570f,22f),
-            "Completed returns: " + completedOrdersThisSession + " | Shift slow walk | C crouch");
-    }
+    void OnGUI() { }
 
     void SetXRProxyVisibility(bool visible)
     {
@@ -1314,12 +1249,15 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
 
     void SetDesktopArmsVisible(bool visible)
     {
-        if (leftArm != null) leftArm.gameObject.SetActive(visible);
-        if (rightArm != null) rightArm.gameObject.SetActive(visible);
-        if (leftUpperArm != null) leftUpperArm.gameObject.SetActive(visible);
-        if (rightUpperArm != null) rightUpperArm.gameObject.SetActive(visible);
-        if (leftElbow != null) leftElbow.gameObject.SetActive(visible);
-        if (rightElbow != null) rightElbow.gameObject.SetActive(visible);
+        // Never reactivate the old camera-to-wrist capsules: doing so in Update
+        // undid the one-time hiding in CreateDesktopArms and produced the long
+        // black pipes seen in the Game view. Only compact gloves are rendered.
+        if (leftArm != null) leftArm.gameObject.SetActive(false);
+        if (rightArm != null) rightArm.gameObject.SetActive(false);
+        if (leftUpperArm != null) leftUpperArm.gameObject.SetActive(false);
+        if (rightUpperArm != null) rightUpperArm.gameObject.SetActive(false);
+        if (leftElbow != null) leftElbow.gameObject.SetActive(false);
+        if (rightElbow != null) rightElbow.gameObject.SetActive(false);
         if (leftGlove != null) leftGlove.gameObject.SetActive(visible);
         if (rightGlove != null) rightGlove.gameObject.SetActive(visible);
     }
