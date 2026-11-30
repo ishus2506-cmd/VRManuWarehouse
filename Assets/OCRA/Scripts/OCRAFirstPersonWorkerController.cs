@@ -1145,13 +1145,19 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
 
     Vector3 FindPlacementCenter(OCRABox box)
     {
+        // Placement coordinates are the PRODUCT PIVOT, not the collider centre.
+        // Several generated products have a non-zero BoxCollider.center. Using
+        // only bounds.extents.y made those products sink into the bench after
+        // release even though the visual bounds appeared correctly measured.
         Bounds itemBounds = GetBoxBounds(box);
-        float halfY = itemBounds.extents.y;
+        Quaternion targetRotation = Quaternion.Euler(0f, transform.eulerAngles.y, 0f) * heldBoxRotationOffset;
+        Vector3 currentPivot = box.transform.position;
+        Vector3 colliderOffset = itemBounds.center - currentPivot;
+        Vector3 targetOffset = targetRotation * (Quaternion.Inverse(box.transform.rotation) * colliderOffset);
+        float bottomFromPivot = targetOffset.y - itemBounds.extents.y;
+
         if (returnsStage == 0)
         {
-            // The inspection scale's actual top face is the support datum.
-            // The old fixed 1.06 m centre placed every product 100 mm above
-            // the 0.96 m bench, visibly floating after release.
             GameObject scale = GameObject.Find("Industrial weighing scale");
             float supportTop = .96f;
             if (scale != null)
@@ -1161,13 +1167,18 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
                 if (supportCollider != null) supportTop = supportCollider.bounds.max.y;
                 else if (supportRenderer != null) supportTop = supportRenderer.bounds.max.y;
             }
-            return new Vector3(-5.45f, supportTop + halfY + .006f, -7.0f);
+            float pivotY = supportTop + .012f - bottomFromPivot;
+            return new Vector3(-5.45f, pivotY, -7.0f);
         }
         if (returnsStage == 4)
         {
+            // The tote floor top is 1.015 m. Keep the entire collider above
+            // that datum, including any offset between its pivot and centre.
+            float toteFloorTop = 1.015f;
+            float pivotY = toteFloorTop + .008f - bottomFromPivot;
             float z = selectedDisposition == 0 ? -7.48f :
                       selectedDisposition == 1 ? -7.00f : -6.52f;
-            return new Vector3(-3.98f, 1.02f + halfY + .006f, z);
+            return new Vector3(-3.98f, pivotY, z);
         }
         Debug.LogError("[Returns] Invalid placement state.",this);
         return box.transform.position;
@@ -1582,23 +1593,20 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         // cut through the hand and carton as the hand rotated for a grip.
         Vector3 shoulderWorld = workerCamera.transform.TransformPoint(shoulder);
         Vector3 wristWorld = glove.TransformPoint(new Vector3(0f, -.058f, 0f));
-        Vector3 midWorld = Vector3.Lerp(shoulderWorld, wristWorld, .54f);
-        // Keep the elbow slightly outside and above the direct shoulder-wrist
-        // line: a modest bend, not the exaggerated raised elbow that pushed
-        // the sleeves into the product/bench during a reach.
-        // Route the arm ABOVE the inspection surface. A small elbow offset
-        // left the forearm almost straight from shoulder to a low side-grip,
-        // so the sleeve visibly cut through the bench in the Game view. Raise
-        // the elbow substantially and bias it outward to create a clear,
-        // human-like two-segment approach over the worktop.
+        Vector3 midWorld = Vector3.Lerp(shoulderWorld, wristWorld, .52f);
+        // The elbow must stay on the operator side of the work surface. The
+        // previous +forward offset pushed the elbow/forearm through the bench
+        // toward the carton, creating the long straight rods seen in Game view.
+        // Bend outward and slightly upward while pulling the elbow back toward
+        // the torso; this gives the forearm a clear, visible two-segment path.
         Vector3 elbowWorld = midWorld
-            + Vector3.up * .22f
-            + workerCamera.transform.right * (left ? -.075f : .075f)
-            + workerCamera.transform.forward * .035f;
+            + Vector3.up * .105f
+            + workerCamera.transform.right * (left ? -.105f : .105f)
+            - workerCamera.transform.forward * .115f;
         Vector3 elbowPoint = workerCamera.transform.InverseTransformPoint(elbowWorld);
         Vector3 wrist = workerCamera.transform.InverseTransformPoint(wristWorld);
-        PositionArm(upper, shoulder, elbowPoint, .032f);
-        PositionArm(forearm, elbowPoint, wrist, .030f);
+        PositionArm(upper, shoulder, elbowPoint, .026f);
+        PositionArm(forearm, elbowPoint, wrist, .024f);
         elbow.localPosition = elbowPoint;
     }
 
