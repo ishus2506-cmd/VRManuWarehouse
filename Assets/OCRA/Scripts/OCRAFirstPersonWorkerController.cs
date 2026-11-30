@@ -107,9 +107,14 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
             if (q != null) { leftTrackedHand = q.leftHand; rightTrackedHand = q.rightHand; }
         }
 
-        // Quest controller tracking supplies wrist pose, not finger joints. Add visual-only
-        // articulated gloves to the tracked hand anchors; these add no colliders and do not
-        // alter the tracked transforms used by the existing grab/release interaction.
+        // Quest controller models are not hands: their long controller bodies make
+        // the first-person grip look like two black rods. Keep the tracked anchors
+        // and input devices, but hide only their pre-existing visual renderers.
+        HideTrackedControllerVisuals(leftTrackedHand);
+        HideTrackedControllerVisuals(rightTrackedHand);
+
+        // Add visual-only articulated gloves to the tracked anchors. No colliders
+        // are created and the tracked transforms used by grabbing remain untouched.
         if (leftTrackedHand != null)
             leftXRHandArticulation = leftTrackedHand.GetComponent<OCRAQuestHandArticulation>() ??
                 leftTrackedHand.gameObject.AddComponent<OCRAQuestHandArticulation>();
@@ -412,6 +417,20 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
     void CreateTaskHud() { }
 
     void RefreshTaskHud(bool xrActive) { }
+
+    void HideTrackedControllerVisuals(Transform trackedHand)
+    {
+        if (trackedHand == null) return;
+        Renderer[] visuals = trackedHand.GetComponentsInChildren<Renderer>(true);
+        foreach (Renderer visual in visuals)
+        {
+            if (visual == null || visual.transform == trackedHand) continue;
+            // Do not disable any renderer belonging to our procedural glove if
+            // this method is called again after the glove has been created.
+            if (visual.transform.name.StartsWith("OCRA_QUEST_")) continue;
+            visual.enabled = false;
+        }
+    }
 
     void HandleXRTaskInput()
     {
@@ -1071,7 +1090,9 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         // extend along local +Z, so orient +Z inward toward the carton and local
         // +Y upward. The previous body-forward orientation made both hands point
         // past the load instead of wrapping around it.
-        position = bounds.center + outward * (halfWidth + .011f);
+        // The palm is 80 mm deep along local Z. Keep the palm just outside
+        // the carton wall instead of burying its centre 30 mm inside the box.
+        position = bounds.center + outward * (halfWidth + .043f);
         position.y = bounds.center.y;
         Vector3 fingersIntoLoad = left ? bodyRight : -bodyRight;
         rotation = Quaternion.LookRotation(fingersIntoLoad, Vector3.up);
@@ -1264,10 +1285,13 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         for (int i = 0; i < 5; i++)
         {
             float fingerCurl = i == 4 ? 62f : (i == 0 ? 72f : 82f);
+            // Both palms are oriented with world-up as local +Y, so both
+            // hands must curl in the same local direction. Opposite signs made
+            // one hand open upward instead of wrapping around the carton.
             if (leftDigitRoots[i] != null)
                 leftDigitRoots[i].localRotation = Quaternion.Euler(fingerCurl * curl, 0f, i == 4 ? 18f * curl : 0f);
             if (rightDigitRoots[i] != null)
-                rightDigitRoots[i].localRotation = Quaternion.Euler(-fingerCurl * curl, 0f, i == 4 ? 18f * curl : 0f);
+                rightDigitRoots[i].localRotation = Quaternion.Euler(fingerCurl * curl, 0f, i == 4 ? 18f * curl : 0f);
         }
     }
 
