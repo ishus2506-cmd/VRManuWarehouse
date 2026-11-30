@@ -1117,26 +1117,24 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
     void GetSideGripPose(OCRABox box, bool left, out Vector3 position, out Quaternion rotation)
     {
         Bounds bounds = GetBoxBounds(box);
-        Vector3 productRight = Vector3.ProjectOnPlane(box.transform.right, Vector3.up).normalized;
-        if (productRight.sqrMagnitude < .001f) productRight = Vector3.right;
+        // The hands approach the two opposing vertical faces of the carton.
+        // The palm normal is local +Z, the fingers extend along local +Y,
+        // and the wrist exits local -Z (the same frame used by CreateGlove).
+        Vector3 sideAxis = Vector3.ProjectOnPlane(box.transform.right, Vector3.up).normalized;
+        if (sideAxis.sqrMagnitude < .001f) sideAxis = Vector3.right;
 
-        // Reference-matched two-hand carton lift: palms support the underside
-        // near the lower corners; fingers reach inward beneath the base and
-        // curl upward around its lower edge. This replaces the side-face pinch.
-        float halfWidth = Mathf.Abs(productRight.x) * bounds.extents.x
-                        + Mathf.Abs(productRight.z) * bounds.extents.z;
-        // Keep the palms beneath the lower quarter of the carton rather
-        // than out at the corners: the fingers then have enough reach to
-        // wrap inward under the base while the thumbs oppose the side edges.
-        float supportOffset = Mathf.Clamp(halfWidth * .42f, .035f, .105f);
-        Vector3 outward = productRight * (left ? -1f : 1f);
-        position = bounds.center + outward * supportOffset;
-        position.y = bounds.min.y - .012f;
+        Vector3 outward = sideAxis * (left ? -1f : 1f);
+        float halfWidth = Mathf.Abs(sideAxis.x) * bounds.extents.x
+                        + Mathf.Abs(sideAxis.z) * bounds.extents.z;
+        // Place the palm just outside the vertical side, not underneath the
+        // carton. Fingers run down the side and close around its lower edge.
+        float palmClearance = .018f;
+        position = bounds.center + outward * (halfWidth + palmClearance);
+        position.y = bounds.center.y - bounds.extents.y * .08f;
 
-        // Glove frame: local +Z is palm normal, +Y is finger direction.
-        // Palms face up; fingers point inward. Positive X flex curls fingertips
-        // upward against the underside rather than into the vertical side face.
-        rotation = Quaternion.LookRotation(Vector3.up, -outward);
+        // Face each palm into the carton; orient the four fingers downward.
+        // This is a true opposing two-hand side grip, not an underhand tray carry.
+        rotation = Quaternion.LookRotation(-outward, Vector3.down);
     }
 
     Bounds GetBoxBounds(OCRABox box)
@@ -1316,9 +1314,10 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         float curl = gripping ? Mathf.Clamp01(amount) : 0f;
         for (int i = 0; i < 5; i++)
         {
-            // Long, progressive finger wrap: proximal joints travel first,
-            // then middle/distal joints close around the underside. The thumb
-            // stays opposed and closes across the side face.
+            // Progressive power grasp: proximal joints close first, followed
+            // by the middle and distal joints. With the palm facing the carton
+            // and fingers directed down, flexion brings the fingertips onto
+            // the vertical carton face instead of curling under an imaginary base.
             float proximal = i == 4 ? 34f : 32f;
             float middle = i == 4 ? 28f : 52f;
             float distal = i == 4 ? 16f : 34f;
@@ -1575,10 +1574,11 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
     void UpdateOneArm(bool left, Transform upper, Transform elbow, Transform forearm, Transform glove)
     {
         Vector3 shoulder = new Vector3(left ? -.17f : .17f, -.12f, .015f);
-        // The glove root is at the palm centre. Its wrist is behind the palm on
-        // local -Y; connecting the sleeve to the palm centre made the forearm
-        // visibly stop short whenever the wrist turned toward a carton.
-        Vector3 wristWorld = glove.TransformPoint(new Vector3(0f, -.043f, 0f));
+        // CreateGlove's anatomical frame has fingers along +Y and the
+        // forearm entering the palm from -Z. Use the actual wrist end of the
+        // palm; the old -Y anchor connected the sleeve to the finger edge and
+        // made the arm swing across the hand during side-on grasps.
+        Vector3 wristWorld = glove.TransformPoint(new Vector3(0f, 0f, -.016f));
         Vector3 wrist = workerCamera.transform.InverseTransformPoint(wristWorld);
         Vector3 elbowPoint = Vector3.Lerp(shoulder, wrist, .54f) +
             new Vector3(left ? -.018f : .018f, -.012f, -.008f);
