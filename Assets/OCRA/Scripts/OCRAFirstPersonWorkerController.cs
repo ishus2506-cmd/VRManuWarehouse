@@ -1330,9 +1330,15 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         // offset made the hand float beside the carton while fingertips crossed
         // its volume.
         const float palmClearance = .014f;
-        float palmHeight = Mathf.Clamp(0f,
-            -bounds.extents.y + .025f,
-            bounds.extents.y - .025f);
+        // Raise the palm slightly above the carton centre so the fingers
+        // wrap down the side face instead of hanging below the load and
+        // intersecting the support surface. Keep a safe margin for small items.
+        float palmHeight = bounds.extents.y > .05f
+            ? Mathf.Min(.06f, bounds.extents.y * .45f)
+            : 0f;
+        palmHeight = Mathf.Clamp(palmHeight,
+            -Mathf.Max(0f, bounds.extents.y - .025f),
+             Mathf.Max(0f, bounds.extents.y - .025f));
         position = bounds.center + outward * (halfWidth + palmClearance)
                  + Vector3.up * palmHeight;
 
