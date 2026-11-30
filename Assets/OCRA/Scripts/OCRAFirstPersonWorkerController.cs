@@ -693,8 +693,11 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         Rigidbody body = item.GetComponent<Rigidbody>();
         if (body != null)
         {
-            body.linearVelocity = Vector3.zero;
-            body.angularVelocity = Vector3.zero;
+            if (!body.isKinematic)
+            {
+                body.linearVelocity = Vector3.zero;
+                body.angularVelocity = Vector3.zero;
+            }
             body.isKinematic = true;
             body.detectCollisions = true;
         }
@@ -773,8 +776,11 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         Rigidbody body = activeReturnItem.GetComponent<Rigidbody>();
         if (body != null)
         {
-            body.linearVelocity = Vector3.zero;
-            body.angularVelocity = Vector3.zero;
+            if (!body.isKinematic)
+            {
+                body.linearVelocity = Vector3.zero;
+                body.angularVelocity = Vector3.zero;
+            }
             body.isKinematic = true;
         }
 
@@ -1061,10 +1067,14 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         Vector3 outward = bodyRight * (left ? -1f : 1f);
         float halfWidth = Mathf.Abs(bodyRight.x) * bounds.extents.x
                         + Mathf.Abs(bodyRight.z) * bounds.extents.z;
-        // Glove palm thickness is 22 mm. Its inner face meets the carton side.
+        // Place each palm just outside the carton side. The glove mesh's fingers
+        // extend along local +Z, so orient +Z inward toward the carton and local
+        // +Y upward. The previous body-forward orientation made both hands point
+        // past the load instead of wrapping around it.
         position = bounds.center + outward * (halfWidth + .011f);
         position.y = bounds.center.y;
-        rotation = Quaternion.LookRotation(bodyForward, outward);
+        Vector3 fingersIntoLoad = left ? bodyRight : -bodyRight;
+        rotation = Quaternion.LookRotation(fingersIntoLoad, Vector3.up);
     }
 
     Bounds GetBoxBounds(OCRABox box)
