@@ -23,12 +23,21 @@ public sealed class XRHandFingerVisual : MonoBehaviour
 
     XRHandSubsystem handSubsystem;
     bool handTracked;
+    Quaternion trackedPalmRotation = Quaternion.identity;
     float pinchDistance = 1f, fallbackGrip, fallbackTrigger;
     Material gloveMaterial, jointMaterial;
     Transform visualRoot;
 
     public bool IsHandTracked { get { return handTracked; } }
     public float PinchDistance { get { return pinchDistance; } }
+    public Vector3 InteractionPosition
+    {
+        get { return handTracked && points.TryGetValue(XRHandJointID.Palm, out Vector3 p) ? p : transform.position; }
+    }
+    public Quaternion InteractionRotation
+    {
+        get { return handTracked ? trackedPalmRotation : transform.rotation; }
+    }
 
     static readonly XRHandJointID[][] Chains =
     {
@@ -91,7 +100,14 @@ public sealed class XRHandFingerVisual : MonoBehaviour
         {
             if (points.ContainsKey(id)) continue;
             XRHandJoint joint = hand.GetJoint(id);
-            if (joint.TryGetPose(out Pose pose)) points[id] = ToWorld(pose.position);
+            if (joint.TryGetPose(out Pose pose))
+            {
+                points[id] = ToWorld(pose.position);
+                if (id == XRHandJointID.Palm)
+                    trackedPalmRotation = trackingOrigin != null
+                        ? trackingOrigin.rotation * pose.rotation
+                        : pose.rotation;
+            }
         }
         return points.ContainsKey(XRHandJointID.Palm);
     }
