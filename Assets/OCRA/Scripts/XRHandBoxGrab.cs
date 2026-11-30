@@ -85,7 +85,7 @@ public sealed class XRHandBoxGrab : MonoBehaviour
         {
             if (held != null) TrackInspectionRotation();
 
-            if (scanPressed && !wasScanPressed && IsNearStation(active, "Barcode terminal", .34f))
+            if (scanPressed && !wasScanPressed && IsNearStation(active, "Return ID scan pad", .34f))
                 active.ConfirmRingScan();
 
             if (weighPressed && !wasWeighPressed)
@@ -306,7 +306,7 @@ public sealed class XRHandBoxGrab : MonoBehaviour
     {
         scanConfirmed = true;
         cycleRecorder?.RegisterPhase("RETURN_ID_SCAN_CONFIRM");
-        Debug.Log("[OCRA XR] Simulated wearable ring-scan confirmation. Connect the real scanner SDK for hardware trials.", this);
+        Debug.Log("[OCRA Returns XR] Return-ID scan confirmation recorded at the physical scan pad (hardware scanner SDK not connected).", this);
     }
 
     void ReleaseOrReturnToSource()
