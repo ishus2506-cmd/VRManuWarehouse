@@ -643,24 +643,35 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
 
     void TryRegisterBarcodeScan(Vector3 handPosition, float reach)
     {
+        if (returnsStage != 0 || incomingBarcodeScanned) return;
         if (heldBox == null)
         {
-            Debug.Log("[Returns] Pick up an incoming parcel first, then bring its top barcode label to the scanner.", this);
+            Debug.Log("[Returns] Pick up one parcel from the blue INCOMING tote first. Keep holding it while scanning.", this);
             return;
         }
+
         Transform label = heldBox.transform.Find("RETURN_BARCODE_LABEL");
         GameObject scannerWindow = GameObject.Find("RETURNS_BARCODE_SCAN_WINDOW");
-        if (label == null || scannerWindow == null ||
-            Vector3.Distance(label.position, scannerWindow.transform.position) > .20f)
+        if (label == null || scannerWindow == null)
         {
-            Debug.Log("[Returns] Turn the parcel barcode face-down onto the scanner window, then scan.", this);
+            Debug.LogWarning("[Returns] The parcel barcode label or scanner window is missing from the workcell.", this);
             return;
         }
+
+        float labelDistance = Vector3.Distance(label.position, scannerWindow.transform.position);
+        float handDistance = Vector3.Distance(handPosition, scannerWindow.transform.position);
+        float labelFacing = Vector3.Dot(label.up.normalized, scannerWindow.transform.up.normalized);
+        if (labelDistance > .28f || handDistance > reach || labelFacing < .65f)
+        {
+            Debug.Log("[Returns] Hold the parcel with its top barcode facing upward, directly over the blue scanner window, then scan.", this);
+            return;
+        }
+
         incomingBarcodeScanned = true;
         Renderer scanRenderer = scannerWindow.GetComponent<Renderer>();
         if (scanRenderer != null) scanRenderer.material.color = new Color(.08f,.9f,.22f);
         workCycleRecorder?.RegisterPhase("INCOMING_PARCEL_BARCODE_LABEL_SCANNED");
-        Debug.Log("[Returns] Barcode scanned. Carry the parcel to the inspection scale.", this);
+        Debug.Log("[Returns] Barcode scanned. Carry the parcel to the inspection scale and lower it onto the marked surface.", this);
     }
 
     void TryReconditioningAction(Vector3 handPosition, float reach)
@@ -921,6 +932,11 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
     void CompleteXRRelease()
     {
         if (heldBox == null || xrHoldingHand == null) return;
+        if (returnsStage == 0 && !incomingBarcodeScanned)
+        {
+            Debug.Log("[Returns XR] Scan the held parcel first: bring its top barcode over the blue scanner window and use the scan gesture.", this);
+            return;
+        }
         OCRABox placed = heldBox;
         // Release at the exact pose produced by the worker's tracked hand.
         // Never teleport the product to a scripted centre point: validate the
@@ -1313,6 +1329,11 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
 
     IEnumerator PlaceSequence()
     {
+        if (returnsStage == 0 && !incomingBarcodeScanned)
+        {
+            Debug.Log("[Returns] Scan the held parcel first: keep its top barcode over the blue scanner window and press B. Then place it on the inspection scale.", this);
+            yield break;
+        }
         actionBusy = true;
         Vector3 start = heldBox.transform.position;
         Vector3 target = FindPlacementCenter(heldBox);
