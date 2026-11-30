@@ -440,6 +440,11 @@ public static class OCRA_2026_ScopeRepair
                 box.massKg = .5f;
                 box.outputToteLocalOffset = localSlot;
                 box.held = false;
+
+                // Add a small, visible barcode on the upper carton face for the
+                // worker's ring-scanner beam. It is visual-only and never collides.
+                if (item.transform.Find("OCRA_BARCODE_LABEL") == null)
+                    CreateSkuBarcodeLabel(item.transform);
             }
 
             // A leftover object from an older/expanded batch is disabled rather than
@@ -468,6 +473,39 @@ public static class OCRA_2026_ScopeRepair
             Undo.RecordObject(mocap, "Set goods-to-person motion-capture metadata");
             mocap.boxMassKg = .5f;
             mocap.taskId = "GoodsToPerson_SKU_Pick_PutToLight";
+        }
+    }
+
+    static void CreateSkuBarcodeLabel(Transform item)
+    {
+        Material white = Mat("SKU barcode label white", new Color(.96f,.96f,.91f));
+        Material black = Mat("SKU barcode ink black", new Color(.025f,.03f,.035f));
+
+        GameObject label = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        label.name = "OCRA_BARCODE_LABEL";
+        label.transform.SetParent(item, false);
+        label.transform.localPosition = new Vector3(0f,.0515f,0f);
+        label.transform.localRotation = Quaternion.identity;
+        label.transform.localScale = new Vector3(.105f,.002f,.075f);
+        Collider labelCollider = label.GetComponent<Collider>();
+        if (labelCollider != null) Object.DestroyImmediate(labelCollider);
+        label.GetComponent<Renderer>().sharedMaterial = white;
+        Undo.RegisterCreatedObjectUndo(label, "Add visible SKU barcode label");
+
+        float[] offsets = { -.038f,-.027f,-.013f,-.002f,.014f,.025f,.038f };
+        float[] widths = { .003f,.006f,.002f,.004f,.007f,.002f,.004f };
+        for (int i = 0; i < offsets.Length; i++)
+        {
+            GameObject stripe = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            stripe.name = "Barcode ink stripe " + (i + 1);
+            stripe.transform.SetParent(label.transform, false);
+            stripe.transform.localPosition = new Vector3(offsets[i],.52f,0f);
+            stripe.transform.localRotation = Quaternion.identity;
+            stripe.transform.localScale = new Vector3(widths[i] / .105f,.15f,.88f);
+            Collider stripeCollider = stripe.GetComponent<Collider>();
+            if (stripeCollider != null) Object.DestroyImmediate(stripeCollider);
+            stripe.GetComponent<Renderer>().sharedMaterial = black;
+            Undo.RegisterCreatedObjectUndo(stripe, "Add SKU barcode ink");
         }
     }
 
