@@ -82,7 +82,14 @@ public sealed class OCRAQuestHandArticulation : MonoBehaviour
         if (visualRoot == null) return;
         Renderer[] renderers = visualRoot.GetComponentsInChildren<Renderer>(true);
         foreach (Renderer renderer in renderers)
-            if (renderer != null) renderer.enabled = visible;
+        {
+            if (renderer == null) continue;
+            // Keep the forearm sleeve and wrist cuff as the anatomical bridge
+            // between the tracked elbow/arm and the measured skeletal hand.
+            bool armPart = renderer.name.Contains("FOREARM_SLEEVE") ||
+                           renderer.name.Contains("WRIST_CUFF");
+            renderer.enabled = visible || armPart;
+        }
     }
 
     // The visible forearm sleeve is built in the scale-corrected visual frame.
