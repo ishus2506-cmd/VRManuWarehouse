@@ -1181,21 +1181,20 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
     {
         if (heldBox == null || actionBusy || workerCamera == null) return;
 
-        // Wrist anchors remain fixed in the operator frame. The carton follows
-        // the measured midpoint between the palms with the original pickup
-        // offset preserved, so its pivot is not incorrectly snapped to the wrists.
+        // The carried carton is driven by the worker's two wrist anchors.
+        // Once its collision-safe pose is updated, both hands are re-seated on
+        // the opposing carton faces every frame. Previously the hands were left
+        // at fixed camera points while the carton moved independently, producing
+        // the visible "box teleports / hands do not grip it" failure.
         Transform frame = workerCamera.transform;
-        leftGlove.SetPositionAndRotation(frame.TransformPoint(heldLeftHandCameraLocal),
-            frame.rotation * heldLeftHandCameraRotation);
-        rightGlove.SetPositionAndRotation(frame.TransformPoint(heldRightHandCameraLocal),
-            frame.rotation * heldRightHandCameraRotation);
-        SetFingerCurl(true);
-        UpdateArmGeometry();
-
-        Vector3 midpoint = (leftGlove.position + rightGlove.position) * .5f;
+        Vector3 wristMidpointLocal = (heldLeftHandCameraLocal + heldRightHandCameraLocal) * .5f;
+        Vector3 midpoint = frame.TransformPoint(wristMidpointLocal);
         Vector3 boxPosition = midpoint + frame.TransformVector(heldBoxFromGripOffsetCameraLocal);
         Quaternion boxRotation = Quaternion.Euler(0f, transform.eulerAngles.y, 0f) * heldBoxRotationOffset;
         SetHeldPose(boxPosition, boxRotation);
+        SetHandsForCarry();
+        SetFingerCurl(true);
+        UpdateArmGeometry();
     }
 
     bool TrySettleHeldBoxAtPlacement(Vector3 target, Quaternion rotation)
