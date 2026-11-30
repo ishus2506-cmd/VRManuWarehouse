@@ -1134,7 +1134,13 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         Vector3 fingerDirection = Vector3.ProjectOnPlane(box.transform.forward, outward).normalized;
         if (fingerDirection.sqrMagnitude < .001f)
             fingerDirection = Vector3.ProjectOnPlane(Vector3.forward, outward).normalized;
-        rotation = Quaternion.LookRotation(-outward, fingerDirection);
+        // Local +Z is the palm's contact normal and local -Z is the wrist
+        // entry. The palm must face OUT toward the carton; the forearm then
+        // exits the opposite side toward the operator. Using -outward here
+        // put the wrist anchor on the carton-facing side, so the sleeve ran
+        // through the palm/box and the fingers presented their backs to the
+        // carton instead of closing onto its vertical side.
+        rotation = Quaternion.LookRotation(outward, fingerDirection);
     }
 
     Bounds GetBoxBounds(OCRABox box)
