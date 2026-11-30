@@ -354,7 +354,7 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
 
     IEnumerator InspectItemTurn()
     {
-        if (heldBox == null || actionBusy) yield break;
+        if (heldBox == null || actionBusy || !barcodeScanConfirmed) yield break;
         actionBusy = true;
         Quaternion start = heldWorkRotation;
         Quaternion target = start * Quaternion.Euler(0f, 90f, 0f);
@@ -379,7 +379,7 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
 
     IEnumerator RepackAndLabelSequence()
     {
-        if (heldBox == null || string.IsNullOrEmpty(currentGrade) || workCycleRecorder == null)
+        if (heldBox == null || string.IsNullOrEmpty(currentGrade) || workCycleRecorder == null || workCycleRecorder.IsReadyForPlacement)
             yield break;
         if (!barcodeScanConfirmed || inspectionTurnCount < 3 || !weightConfirmed)
             yield break;
