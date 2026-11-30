@@ -27,6 +27,7 @@ public class OCRAProductionLineController : MonoBehaviour
     public Vector3 xrayPoint = new Vector3(11f, 1.02f, 6.1f);
     public Vector3 rejectPoint = new Vector3(15.55f, 1.02f, 7.55f);
     public Vector3 acceptedPoint = new Vector3(15.55f, 1.02f, 6.1f);
+    public Vector3 reworkPoint = new Vector3(15.55f, .905f, 4.65f);
 
     [Header("Runtime status")]
     public bool lineRunning;
@@ -56,6 +57,7 @@ public class OCRAProductionLineController : MonoBehaviour
     readonly List<Transform> conveyorRollers = new List<Transform>();
     Material cartonMaterial;
     Material returnsProductMaterial;
+    Material stainlessMaterialForReturns;
     int returnsProductsCreated;
     const int MaxReturnsProductsPerSession = 24;
     Material passMaterial;
@@ -697,6 +699,7 @@ public class OCRAProductionLineController : MonoBehaviour
         Material toteAmber = MakeMaterial("Rework tote amber", new Color(.88f,.42f,.04f));
         Material toteRed = MakeMaterial("Recycle tote red", new Color(.68f,.06f,.045f));
         Material workSteel = MakeMaterial("Returns inspection stainless", new Color(.58f,.62f,.64f));
+        stainlessMaterialForReturns = workSteel;
         returnsProductMaterial = MakeMaterial("Returned product housing", new Color(.24f,.31f,.37f));
         Material indicatorGreen = MakeMaterial("Functional test pass lamp", new Color(.08f,.8f,.22f));
         Material indicatorRed = MakeMaterial("Functional test fail lamp", new Color(.9f,.05f,.025f));
@@ -719,10 +722,40 @@ public class OCRAProductionLineController : MonoBehaviour
         CreateReturnsTote("RETURNS_REWORK_TOTE", new Vector3(-3.98f,1.10f,-7.00f), toteAmber);
         CreateReturnsTote("RETURNS_RECYCLE_TOTE", new Vector3(-3.98f,1.10f,-6.52f), toteRed);
         BuildReturnsTransferConveyor(workSteel, darkSteel);
+        BuildReworkDispositionBranch();
 
         // Four small electrical/electromechanical returned products. Mass and
         // functional outcome are explicit experimental inputs, not inferred OCRA limits.
         for (int i = 0; i < 4; i++) SpawnNextReturnProduct();
+    }
+
+    void BuildReworkDispositionBranch()
+    {
+        Material beltSurface = MakeMaterial("Rework disposition conveyor belt", new Color(.055f,.065f,.07f));
+        Material frame = MakeMaterial("Rework disposition conveyor frame", new Color(.20f,.24f,.27f));
+        CreateLinePart(transform, "Rework disposition branch belt",
+            new Vector3(15.55f,.78f,5.375f), new Vector3(.90f,.13f,1.45f), beltSurface);
+        foreach (int side in new int[] {-1,1})
+            CreateLinePart(transform, "Rework disposition branch side rail",
+                new Vector3(15.55f + side*.47f,.90f,5.375f), new Vector3(.05f,.20f,1.45f), frame);
+        for (int i = 0; i < 7; i++)
+        {
+            GameObject roller = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            roller.name = "Rework disposition steel roller";
+            roller.transform.position = new Vector3(15.55f,.69f,4.72f+i*.22f);
+            roller.transform.rotation = Quaternion.FromToRotation(Vector3.up,Vector3.right);
+            roller.transform.localScale = new Vector3(.075f,.42f,.075f);
+            roller.GetComponent<Renderer>().sharedMaterial = stainlessMaterialForReturns;
+        }
+        CreateLinePart(transform,"Rework staging tote support deck",
+            new Vector3(15.55f,.73f,4.35f),new Vector3(.72f,.10f,.62f),frame);
+        foreach (int sx in new int[] {-1,1})
+        foreach (int sz in new int[] {-1,1})
+            CreateLinePart(transform,"Rework staging tote support leg",
+                new Vector3(15.55f+sx*.28f,.365f,4.35f+sz*.23f),new Vector3(.07f,.73f,.07f),frame);
+        CreateReturnsTote("REWORK_DOWNSTREAM_STAGING_TOTE",
+            new Vector3(15.55f,.815f,4.35f),
+            MakeMaterial("Downstream rework tote amber",new Color(.88f,.42f,.04f)));
     }
 
     void BuildReturnsTransferConveyor(Material rollerMaterial, Material frameMaterial)
@@ -852,16 +885,21 @@ public class OCRAProductionLineController : MonoBehaviour
         {
             new Vector3(-3f, returnBeltCentreY, handoff.z),
             entry,
-            new Vector3(-3f, productCentreY, 3f),
-            new Vector3(9f, productCentreY, 3f),
-            new Vector3(9f, productCentreY, 6.1f),
+            new Vector3(-3f, returnBeltCentreY, 3f),
+            new Vector3(9f, returnBeltCentreY, 3f),
+            new Vector3(9f, returnBeltCentreY, 6.1f),
             xray,
-            new Vector3(14.5f, productCentreY, 6.1f)
+            new Vector3(14.5f, returnBeltCentreY, 6.1f)
         };
         if (disposition == 2)
         {
-            route.Add(new Vector3(15.5f, productCentreY, 7.5f));
+            route.Add(new Vector3(15.5f, returnBeltCentreY, 7.5f));
             route.Add(rejected);
+        }
+        else if (disposition == 1)
+        {
+            route.Add(new Vector3(15.55f,returnBeltCentreY,6.1f));
+            route.Add(reworkPoint);
         }
         else
         {
