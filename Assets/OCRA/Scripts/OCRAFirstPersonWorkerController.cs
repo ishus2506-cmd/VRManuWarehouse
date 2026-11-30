@@ -1127,13 +1127,13 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         float palmClearance = .014f;
         position = bounds.center + outward * (halfWidth + palmClearance);
 
-        // This is a true opposed side-face pinch/power grip: the palm is
-        // normal to the vertical carton face, while the four fingers extend
-        // vertically along that face. Flexion therefore closes the fingertips
-        // onto the side wall instead of driving them lengthwise into the carton.
-        // The thumb lies across the palm and opposes the four fingers.
-        Vector3 fingerDirection = Vector3.ProjectOnPlane(Vector3.up, outward).normalized;
-        if (fingerDirection.sqrMagnitude < .001f) fingerDirection = Vector3.up;
+        // Fingers run along the carton depth, then flex around its front and
+        // rear vertical edges. This is the geometry of a bilateral carton
+        // power-grip; orienting them vertically made the fingers bunch into a
+        // claw on the centre of each side face.
+        Vector3 fingerDirection = Vector3.ProjectOnPlane(box.transform.forward, outward).normalized;
+        if (fingerDirection.sqrMagnitude < .001f)
+            fingerDirection = Vector3.ProjectOnPlane(Vector3.forward, outward).normalized;
         rotation = Quaternion.LookRotation(-outward, fingerDirection);
     }
 
@@ -1574,16 +1574,21 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
     void UpdateOneArm(bool left, Transform upper, Transform elbow, Transform forearm, Transform glove)
     {
         Vector3 shoulder = new Vector3(left ? -.17f : .17f, -.12f, .015f);
-        // CreateGlove's anatomical frame has fingers along +Y and the
-        // forearm entering the palm from -Z. Use the actual wrist end of the
-        // palm; the old -Y anchor connected the sleeve to the finger edge and
-        // made the arm swing across the hand during side-on grasps.
+        // A straight shoulder-to-wrist segment cuts through the inspection
+        // bench whenever the operator reaches across its near edge. Use a
+        // raised, outward elbow so both arm segments pass above the worktop.
+        Vector3 shoulderWorld = workerCamera.transform.TransformPoint(shoulder);
         Vector3 wristWorld = glove.TransformPoint(new Vector3(0f, 0f, -.016f));
+        Vector3 midWorld = Vector3.Lerp(shoulderWorld, wristWorld, .54f);
+        float elbowHeight = Mathf.Max(midWorld.y + .16f, wristWorld.y + .13f);
+        Vector3 elbowWorld = new Vector3(
+            midWorld.x + (left ? -.055f : .055f),
+            elbowHeight,
+            midWorld.z - .025f);
+        Vector3 elbowPoint = workerCamera.transform.InverseTransformPoint(elbowWorld);
         Vector3 wrist = workerCamera.transform.InverseTransformPoint(wristWorld);
-        Vector3 elbowPoint = Vector3.Lerp(shoulder, wrist, .54f) +
-            new Vector3(left ? -.018f : .018f, -.012f, -.008f);
-        PositionArm(upper, shoulder, elbowPoint, .032f);
-        PositionArm(forearm, elbowPoint, wrist, .027f);
+        PositionArm(upper, shoulder, elbowPoint, .034f);
+        PositionArm(forearm, elbowPoint, wrist, .029f);
         elbow.localPosition = elbowPoint;
     }
 
