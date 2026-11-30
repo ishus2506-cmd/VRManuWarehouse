@@ -1294,10 +1294,12 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
             float proximal = i == 4 ? 30f : 24f;
             float middle = i == 4 ? 38f : 48f;
             float distal = i == 4 ? 24f : 34f;
+            float leftThumbSpread = i == 4 ? -42f : 0f;
+            float rightThumbSpread = i == 4 ? 42f : 0f;
             if (leftDigitRoots[i] != null)
-                leftDigitRoots[i].localRotation = Quaternion.Euler(proximal * curl, 0f, 0f);
+                leftDigitRoots[i].localRotation = Quaternion.Euler(proximal * curl, 0f, leftThumbSpread);
             if (rightDigitRoots[i] != null)
-                rightDigitRoots[i].localRotation = Quaternion.Euler(proximal * curl, 0f, 0f);
+                rightDigitRoots[i].localRotation = Quaternion.Euler(proximal * curl, 0f, rightThumbSpread);
             if (leftDigitMiddleJoints[i] != null)
                 leftDigitMiddleJoints[i].localRotation = Quaternion.Euler(middle * curl, 0f, 0f);
             if (rightDigitMiddleJoints[i] != null)
@@ -1374,11 +1376,11 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         GameObject hand = new GameObject(name);
         hand.transform.SetParent(parent, false);
 
-        // Anatomical hand coordinates: +Z is from wrist to fingertips, +Y is
-        // the back-of-hand direction, and X spans the four fingers. The palm
-        // is an elongated pad, not a sphere; the wrist sits behind it.
+        // Palm lies in the local XY plane. Fingers extend from the knuckles
+        // along +Y and curl around +Z, which GetSideGripPose aims at the carton.
+        // The wrist/cuff is at -Y so the sleeve connects to the actual wrist.
         CreateEllipsoid("Glove_Palm", hand.transform,
-            Vector3.zero, new Vector3(.078f, .022f, .086f), gloveMat);
+            Vector3.zero, new Vector3(.078f, .086f, .022f), gloveMat);
 
         Transform[] roots = isLeft ? leftDigitRoots : rightDigitRoots;
         Transform[] middle = isLeft ? leftDigitMiddleJoints : rightDigitMiddleJoints;
@@ -1389,53 +1391,51 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         {
             Transform root = new GameObject("Finger_" + i + "_ROOT").transform;
             root.SetParent(hand.transform, false);
-            root.localPosition = new Vector3(xOffsets[i], 0f, .035f);
+            root.localPosition = new Vector3(xOffsets[i], .037f, 0f);
             roots[i] = root;
 
             float proximalLength = lengths[i] * .42f;
             float middleLength = lengths[i] * .33f;
             float distalLength = lengths[i] * .25f;
             CreateTaperedFinger(root, "Proximal", Vector3.zero,
-                Vector3.forward * proximalLength, .0105f, .0095f, gloveMat);
+                Vector3.up * proximalLength, .0105f, .0095f, gloveMat);
 
             middle[i] = new GameObject("MIDDLE_JOINT").transform;
             middle[i].SetParent(root, false);
-            middle[i].localPosition = Vector3.forward * proximalLength;
+            middle[i].localPosition = Vector3.up * proximalLength;
             CreateTaperedFinger(middle[i], "Middle", Vector3.zero,
-                Vector3.forward * middleLength, .0095f, .008f, gloveMat);
+                Vector3.up * middleLength, .0095f, .008f, gloveMat);
 
             distal[i] = new GameObject("DISTAL_JOINT").transform;
             distal[i].SetParent(middle[i], false);
-            distal[i].localPosition = Vector3.forward * middleLength;
+            distal[i].localPosition = Vector3.up * middleLength;
             CreateTaperedFinger(distal[i], "Distal", Vector3.zero,
-                Vector3.forward * distalLength, .008f, .0065f, gloveMat);
-            CreateEllipsoid("Grip_Pad", distal[i], Vector3.forward * distalLength,
-                new Vector3(.009f, .008f, .004f), gloveDetailMat);
+                Vector3.up * distalLength, .008f, .0065f, gloveMat);
+            CreateEllipsoid("Grip_Pad", distal[i], Vector3.up * distalLength,
+                new Vector3(.009f, .009f, .004f), gloveDetailMat);
         }
 
-        // Opposing thumb emerges from the palm heel and sweeps diagonally
-        // across the fingers; its two segments articulate independently.
-        float thumbInward = isLeft ? 1f : -1f;
+        // Thumb opposes the four fingers across the palm edge. Its spread is
+        // preserved while the proximal and interphalangeal joints curl.
         roots[4] = new GameObject("Thumb_ROOT").transform;
         roots[4].SetParent(hand.transform, false);
-        roots[4].localPosition = new Vector3(-thumbInward * .035f, 0f, -.025f);
-        roots[4].localRotation = Quaternion.Euler(0f, thumbInward * 42f, 0f);
+        roots[4].localPosition = new Vector3(isLeft ? -.035f : .035f, -.018f, 0f);
         CreateTaperedFinger(roots[4], "Thumb_Base", Vector3.zero,
-            new Vector3(thumbInward * .030f, 0f, .034f), .013f, .011f, gloveMat);
+            new Vector3(isLeft ? .030f : -.030f, .030f, 0f), .013f, .011f, gloveMat);
         middle[4] = new GameObject("THUMB_JOINT").transform;
         middle[4].SetParent(roots[4], false);
-        middle[4].localPosition = new Vector3(thumbInward * .030f, 0f, .034f);
+        middle[4].localPosition = new Vector3(isLeft ? .030f : -.030f, .030f, 0f);
         CreateTaperedFinger(middle[4], "Thumb_Tip", Vector3.zero,
-            new Vector3(thumbInward * .014f, -.002f, .027f), .011f, .008f, gloveMat);
+            new Vector3(isLeft ? .014f : -.014f, .025f, 0f), .011f, .008f, gloveMat);
         distal[4] = null;
 
-        // A short soft cuff overlaps the sleeve end. It is not a separate
-        // rectangular wrist block and does not extend below the hand.
+        // Cuff overlaps the sleeve end at the heel of the palm; it is aligned
+        // with the wrist axis rather than floating beneath the glove.
         GameObject cuff = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
         cuff.name = "Wrist_Cuff";
         cuff.transform.SetParent(hand.transform, false);
-        cuff.transform.localPosition = new Vector3(0f, 0f, -.073f);
-        cuff.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+        cuff.transform.localPosition = new Vector3(0f, -.073f, 0f);
+        cuff.transform.localRotation = Quaternion.identity;
         cuff.transform.localScale = new Vector3(.060f, .012f, .060f);
         RemoveCollider(cuff);
         cuff.GetComponent<Renderer>().sharedMaterial = gloveDetailMat;
@@ -1526,7 +1526,7 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         // The glove root is at the palm centre. Its wrist is behind the palm on
         // local -Z; connecting the sleeve to the palm centre made the forearm
         // visibly stop short whenever the wrist turned toward a carton.
-        Vector3 wristWorld = glove.TransformPoint(new Vector3(0f, 0f, -.078f));
+        Vector3 wristWorld = glove.TransformPoint(new Vector3(0f, -.078f, 0f));
         Vector3 wrist = workerCamera.transform.InverseTransformPoint(wristWorld);
         Vector3 elbowPoint = Vector3.Lerp(shoulder, wrist, .54f) +
             new Vector3(left ? -.035f : .035f, -.018f, -.025f);
