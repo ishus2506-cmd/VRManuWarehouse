@@ -500,7 +500,14 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         }
 
         OCRABox placed = heldBox;
-        placed.transform.SetPositionAndRotation(target,Quaternion.identity);
+        SetHeldPose(target,Quaternion.identity);
+        if (heldBody != null)
+        {
+            heldBody.position = target;
+            heldBody.rotation = Quaternion.identity;
+        }
+        else
+            placed.transform.SetPositionAndRotation(target,Quaternion.identity);
         placed.held = false;
         if (heldBody != null)
         {
@@ -754,7 +761,20 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         }
 
         OCRABox placed = heldBox;
-        placed.transform.SetPositionAndRotation(target,endRot);
+        Vector3 settledPosition = heldBody != null ? heldBody.position : placed.transform.position;
+        if (Vector3.Distance(settledPosition,target) > .10f)
+        {
+            actionBusy = false;
+            Debug.LogWarning("[Returns] Placement was blocked by workstation geometry. Keep holding the product and adjust your position.",this);
+            yield break;
+        }
+        if (heldBody != null)
+        {
+            heldBody.position = target;
+            heldBody.rotation = endRot;
+        }
+        else
+            placed.transform.SetPositionAndRotation(target,endRot);
         placed.held = false;
         if (heldBody != null)
         {
