@@ -71,8 +71,9 @@ public static class OCRA_2026_ScopeRepair
         ConfigureLightweightPickItems(factory);
         FixPlayerAndTestCartonPhysics(factory);
         ReplaceMainPedestrianSpine(factory);
-        BuildProcessWayfinding(factory);
+        // Do not generate oversized process boards or floating text in the operator view.
         ConfigureProductionLine(factory);
+        RestorePalletizerStackLightColors(factory);
         OpenOperatorAccessGate(factory);
         RemoveLegacyProcessText(factory);
         AddCollisionAuditComponents(factory);
@@ -408,7 +409,9 @@ public static class OCRA_2026_ScopeRepair
                 item.transform.SetParent(cell, true);
                 item.transform.localScale = new Vector3(.16f,.10f,.12f);
                 Vector3 sourcePosition = sourceTote.TransformPoint(localSlot);
-                sourcePosition.y = sourceTote.position.y - .15f;
+                // Seat the 100 mm SKU carton on the tote rim plane so it is visible
+                // and reachable at waist/hand height instead of buried below the walls.
+                sourcePosition.y = sourceTote.position.y + sourceTote.lossyScale.y * .5f + .05f;
                 item.transform.position = sourcePosition;
 
                 BoxCollider collider = item.GetComponent<BoxCollider>();
@@ -423,7 +426,10 @@ public static class OCRA_2026_ScopeRepair
                 if (body == null) body = Undo.AddComponent<Rigidbody>(item);
                 Undo.RecordObject(body, "Set lightweight SKU Rigidbody");
                 body.mass = .5f;
-                body.useGravity = true;
+                // Source tote stock is held in its defined presentation slots.
+                // The worker explicitly releases gravity after placing in the outfeed.
+                body.useGravity = false;
+                body.isKinematic = true;
                 body.interpolation = RigidbodyInterpolation.Interpolate;
                 body.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
                 body.constraints = RigidbodyConstraints.FreezeRotationX | RigidbodyConstraints.FreezeRotationZ;
@@ -711,6 +717,32 @@ public static class OCRA_2026_ScopeRepair
         line.conveyorSpeed = Mathf.Max(.35f, line.conveyorSpeed);
         line.spawnInterval = Mathf.Max(2.5f, line.spawnInterval);
         EditorUtility.SetDirty(line);
+    }
+
+    static void RestorePalletizerStackLightColors(GameObject factory)
+    {
+        Shader shader = Shader.Find("Universal Render Pipeline/Lit");
+        if (shader == null) shader = Shader.Find("Standard");
+        Material red = new Material(shader) { name = "Palletizer stack red", color = new Color(.82f,.035f,.025f) };
+        Material amber = new Material(shader) { name = "Palletizer stack amber", color = new Color(1f,.55f,.015f) };
+        Material green = new Material(shader) { name = "Palletizer stack green", color = new Color(.025f,.62f,.12f) };
+
+        List<Transform> segments = new List<Transform>();
+        foreach (Transform item in factory.GetComponentsInChildren<Transform>(true))
+        {
+            if (item == null || item.name != "Palletizer stack light segment") continue;
+            item.gameObject.SetActive(true);
+            segments.Add(item);
+        }
+        segments.Sort((a,b) => b.position.y.CompareTo(a.position.y));
+        Material[] stackOrder = { red, amber, green };
+        for (int i = 0; i < segments.Count && i < stackOrder.Length; i++)
+        {
+            Renderer renderer = segments[i].GetComponent<Renderer>();
+            if (renderer == null) continue;
+            Undo.RecordObject(renderer, "Restore red amber green palletizer stack light");
+            renderer.sharedMaterial = stackOrder[i];
+        }
     }
 
     static void AddCollisionAuditComponents(GameObject factory)
