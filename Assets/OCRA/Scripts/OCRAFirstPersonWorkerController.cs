@@ -662,6 +662,59 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         m.RecalculateNormals(); m.RecalculateBounds(); return m;
     }
 
+    Transform[][] leftFingerJoints = new Transform[4][];
+    Transform[][] rightFingerJoints = new Transform[4][];
+    Transform[] leftThumbJoints = new Transform[2];
+    Transform[] rightThumbJoints = new Transform[2];
+
+    void ConfigureFingerRig(Transform hand, bool isLeft)
+    {
+        Transform[][] sets = isLeft ? leftFingerJoints : rightFingerJoints;
+        for (int i = 0; i < 4; i++)
+        {
+            Transform[] joints = new Transform[3];
+            joints[0] = hand.Find("Finger_" + i + "_proximal");
+            joints[1] = hand.Find("Finger_" + i + "_middle");
+            joints[2] = hand.Find("Finger_" + i + "_curl");
+            sets[i] = joints;
+        }
+        Transform[] thumb = isLeft ? leftThumbJoints : rightThumbJoints;
+        thumb[0] = hand.Find("Thumb_base");
+        thumb[1] = hand.Find("Thumb_curl");
+    }
+
+    void AnimateFingerCurl(float curl01, float spread = 0f)
+    {
+        curl01 = Mathf.Clamp01(curl01);
+        AnimateOneHand(leftFingerJoints, leftThumbJoints, curl01, spread, true);
+        AnimateOneHand(rightFingerJoints, rightThumbJoints, curl01, spread, false);
+    }
+
+    void AnimateOneHand(Transform[][] fingers, Transform[] thumb, float curl01, float spread, bool left)
+    {
+        if (fingers == null) return;
+        float[] baseCurl = { 30f, 38f, 42f, 34f };
+        for (int i = 0; i < fingers.Length; i++)
+        {
+            Transform[] joints = fingers[i];
+            if (joints == null) continue;
+            float curl = curl01 * baseCurl[i];
+            if (joints.Length > 0 && joints[0] != null)
+                joints[0].localRotation = Quaternion.Euler(-curl * .55f, 0f, (left ? -1f : 1f) * spread);
+            if (joints.Length > 1 && joints[1] != null)
+                joints[1].localRotation = Quaternion.Euler(-curl * .85f, 0f, 0f);
+            if (joints.Length > 2 && joints[2] != null)
+                joints[2].localRotation = Quaternion.Euler(-curl * .65f, 0f, 0f);
+        }
+        if (thumb != null)
+        {
+            if (thumb.Length > 0 && thumb[0] != null)
+                thumb[0].localRotation = Quaternion.Euler(-18f * curl01, 0f, (left ? 1f : -1f) * (8f + 17f * curl01));
+            if (thumb.Length > 1 && thumb[1] != null)
+                thumb[1].localRotation = Quaternion.Euler(-30f * curl01, 0f, (left ? -1f : 1f) * 8f);
+        }
+    }
+
     void UpdateArms()
     {
         if (heldBox != null) { SetHandsForCarry(); return; }
@@ -718,9 +771,9 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
     void OnGUI()
     {
         if (!enabled || (XRSettings.isDeviceActive)) return;
-        GUI.Box(new Rect(12, Screen.height - 154, 390, 142), "OCRA — GOODS-TO-PERSON SKU PICK");
+        GUI.Box(new Rect(12, Screen.height - 154, 390, 142), "OCRA — RETURNS INSPECTION & REFURBISHMENT");
         GUI.Label(new Rect(24, Screen.height - 124, 366, 22), "WASD: walk   Hold right mouse: look   C: crouch   Shift: slow");
-        GUI.Label(new Rect(24, Screen.height - 102, 366, 22), "E: pick / put     F: wearable ring-scan confirmation");
+        GUI.Label(new Rect(24, Screen.height - 102, 366, 22), "E: pick/place  F: scan/grade  R: inspect/turn  T: repack/label");
         GUI.Label(new Rect(24, Screen.height - 74, 366, 38), taskPrompt);
         GUI.Label(new Rect(24, Screen.height - 40, 366, 22), "SKU: 0.5 kg   |   Experimental maximum load: 5.0 kg");
         GUI.Label(new Rect(24, Screen.height - 20, 366, 18), "R: optional small-angle item presentation (not required)");
