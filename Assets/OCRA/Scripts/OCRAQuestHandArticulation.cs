@@ -14,7 +14,7 @@ public sealed class OCRAQuestHandArticulation : MonoBehaviour
 
     Transform[] fingerRoots = new Transform[5];
     Transform[][] fingerJoints = new Transform[5][];
-    static readonly float[] FingerBend = { 22f, 34f, 24f };
+    static readonly float[] FingerBend = { 40f, 55f, 35f };
     Transform palm;
     Transform forearm;
     Transform wristCuff;
@@ -191,7 +191,7 @@ public sealed class OCRAQuestHandArticulation : MonoBehaviour
         if (thumb != null)
         {
             for (int j = 0; j < thumb.Length; j++)
-                thumb[j].localRotation = Quaternion.Euler((j == 0 ? 42f : 58f) * amount, 0f, 0f);
+                thumb[j].localRotation = Quaternion.Euler((j == 0 ? 50f : 65f) * amount, 0f, 0f);
         }
     }
 
