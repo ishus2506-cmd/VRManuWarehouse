@@ -81,11 +81,11 @@ public sealed class XRHandBoxGrab : MonoBehaviour
         {
             if (held != null) TrackInspectionRotation();
 
-            if (scanPressed && !wasScanPressed && IsNearStation("Barcode terminal", .34f))
+            if (scanPressed && !wasScanPressed && IsNearStation(active, "Barcode terminal", .34f))
                 active.ConfirmRingScan();
 
             if (gradePressed && !wasGradePressed)
-                active.TrySelectDispositionAtHand();
+                active.TrySelectDispositionAtHand(handVisual.position);
 
             if (repackPressed && !wasRepackPressed)
                 active.TryRepackToolContact();
@@ -109,27 +109,29 @@ public sealed class XRHandBoxGrab : MonoBehaviour
         return null;
     }
 
-    bool IsNearStation(string stationName, float radius)
+    bool IsNearStation(XRHandBoxGrab active, string stationName, float radius)
     {
-        if (handVisual == null || held == null) return false;
-        Transform station = FindStationObject(held.transform.parent, stationName);
+        if (handVisual == null || active == null || active.held == null) return false;
+        Transform station = FindStationObject(active.held.transform.parent, stationName);
         return station != null && Vector3.Distance(handVisual.position, station.position) <= radius;
     }
 
-    void TrySelectDispositionAtHand()
+    void TrySelectDispositionAtHand(Vector3 actingHandPosition)
     {
-        if (cycleRecorder == null || held == null || handVisual == null ||
-            !scanConfirmed || cycleRecorder.InspectionTurns < 3) return;
+        XRHandBoxGrab active = FindActiveGrab();
+        if (active == null || active.cycleRecorder == null || active.held == null ||
+            !active.scanConfirmed || active.cycleRecorder.InspectionTurns < 3) return;
 
-        Transform cell = held.transform.parent;
+        Transform cell = active.held.transform.parent;
         string[] bins = { "Outfeed tote", "REFURBISHMENT_BIN", "QUARANTINE_BIN" };
         string[] grades = { "A", "B", "C" };
         for (int i = 0; i < bins.Length; i++)
         {
             Transform target = FindStationObject(cell, bins[i]);
-            if (target == null || HorizontalDistance(handVisual.position, target.position) > .52f)
+            if (target == null || HorizontalDistance(actingHandPosition, target.position) > .52f)
                 continue;
-            if (cycleRecorder.SelectGrade(grades[i]))
+            if (active.cycleRecorder.SelectGrade(grades[i]))
+                active.cycleRecorder.RegisterPhase("DISPOSITION_BIN_CONTACT_" + grades[i]);
                 Debug.Log("[OCRA Returns XR] Grade " + grades[i] + " selected at its physical disposition bin.", this);
             return;
         }
