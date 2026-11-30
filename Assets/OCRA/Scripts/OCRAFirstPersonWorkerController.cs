@@ -1118,21 +1118,19 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         Vector3 outward = sideAxis * (left ? -1f : 1f);
         float halfWidth = Mathf.Abs(sideAxis.x) * bounds.extents.x
                         + Mathf.Abs(sideAxis.z) * bounds.extents.z;
-        // Place the palm at the vertical centre of each opposing side face.
-        // The four fingers extend toward the front/back edges of the carton;
-        // they do NOT hang down like claws or reach underneath the base.
-        // Keep the palm shell outside the carton: its local-Z half-depth is
-        // 8 mm and the proximal finger pads need a few mm to close onto the
-        // face without starting embedded in the collider.
-        float palmClearance = .014f;
-        position = bounds.center + outward * (halfWidth + palmClearance);
+        // Keep the whole hand on the OUTSIDE of the carton and above its
+        // lower edge. The palm is deliberately placed in the upper third:
+        // fingers can curl down the side face without their fingertips entering
+        // the tote floor or inspection bench.
+        const float palmClearance = .028f;
+        float palmHeight = Mathf.Max(0f, bounds.extents.y * .48f);
+        position = bounds.center + outward * (halfWidth + palmClearance)
+                 + Vector3.up * palmHeight;
 
-        // Anatomical side grip: the palm normal (+Z) faces the carton, the
-        // fingers (+Y) point DOWN its side face, and the wrist heel (-Y) points
-        // UP toward the operator. This is essential: a horizontal finger axis
-        // makes the forearm run sideways through the inspection bench.
-        position = bounds.center + outward * (halfWidth + .018f)
-                 + Vector3.up * .018f;
+        // Local +Z is the gripping surface and faces inward at the carton.
+        // Local +Y points down the carton side; the wrist heel (-Y) points up
+        // to the elbow. This makes the hand a vertical side power-grip, not a
+        // horizontal claw hidden behind the carton.
         rotation = Quaternion.LookRotation(-outward, Vector3.down);
     }
 
@@ -1588,12 +1586,15 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         // Keep the elbow slightly outside and above the direct shoulder-wrist
         // line: a modest bend, not the exaggerated raised elbow that pushed
         // the sleeves into the product/bench during a reach.
-        // Bend the elbow in WORLD up, not camera up: the camera pitches
-        // down during inspection and its up vector tilts the elbow toward the
-        // bench. World-up keeps the entire forearm chain above the worktop.
+        // Route the arm ABOVE the inspection surface. A small elbow offset
+        // left the forearm almost straight from shoulder to a low side-grip,
+        // so the sleeve visibly cut through the bench in the Game view. Raise
+        // the elbow substantially and bias it outward to create a clear,
+        // human-like two-segment approach over the worktop.
         Vector3 elbowWorld = midWorld
-            + Vector3.up * .055f
-            + workerCamera.transform.right * (left ? -.035f : .035f);
+            + Vector3.up * .22f
+            + workerCamera.transform.right * (left ? -.075f : .075f)
+            + workerCamera.transform.forward * .035f;
         Vector3 elbowPoint = workerCamera.transform.InverseTransformPoint(elbowWorld);
         Vector3 wrist = workerCamera.transform.InverseTransformPoint(wristWorld);
         PositionArm(upper, shoulder, elbowPoint, .032f);
