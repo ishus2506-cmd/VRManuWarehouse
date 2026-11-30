@@ -677,6 +677,14 @@ public static class OCRA_2026_ScopeRepair
                 Undo.DestroyObjectImmediate(t.gameObject);
                 continue;
             }
+            if (t.name == "Packing parts tray left" || t.name == "Packing dunnage tray right")
+            {
+                Undo.RecordObject(t, "Seat packing consumables tray on bench");
+                Vector3 trayPosition = t.position;
+                trayPosition.y = 1.105f; // tray bottom rests on the 0.98 m bench surface
+                t.position = trayPosition;
+                continue;
+            }
 
             // Existing measurement boundaries and hazard strips were raised 3–6 cm
             // above the slab. Convert them into flush floor tape instead of hovering.
@@ -706,7 +714,7 @@ public static class OCRA_2026_ScopeRepair
                 }
                 else
                 {
-                    p.y = .012f;
+                    p.y = .008f;
                     scale.y = Mathf.Min(scale.y, .016f);
                 }
                 t.position = p;
@@ -792,10 +800,16 @@ public static class OCRA_2026_ScopeRepair
             // Tape and label consumables are mounted directly to their existing stations.
             CreateCellCylinder(cell, "Tape roll mounted on dispenser",
                 new Vector3(.82f,1.34f,-.25f), new Vector3(.105f,.06f,.105f), amberMat, fixtureRoot);
+            // Dedicated label printer: pedestal touches the bench, printer body sits
+            // on the pedestal, and the label-stock roll rests on the printer housing.
+            CreateCellBox(cell, "Label printer mounting pedestal", new Vector3(-.35f,1.10f,-.40f),
+                new Vector3(.12f,.24f,.12f), dark, fixtureRoot);
+            CreateCellBox(cell, "Label printer housing", new Vector3(-.35f,1.34f,-.40f),
+                new Vector3(.34f,.24f,.24f), inspectMat, fixtureRoot);
+            CreateCellBox(cell, "Label printer output slot", new Vector3(-.35f,1.22f,-.27f),
+                new Vector3(.24f,.025f,.01f), dark, fixtureRoot);
             CreateCellCylinder(cell, "Label stock roll mounted on printer",
-                new Vector3(-.82f,1.53f,-.30f), new Vector3(.065f,.055f,.065f), lightMat, fixtureRoot);
-            CreateCellBox(cell, "Label printer output slot", new Vector3(-.82f,1.19f,-.22f),
-                new Vector3(.24f,.025f,.10f), dark, fixtureRoot);
+                new Vector3(-.35f,1.515f,-.40f), new Vector3(.065f,.055f,.065f), lightMat, fixtureRoot);
 
             // Raised source and A-restock stands are supported all the way to the slab.
             // Remove the obsolete single scissor prop (handled in marker cleanup) and use
