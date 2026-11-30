@@ -136,7 +136,7 @@ public static class OCRAWarehouseBuilder
 
     static void ZoneBoundary(string name, Vector3 center, float width, float depth, Material marking)
     {
-        float y = .045f;
+        float y = .009f;
         Box(name + " floor boundary front", new Vector3(center.x, y, center.z - depth * .5f),
             new Vector3(width, .018f, .045f), marking);
         Box(name + " floor boundary rear", new Vector3(center.x, y, center.z + depth * .5f),
@@ -158,25 +158,25 @@ public static class OCRAWarehouseBuilder
         }
         // Inspection bench with scale, scan post, reject chute and quality status lights.
         Bench("Inspection bench",new Vector3(-5,.9f,-7),new Vector3(3.2f,.12f,1.25f));
-        Box("Industrial weighing scale",new Vector3(-5.45f,1.04f,-7),new Vector3(.72f,.10f,.65f),stainless);
-        Box("Barcode scanner pedestal",new Vector3(-4.0f,1.35f,-7.35f),new Vector3(.12f,.65f,.12f),darkSteel);
+        Box("Industrial weighing scale",new Vector3(-5.45f,1.01f,-7),new Vector3(.72f,.10f,.65f),stainless);
+        Box("Barcode scanner pedestal",new Vector3(-4.0f,1.285f,-7.35f),new Vector3(.12f,.65f,.12f),darkSteel);
         Box("Barcode scanner head",new Vector3(-4.0f,1.68f,-7.35f),new Vector3(.28f,.16f,.22f),red);
         // Open-top reject tote rests directly on the inspection bench; its floor is
         // aligned with the bench top rather than being a solid floating red block.
-        Box("Reject tote bottom",new Vector3(-5.9f,1.055f,-7.65f),new Vector3(.65f,.07f,.55f),red);
-        Box("Reject tote front wall",new Vector3(-5.9f,1.22f,-7.91f),new Vector3(.65f,.33f,.035f),red);
-        Box("Reject tote rear wall",new Vector3(-5.9f,1.22f,-7.39f),new Vector3(.65f,.33f,.035f),red);
-        Box("Reject tote left wall",new Vector3(-6.2075f,1.22f,-7.65f),new Vector3(.035f,.33f,.49f),red);
-        Box("Reject tote right wall",new Vector3(-5.5925f,1.22f,-7.65f),new Vector3(.035f,.33f,.49f),red);
+        Box("Reject tote bottom",new Vector3(-5.9f,.995f,-7.65f),new Vector3(.65f,.07f,.55f),red);
+        Box("Reject tote front wall",new Vector3(-5.9f,1.16f,-7.91f),new Vector3(.65f,.33f,.035f),red);
+        Box("Reject tote rear wall",new Vector3(-5.9f,1.16f,-7.39f),new Vector3(.65f,.33f,.035f),red);
+        Box("Reject tote left wall",new Vector3(-6.2075f,1.16f,-7.65f),new Vector3(.035f,.33f,.49f),red);
+        Box("Reject tote right wall",new Vector3(-5.5925f,1.16f,-7.65f),new Vector3(.035f,.33f,.49f),red);
 
         // Task light is now a real bench-mounted fixture: two uprights bolted to
         // the rear edge of the bench carry the crossbar. No unsupported white rod.
-        Box("Inspection task light left foot",new Vector3(-6.12f,1.045f,-7.52f),new Vector3(.16f,.05f,.16f),darkSteel);
-        Box("Inspection task light right foot",new Vector3(-3.88f,1.045f,-7.52f),new Vector3(.16f,.05f,.16f),darkSteel);
-        Box("Inspection task light left upright",new Vector3(-6.12f,1.44f,-7.52f),new Vector3(.055f,.78f,.055f),steel);
-        Box("Inspection task light right upright",new Vector3(-3.88f,1.44f,-7.52f),new Vector3(.055f,.78f,.055f),steel);
-        Box("Inspection task light crossbar",new Vector3(-5.0f,1.84f,-7.52f),new Vector3(2.32f,.07f,.10f),darkSteel);
-        Box("Inspection task light diffuser",new Vector3(-5.0f,1.79f,-7.52f),new Vector3(2.12f,.035f,.075f),white);
+        Box("Inspection task light left foot",new Vector3(-6.12f,.985f,-7.52f),new Vector3(.16f,.05f,.16f),darkSteel);
+        Box("Inspection task light right foot",new Vector3(-3.88f,.985f,-7.52f),new Vector3(.16f,.05f,.16f),darkSteel);
+        Box("Inspection task light left upright",new Vector3(-6.12f,1.375f,-7.52f),new Vector3(.055f,.78f,.055f),steel);
+        Box("Inspection task light right upright",new Vector3(-3.88f,1.375f,-7.52f),new Vector3(.055f,.78f,.055f),steel);
+        Box("Inspection task light crossbar",new Vector3(-5.0f,1.80f,-7.52f),new Vector3(2.32f,.07f,.10f),darkSteel);
+        Box("Inspection task light diffuser",new Vector3(-5.0f,1.77f,-7.52f),new Vector3(2.12f,.035f,.075f),white);
         // Powered roller conveyor path: inbound transfer to feed buffer, then pack line.
         ConveyorRun("Inbound powered roller conveyor",new Vector3(-12,.78f,-2.5f),new Vector3(9,0,0),1.0f);
         ConveyorRun("Transfer conveyor",new Vector3(-3,.78f,-2.5f),new Vector3(0,0,5.5f),1.0f);
@@ -839,9 +839,9 @@ public static class OCRAWarehouseBuilder
         // Distinct visible pinch / crush hazard locations at conveyor transfers.
         foreach (float x in new float[] { -3f, 9f, 13.2f })
         {
-            Box("Conveyor pinch hazard yellow black floor marking", new Vector3(x, .075f, 2.45f),
+            Box("Conveyor pinch hazard yellow black floor marking", new Vector3(x, .0175f, 2.45f),
                 new Vector3(.9f, .035f, .22f), safetyYellow);
-            Box("Conveyor pinch hazard black stripe", new Vector3(x, .098f, 2.45f),
+            Box("Conveyor pinch hazard black stripe", new Vector3(x, .045f, 2.45f),
                 new Vector3(.12f, .02f, .24f), darkSteel);
             var hz = new GameObject("HAZARD_VOLUME_CONVEYOR_PINCH");
             hz.transform.SetParent(root, false);
@@ -853,10 +853,10 @@ public static class OCRAWarehouseBuilder
         }
 
         // Slip/trip and manual-handling boundary markers around the pack-cell approach.
-        Box("Keep-clear floor boundary", new Vector3(7f, .07f, -2.15f), new Vector3(13f, .025f, .08f), red);
-        Box("Keep-clear floor boundary", new Vector3(7f, .07f, 4.5f), new Vector3(13f, .025f, .08f), red);
-        Box("Trip hazard floor marker", new Vector3(-5f, .065f, -4.0f), new Vector3(1.1f, .025f, .16f), safetyYellow);
-        Box("Trip hazard floor marker", new Vector3(15.8f, .065f, -4.0f), new Vector3(1.1f, .025f, .16f), safetyYellow);
+        Box("Keep-clear floor boundary", new Vector3(7f, .0125f, -2.15f), new Vector3(13f, .025f, .08f), red);
+        Box("Keep-clear floor boundary", new Vector3(7f, .0125f, 4.5f), new Vector3(13f, .025f, .08f), red);
+        Box("Trip hazard floor marker", new Vector3(-5f, .0125f, -4.0f), new Vector3(1.1f, .025f, .16f), safetyYellow);
+        Box("Trip hazard floor marker", new Vector3(15.8f, .0125f, -4.0f), new Vector3(1.1f, .025f, .16f), safetyYellow);
 
         // Runtime exposure monitor samples hand height and reach proxy; not a validated OCRA score.
         var monitorRoot = new GameObject("OCRA_EXPOSURE_MONITOR");
@@ -871,12 +871,12 @@ public static class OCRAWarehouseBuilder
         Box("MAIN_GREEN_PEDESTRIAN_SPINE",new Vector3(0,.025f,-12.0f),new Vector3(39,.05f,1.6f),green);
         for(int x=-19;x<=19;x+=2)
         {
-            Box("Walkway edge marking",new Vector3(x,.06f,-11.12f),new Vector3(1.1f,.025f,.07f),white);
-            Box("Walkway edge marking",new Vector3(x,.06f,-12.88f),new Vector3(1.1f,.025f,.07f),white);
+            Box("Walkway edge marking",new Vector3(x,.0375f,-11.12f),new Vector3(1.1f,.025f,.07f),white);
+            Box("Walkway edge marking",new Vector3(x,.0375f,-12.88f),new Vector3(1.1f,.025f,.07f),white);
         }
         Label("PEDESTRIAN ONLY  /  KEEP CLEAR",new Vector3(0,.08f,-12),new Vector3(90,0,0),.18f,Color.white);
         // Marked pedestrian crossings across conveyor transfer route.
-        for(int i=0;i<7;i++) Box("Zebra crossing stripe",new Vector3(-1.5f+i*.5f,.065f,-4.8f),new Vector3(.22f,.025f,1.4f),white);
+        for(int i=0;i<7;i++) Box("Zebra crossing stripe",new Vector3(-1.5f+i*.5f,.0125f,-4.8f),new Vector3(.22f,.025f,1.4f),white);
         // Fixed conveyor guard arranged PARALLEL to the pack-feed belt.
         // The previous single transverse fence visually cut across the production route.
         // The belt centreline is z=3.0 m; belt width is 1.0 m. Guard panels sit outside
@@ -948,7 +948,7 @@ public static class OCRAWarehouseBuilder
             Cylinder("Stack light green",new Vector3(x,2.28f,4.2f),new Vector3(.12f,.12f,.12f),green);
         }
         // Hazard floor hatching around machinery; visually distinct from the pedestrian lane.
-        for(int i=0;i<18;i++) Box("Yellow hazard hatch",new Vector3(-1+i*.75f,.07f,5.15f),new Vector3(.28f,.025f,.08f),safetyYellow);
+        for(int i=0;i<18;i++) Box("Yellow hazard hatch",new Vector3(-1+i*.75f,.0125f,5.15f),new Vector3(.28f,.025f,.08f),safetyYellow);
         Label("PPE REQUIRED",new Vector3(-18,3.4f,14.82f),new Vector3(0,180,0),.25f,Color.red);
         Label("MANUAL HANDLING CELL  /  5 kg TEST LOAD",new Vector3(7,3.4f,14.82f),new Vector3(0,180,0),.22f,Color.black);
         Label("NO VEHICLE ROUTE THROUGH OCRA CELL",new Vector3(17,3.4f,14.82f),new Vector3(0,180,0),.18f,Color.red);
@@ -964,9 +964,9 @@ public static class OCRAWarehouseBuilder
         Box("Runtime OCRA access gate right post",new Vector3(.55f,.70f,-1.8f),new Vector3(.08f,1.4f,.08f),green);
         Label("CONTROLLED ACCESS",new Vector3(7,1.8f,-1.8f),new Vector3(0,0,0),.13f,Color.black);
         // Fire extinguishers and first-aid station.
-        Box("Fire extinguisher cabinet",new Vector3(-19,1.0f,12.8f),new Vector3(.65f,1.4f,.3f),red);
+        Box("Fire extinguisher cabinet",new Vector3(-19,1.0f,14.70f),new Vector3(.65f,1.4f,.3f),red);
         Label("FIRE",new Vector3(-19,1.85f,12.6f),new Vector3(0,0,0),.12f,Color.red);
-        Box("First aid station",new Vector3(19,1.0f,12.8f),new Vector3(.75f,1.3f,.3f),green);
+        Box("First aid station",new Vector3(19,1.0f,14.70f),new Vector3(.75f,1.3f,.3f),green);
         Label("FIRST AID",new Vector3(19,1.8f,12.6f),new Vector3(0,0,0),.12f,Color.green);
     }
     static void BuildLighting()
