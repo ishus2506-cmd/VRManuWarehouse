@@ -510,7 +510,7 @@ public static class OCRA_2026_ScopeRepair
             Rigidbody rb = t.GetComponent<Rigidbody>();
             if (rb == null) rb = Undo.AddComponent<Rigidbody>(t.gameObject);
             Undo.RecordObject(rb, "Set bounded carton mass and stable collision");
-            rb.mass = .5f;
+            rb.mass = .65f;
             rb.useGravity = true;
             rb.interpolation = RigidbodyInterpolation.Interpolate;
             rb.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
