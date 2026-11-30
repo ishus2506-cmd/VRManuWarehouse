@@ -798,6 +798,8 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         leftXRHandArticulation?.SetIgnoredObject(null);
         rightTrackedHandVisual?.SetIgnoredObject(null);
         leftTrackedHandVisual?.SetIgnoredObject(null);
+        rightTrackedHandVisual?.SetIgnoredObject(null);
+        leftTrackedHandVisual?.SetIgnoredObject(null);
         rightXRHandArticulation?.SetGrip(0f);
         leftXRHandArticulation?.SetGrip(0f);
         UpdateXRArmGeometry();
@@ -905,6 +907,8 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         xrHoldingHand = null;
         rightXRHandArticulation?.SetIgnoredObject(null);
         leftXRHandArticulation?.SetIgnoredObject(null);
+        rightTrackedHandVisual?.SetIgnoredObject(null);
+        leftTrackedHandVisual?.SetIgnoredObject(null);
         rightXRHandArticulation?.ResetVisualPose();
         leftXRHandArticulation?.ResetVisualPose();
         rightXRHandArticulation?.SetGrip(0f);
@@ -1099,6 +1103,8 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         yield return ReturnHandsToRest(.20f);
         rightXRHandArticulation?.SetIgnoredObject(null);
         leftXRHandArticulation?.SetIgnoredObject(null);
+        rightTrackedHandVisual?.SetIgnoredObject(null);
+        leftTrackedHandVisual?.SetIgnoredObject(null);
         actionBusy = false;
     }
 
