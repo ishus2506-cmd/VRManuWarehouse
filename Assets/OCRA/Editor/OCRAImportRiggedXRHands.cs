@@ -21,7 +21,7 @@ public static class OCRAImportRiggedXRHands
     public static void EnsureRiggedHandsImported()
     {
         UnityEditor.PackageManager.PackageInfo[] packages = UnityEditor.PackageManager.PackageInfo.GetAllRegisteredPackages();
-        UnityEditor.PackageManager.PackageInfo handsPackage = null;
+        UnityEditor.PackageManager.UnityEditor.PackageManager.PackageInfo handsPackage = null;
         foreach (UnityEditor.PackageManager.PackageInfo package in packages)
         {
             if (package != null && package.name == "com.unity.xr.hands")
