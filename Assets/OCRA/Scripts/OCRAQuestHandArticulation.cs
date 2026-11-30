@@ -16,6 +16,9 @@ public sealed class OCRAQuestHandArticulation : MonoBehaviour
     Transform[][] fingerJoints = new Transform[5][];
     static readonly float[] FingerBend = { 40f, 55f, 35f };
     Transform visualRoot;
+    bool visualPoseOverride;
+    Vector3 visualPosePosition;
+    Quaternion visualPoseRotation = Quaternion.identity;
     Transform palm;
     Transform forearm;
     Transform wristCuff;
@@ -68,6 +71,48 @@ public sealed class OCRAQuestHandArticulation : MonoBehaviour
         return visualRoot != null
             ? visualRoot.TransformPoint(new Vector3(0f, 0f, -.247f))
             : transform.position;
+    }
+
+    public Vector3 GetVisualWorldPosition()
+    {
+        return visualRoot != null ? visualRoot.position : transform.position;
+    }
+
+    public Quaternion GetVisualWorldRotation()
+    {
+        return visualRoot != null ? visualRoot.rotation : transform.rotation;
+    }
+
+    // Inspection uses both hands to support the carton while it is turned.
+    // The controller anchors remain tracked; only the rendered glove roots are
+    // blended onto the two physical support points and then returned to tracking.
+    public void SetVisualPoseWorld(Vector3 position, Quaternion rotation)
+    {
+        if (visualRoot == null) return;
+        visualPoseOverride = true;
+        visualPosePosition = position;
+        visualPoseRotation = rotation;
+        visualRoot.SetPositionAndRotation(position, rotation);
+    }
+
+    public void ResetVisualPose()
+    {
+        visualPoseOverride = false;
+        if (visualRoot == null) return;
+        visualRoot.localPosition = Vector3.zero;
+        visualRoot.localRotation = Quaternion.identity;
+    }
+
+    void LateUpdate()
+    {
+        if (visualRoot == null) return;
+        if (visualPoseOverride)
+            visualRoot.SetPositionAndRotation(visualPosePosition, visualPoseRotation);
+        else
+        {
+            visualRoot.localPosition = Vector3.zero;
+            visualRoot.localRotation = Quaternion.identity;
+        }
     }
 
     void Update()
