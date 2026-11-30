@@ -1132,12 +1132,26 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         Bounds itemBounds = GetBoxBounds(box);
         float halfY = itemBounds.extents.y;
         if (returnsStage == 0)
-            return new Vector3(-5.45f, 1.06f + halfY + .012f, -7.0f);
+        {
+            // The inspection scale's actual top face is the support datum.
+            // The old fixed 1.06 m centre placed every product 100 mm above
+            // the 0.96 m bench, visibly floating after release.
+            GameObject scale = GameObject.Find("Industrial weighing scale");
+            float supportTop = .96f;
+            if (scale != null)
+            {
+                Collider supportCollider = scale.GetComponentInChildren<Collider>();
+                Renderer supportRenderer = scale.GetComponentInChildren<Renderer>();
+                if (supportCollider != null) supportTop = supportCollider.bounds.max.y;
+                else if (supportRenderer != null) supportTop = supportRenderer.bounds.max.y;
+            }
+            return new Vector3(-5.45f, supportTop + halfY + .006f, -7.0f);
+        }
         if (returnsStage == 4)
         {
             float z = selectedDisposition == 0 ? -7.48f :
                       selectedDisposition == 1 ? -7.00f : -6.52f;
-            return new Vector3(-3.98f, 1.02f + halfY + .012f, z);
+            return new Vector3(-3.98f, 1.02f + halfY + .006f, z);
         }
         Debug.LogError("[Returns] Invalid placement state.",this);
         return box.transform.position;
