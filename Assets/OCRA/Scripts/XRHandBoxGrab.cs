@@ -91,7 +91,7 @@ public sealed class XRHandBoxGrab : MonoBehaviour
                 active.TryConfirmWeightAtHand();
 
             if (gradePressed && !wasGradePressed)
-                active.TrySelectDispositionAtHand(handVisual != null ? handVisual.position : active.handVisual.position);
+                active.TrySelectDispositionAtHand(GetInteractionPosition());
 
             if (repackPressed && !wasRepackPressed)
                 active.TryRepackToolContact(handVisual != null ? handVisual.position : active.handVisual.position);
@@ -120,7 +120,7 @@ public sealed class XRHandBoxGrab : MonoBehaviour
     {
         if (handVisual == null || active == null || active.held == null) return false;
         Transform station = FindStationObject(active.held.transform.parent, stationName);
-        return station != null && Vector3.Distance(handVisual.position, station.position) <= radius;
+        return station != null && Vector3.Distance(GetInteractionPosition(), station.position) <= radius;
     }
 
     void TrySelectDispositionAtHand(Vector3 actingHandPosition)
@@ -210,12 +210,24 @@ public sealed class XRHandBoxGrab : MonoBehaviour
         return Vector3.Distance(a, b);
     }
 
+    Vector3 GetInteractionPosition()
+    {
+        return fingerVisual != null ? fingerVisual.InteractionPosition :
+            handVisual != null ? handVisual.position : transform.position;
+    }
+
+    Quaternion GetInteractionRotation()
+    {
+        return fingerVisual != null ? fingerVisual.InteractionRotation :
+            handVisual != null ? handVisual.rotation : transform.rotation;
+    }
+
     void FixedUpdate()
     {
         if (held == null || heldBody == null || handVisual == null) return;
 
-        Vector3 targetPosition = handVisual.TransformPoint(localHoldOffset);
-        Quaternion targetRotation = handVisual.rotation * localHoldRotation;
+        Vector3 targetPosition = GetInteractionPosition() + GetInteractionRotation() * localHoldOffset;
+        Quaternion targetRotation = GetInteractionRotation() * localHoldRotation;
         float blend = 1f - Mathf.Exp(-trackingFollowSharpness * Time.fixedDeltaTime);
         Vector3 nextPosition = Vector3.Lerp(heldBody.position, targetPosition, blend);
         Quaternion nextRotation = Quaternion.Slerp(heldBody.rotation, targetRotation, blend);
@@ -226,7 +238,9 @@ public sealed class XRHandBoxGrab : MonoBehaviour
     void TryGrab()
     {
         if (handVisual == null) return;
-        Collider[] hits = Physics.OverlapSphere(handVisual.position, grabRadius, grabbableMask,
+        Vector3 interactionPosition = GetInteractionPosition();
+        Quaternion interactionRotation = GetInteractionRotation();
+        Collider[] hits = Physics.OverlapSphere(interactionPosition, grabRadius, grabbableMask,
             QueryTriggerInteraction.Ignore);
         float best = float.MaxValue;
         OCRABox candidate = null;
@@ -235,7 +249,7 @@ public sealed class XRHandBoxGrab : MonoBehaviour
         {
             OCRABox box = hit.GetComponentInParent<OCRABox>();
             if (box == null || box.held) continue;
-            float distance = (box.transform.position - handVisual.position).sqrMagnitude;
+            float distance = (box.transform.position - interactionPosition).sqrMagnitude;
             if (distance < best) { best = distance; candidate = box; }
         }
         if (candidate == null) return;
@@ -253,8 +267,8 @@ public sealed class XRHandBoxGrab : MonoBehaviour
         heldBody.interpolation = RigidbodyInterpolation.Interpolate;
         heldBody.collisionDetectionMode = CollisionDetectionMode.ContinuousSpeculative;
         heldBody.isKinematic = true;
-        localHoldOffset = handVisual.InverseTransformPoint(held.transform.position);
-        localHoldRotation = Quaternion.Inverse(handVisual.rotation) * held.transform.rotation;
+        localHoldOffset = Quaternion.Inverse(interactionRotation) * (held.transform.position - interactionPosition);
+        localHoldRotation = Quaternion.Inverse(interactionRotation) * held.transform.rotation;
 
         inspectionRotationDegrees = 0f;
         tapePickupRecorded = false;
@@ -280,7 +294,7 @@ public sealed class XRHandBoxGrab : MonoBehaviour
         Transform destination = string.IsNullOrEmpty(binName) ? null : FindSiblingTote(binName);
         bool ready = cycleRecorder != null && cycleRecorder.IsReadyForPlacement;
         bool destinationReady = ready && destination != null &&
-            HorizontalDistance(handVisual.position, destination.position) <= destinationReleaseRadius;
+            HorizontalDistance(GetInteractionPosition(), destination.position) <= destinationReleaseRadius;
 
         if (destinationReady)
         {
