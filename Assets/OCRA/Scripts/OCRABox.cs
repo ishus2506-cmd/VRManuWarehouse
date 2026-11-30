@@ -1,22 +1,29 @@
 using UnityEngine;
 
 /// <summary>
-/// Individually tracked returned product used by the manual returns-inspection study.
-/// Mass, test outcome and damage class are controlled scenario parameters, not OCRA thresholds.
+/// Tracked handling unit for the OCRA warehouse scenarios. Legacy order fields remain
+/// for serialized-scene compatibility; the active study uses return-inspection fields.
 /// </summary>
 [RequireComponent(typeof(Rigidbody), typeof(Collider))]
 public sealed class OCRABox : MonoBehaviour
 {
     [Min(0.1f)] public float massKg = 1.2f;
-    public string returnId = "RET-0001";
+
+    [Header("Legacy order identity (kept for scene/script compatibility)")]
+    public string customerOrderId = "ORD-A-001";
     public string skuCode = "ELEC-01";
+    [Min(1)] public int orderLineNumber = 1;
     public bool availableForPicking = true;
+    public bool consolidated;
+
+    [Header("Returns inspection")]
+    public string returnId = "RET-0001";
     public bool held;
     public bool inspectionComplete;
     public bool functionalTestComplete;
     public bool functionalTestPass = true;
     public bool severeDamage;
-    [Range(0, 2)] public int disposition = -1; // 0 restock, 1 rework, 2 recycle
+    [Range(-1, 2)] public int disposition = -1; // 0 restock, 1 rework, 2 recycle
     public bool processed;
 
     void Awake()
