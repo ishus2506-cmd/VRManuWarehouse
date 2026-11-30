@@ -360,8 +360,6 @@ public class OCRAProductionLineController : MonoBehaviour
 
         ConfigurePackingWorkcell("PACK_CELL_A");
         ConfigurePackingWorkcell("PACK_CELL_B");
-        BuildSourceBSupport("PACK_CELL_A");
-        BuildSourceBSupport("PACK_CELL_B");
         BuildOrderHandoffSpur();
     }
 
@@ -438,28 +436,6 @@ public class OCRAProductionLineController : MonoBehaviour
         BuildOpenTote(sourceTote, "Infeed");
         BuildOpenTote(destinationTote, "Outfeed");
 
-        // Order consolidation requires products arriving from different picking
-        // locations. Model two physically separate source totes, not two cartons
-        // stacked in one source bin. The worker transfers one SKU from each tote
-        // into the single customer-order tote.
-        Transform sourceToteB = FindChildByName(cell, "Infeed tote B");
-        if (sourceToteB == null)
-        {
-            GameObject secondSource = Instantiate(sourceTote.gameObject, cell, false);
-            secondSource.name = "Infeed tote B";
-            sourceToteB = secondSource.transform;
-            // Place the two order lines side-by-side on the operator-facing
-            // side of the bench. The previous rearward placement hid Source B
-            // behind Source A and made it awkward to reach.
-            sourceToteB.localPosition = sourceTote.localPosition + new Vector3(-1.05f, 0f, 0f);
-            foreach (Transform part in sourceToteB.GetComponentsInChildren<Transform>(true))
-            {
-                if (part.name == "Infeed tote open-bin floor") part.name = "Infeed B tote open-bin floor";
-                else if (part.name == "Infeed tote left wall") part.name = "Infeed B tote left wall";
-                else if (part.name == "Infeed tote right wall") part.name = "Infeed B tote right wall";
-            }
-        }
-
         // The small white face tabs were decorative labels, not grip geometry.
         foreach (Transform child in cell.GetComponentsInChildren<Transform>(true))
         {
@@ -497,11 +473,10 @@ public class OCRAProductionLineController : MonoBehaviour
             box.transform.SetParent(cell, false);
             box.transform.localScale = new Vector3(.36f, .28f, .30f);
             box.transform.localRotation = Quaternion.identity;
-            Transform itemSource = (i % 2 == 0) ? sourceTote : sourceToteB;
             box.transform.localPosition = new Vector3(
-                itemSource.localPosition.x + slots[(i / 2) % 4, 0],
-                itemSource.localPosition.y - .22f + .03f + .14f + .006f,
-                itemSource.localPosition.z + slots[(i / 2) % 4, 1]);
+                sourceTote.localPosition.x + slots[i % 4, 0],
+                sourceTote.localPosition.y - .22f + .03f + .14f + .006f,
+                sourceTote.localPosition.z + slots[i % 4, 1]);
             int cycle;
             workcellOrderCycles.TryGetValue(cell.GetEntityId(), out cycle);
             ConfigureOrderItemIdentity(box, cellName, cycle + 1, i);
@@ -601,9 +576,8 @@ public class OCRAProductionLineController : MonoBehaviour
 
     void ReplenishWorkcellInventory(Transform workcell)
     {
-        Transform sourceA = FindChildByName(workcell, "Infeed tote");
-        Transform sourceB = FindChildByName(workcell, "Infeed tote B");
-        if (sourceA == null || sourceB == null) return;
+        Transform source = FindChildByName(workcell, "Infeed tote");
+        if (source == null) return;
         OCRABox[] boxes = workcell.GetComponentsInChildren<OCRABox>(true);
         float[,] slots = {
             { -.195f, -.165f }, { .195f, -.165f },
@@ -614,11 +588,10 @@ public class OCRAProductionLineController : MonoBehaviour
         {
             if (box == null || index >= itemsPerConsolidatedOrder) continue;
             box.transform.SetParent(workcell, false);
-            Transform itemSource = (index % 2 == 0) ? sourceA : sourceB;
             box.transform.localPosition = new Vector3(
-                itemSource.localPosition.x + slots[(index / 2) % 4, 0],
-                itemSource.localPosition.y - .22f + .03f + .14f + .006f,
-                itemSource.localPosition.z + slots[(index / 2) % 4, 1]);
+                source.localPosition.x + slots[index % 4, 0],
+                source.localPosition.y - .22f + .03f + .14f + .006f,
+                source.localPosition.z + slots[index % 4, 1]);
             box.transform.localRotation = Quaternion.identity;
             int cycle;
             workcellOrderCycles.TryGetValue(workcell.GetEntityId(), out cycle);
@@ -858,38 +831,6 @@ public class OCRAProductionLineController : MonoBehaviour
             new Vector3(.55f, .70f, -1.8f), new Vector3(.08f, 1.4f, .08f), gateMaterial);
     }
 
-    void BuildSourceBSupport(string cellName)
-    {
-        GameObject cellObject = GameObject.Find(cellName);
-        if (cellObject == null) return;
-        Transform cell = cellObject.transform;
-        Transform sourceB = FindChildByName(cell, "Infeed tote B");
-        if (sourceB == null) return;
-
-        string prefix = cellName + " Source B lift";
-        Vector3 centre = sourceB.position;
-        if (GameObject.Find(prefix + " platform") == null)
-            CreateLinePart(transform, prefix + " platform",
-                new Vector3(centre.x, .56f, centre.z), new Vector3(.94f, .10f, .90f),
-                MakeMaterial(prefix + " stainless platform", new Color(.48f, .52f, .55f)));
-        if (GameObject.Find(prefix + " left support") == null)
-            CreateLinePart(transform, prefix + " left support",
-                new Vector3(centre.x - .25f, .30f, centre.z), new Vector3(.07f, .52f, .07f),
-                MakeMaterial(prefix + " support steel", new Color(.12f, .15f, .18f)));
-        if (GameObject.Find(prefix + " right support") == null)
-            CreateLinePart(transform, prefix + " right support",
-                new Vector3(centre.x + .25f, .30f, centre.z), new Vector3(.07f, .52f, .07f),
-                MakeMaterial(prefix + " support steel", new Color(.12f, .15f, .18f)));
-        if (GameObject.Find(prefix + " anchor feet") == null)
-        {
-            Material footMaterial = MakeMaterial(prefix + " anchor feet material", new Color(.28f, .31f, .34f));
-            foreach (int side in new int[] { -1, 1 })
-                CreateLinePart(transform, prefix + " anchor feet",
-                    new Vector3(centre.x + side * .25f, .045f, centre.z),
-                    new Vector3(.18f, .07f, .18f), footMaterial);
-        }
-    }
-
     void SuppressCalibrationClutter()
     {
         // These were temporary reach/mocap visual aids, not production equipment.
@@ -922,19 +863,14 @@ public class OCRAProductionLineController : MonoBehaviour
             GameObject cellObject = GameObject.Find(cellName);
             if (cellObject == null) continue;
             Transform cell = cellObject.transform;
-            Transform sourceA = FindChildByName(cell, "Infeed tote");
-            Transform sourceB = FindChildByName(cell, "Infeed tote B");
+            Transform source = FindChildByName(cell, "Infeed tote");
             Transform destination = FindChildByName(cell, "Outfeed tote");
-            if (sourceA != null)
-                CreateOrderLabel(cell, cellName + " PICK 01 plaque", "PICK 01  |  SKU A",
-                    sourceA.localPosition + new Vector3(0f, .12f, -.44f),
-                    new Color(.62f, .32f, .08f));
-            if (sourceB != null)
-                CreateOrderLabel(cell, cellName + " PICK 02 plaque", "PICK 02  |  SKU B",
-                    sourceB.localPosition + new Vector3(0f, .12f, -.44f),
-                    new Color(.08f, .28f, .62f));
+            if (source != null)
+                CreateOrderLabel(cell, cellName + " source tote plaque", "SOURCE TOTE  |  ORDER ITEMS",
+                    source.localPosition + new Vector3(0f, .12f, -.44f),
+                    new Color(.18f, .27f, .34f));
             if (destination != null)
-                CreateOrderLabel(cell, cellName + " CUSTOMER ORDER plaque", "CUSTOMER ORDER TOTE",
+                CreateOrderLabel(cell, cellName + " customer order plaque", "CUSTOMER ORDER TOTE",
                     destination.localPosition + new Vector3(0f, .12f, -.44f),
                     new Color(.08f, .38f, .20f));
         }
