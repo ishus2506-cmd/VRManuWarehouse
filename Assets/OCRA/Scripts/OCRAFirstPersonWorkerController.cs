@@ -105,15 +105,11 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         }
         workCycleRecorder.taskId = "Manual_Returns_Inspection_Test_Disposition";
         workCycleRecorder.condition = "Fixed_Inspection_Workstation";
-        if (leftTrackedHand == null || rightTrackedHand == null)
+        questTrackingRig = GetComponent<QuestTrackingRig>();
+        if (questTrackingRig != null)
         {
-            var q = GetComponent<QuestTrackingRig>();
-            if (q != null)
-            {
-                questTrackingRig = q;
-                leftTrackedHand = q.leftHand;
-                rightTrackedHand = q.rightHand;
-            }
+            if (leftTrackedHand == null) leftTrackedHand = questTrackingRig.leftHand;
+            if (rightTrackedHand == null) rightTrackedHand = questTrackingRig.rightHand;
         }
 
         // Preserve the existing trigger capsule and kinematic Rigidbody because safety-zone
