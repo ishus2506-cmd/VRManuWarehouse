@@ -428,9 +428,9 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         Renderer[] visuals = trackedHand.GetComponentsInChildren<Renderer>(true);
         foreach (Renderer visual in visuals)
         {
-            if (visual == null || visual.transform == trackedHand) continue;
-            // Do not disable any renderer belonging to our procedural glove if
-            // this method is called again after the glove has been created.
+            if (visual == null) continue;
+            // The controller mesh can be on the tracked anchor itself or on a
+            // child. Hide both; preserve only the procedural OCRA glove meshes.
             if (visual.transform.name.StartsWith("OCRA_QUEST_")) continue;
             visual.enabled = false;
         }
