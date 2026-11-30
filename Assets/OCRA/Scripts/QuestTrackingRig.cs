@@ -66,18 +66,26 @@ public sealed class QuestTrackingRig : MonoBehaviour
         // Fall back to the XR Hands subsystem root pose so grab-distance checks,
         // forearm placement and the worker's tracked wrist anchors remain valid.
         if (node == XRNode.Head) return false;
-        var subsystems = new List<XRHandSubsystem>();
-        SubsystemManager.GetSubsystems(subsystems);
-        foreach (XRHandSubsystem subsystem in subsystems)
+        if (cachedHandSubsystem == null || !cachedHandSubsystem.running)
         {
-            if (subsystem == null || !subsystem.running) continue;
-            XRHand hand = left ? subsystem.leftHand : subsystem.rightHand;
-            if (!hand.isTracked) continue;
-            Pose pose = hand.rootPose;
-            target.localPosition = pose.position;
-            target.localRotation = pose.rotation;
-            return true;
+            cachedHandSubsystem = null;
+            handSubsystems.Clear();
+            SubsystemManager.GetSubsystems(handSubsystems);
+            foreach (XRHandSubsystem subsystem in handSubsystems)
+            {
+                if (subsystem != null && subsystem.running)
+                {
+                    cachedHandSubsystem = subsystem;
+                    break;
+                }
+            }
         }
-        return false;
+        if (cachedHandSubsystem == null) return false;
+        XRHand hand = left ? cachedHandSubsystem.leftHand : cachedHandSubsystem.rightHand;
+        if (!hand.isTracked) return false;
+        Pose pose = hand.rootPose;
+        target.localPosition = pose.position;
+        target.localRotation = pose.rotation;
+        return true;
     }
 }
