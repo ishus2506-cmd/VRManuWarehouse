@@ -73,6 +73,7 @@ public class OCRAProductionLineController : MonoBehaviour
         EnsureDesktopWorkerController();
         ConfigurePackingWorkcells();
         RepairWorkcellFixtures();
+        RepairInspectionFixtures();
         RepairConveyorBufferTotes();
         RepairAccessGate();
 
@@ -725,6 +726,45 @@ public class OCRAProductionLineController : MonoBehaviour
         Renderer renderer = part.GetComponent<Renderer>();
         if (renderer != null) renderer.sharedMaterial = material;
         return part;
+    }
+
+    void RepairInspectionFixtures()
+    {
+        SetWorldPositionY("Industrial weighing scale", 1.01f);
+        SetWorldPositionY("Barcode scanner pedestal", 1.285f);
+        SetWorldPositionY("Reject tote bottom", .995f);
+        SetWorldPositionY("Reject tote front wall", 1.16f);
+        SetWorldPositionY("Reject tote rear wall", 1.16f);
+        SetWorldPositionY("Reject tote left wall", 1.16f);
+        SetWorldPositionY("Reject tote right wall", 1.16f);
+        SetWorldPositionY("Inspection task light left foot", .985f);
+        SetWorldPositionY("Inspection task light right foot", .985f);
+        SetWorldPositionY("Inspection task light left upright", 1.375f);
+        SetWorldPositionY("Inspection task light right upright", 1.375f);
+        SetWorldPositionY("Inspection task light crossbar", 1.80f);
+        SetWorldPositionY("Inspection task light diffuser", 1.77f);
+
+        // These cabinets are wall-mounted equipment, not freestanding objects.
+        SetWorldPositionZ("Fire extinguisher cabinet", 14.70f);
+        SetWorldPositionZ("First aid station", 14.70f);
+    }
+
+    void SetWorldPositionY(string objectName, float y)
+    {
+        GameObject item = GameObject.Find(objectName);
+        if (item == null) return;
+        Vector3 p = item.transform.position;
+        p.y = y;
+        item.transform.position = p;
+    }
+
+    void SetWorldPositionZ(string objectName, float z)
+    {
+        GameObject item = GameObject.Find(objectName);
+        if (item == null) return;
+        Vector3 p = item.transform.position;
+        p.z = z;
+        item.transform.position = p;
     }
 
     void RepairConveyorBufferTotes()
