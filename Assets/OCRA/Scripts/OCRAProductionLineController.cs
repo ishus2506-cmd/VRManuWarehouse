@@ -808,6 +808,32 @@ public class OCRAProductionLineController : MonoBehaviour
         CreateReturnsToteLabel("RESTOCK", new Vector3(-3.98f, 1.16f, -7.275f), restockGreen);
         CreateReturnsToteLabel("REWORK", new Vector3(-3.98f, 1.16f, -6.795f), reworkAmber);
         CreateReturnsToteLabel("RECYCLE", new Vector3(-3.98f, 1.16f, -6.315f), recycleRed);
+
+        // A low-profile colour-and-chevron route makes the material sequence
+        // legible from the workstation without a floating instruction billboard:
+        // blue receiving -> white inspection -> amber test -> three disposition
+        // branches. These decals sit on the floor, outside the bench footprint.
+        CreateFlowChevron("FLOW_RECEIVE_TO_INSPECT", new Vector3(-5.72f,.045f,-8.05f), incomingBlue);
+        CreateFlowChevron("FLOW_INSPECT_TO_TEST", new Vector3(-4.98f,.045f,-8.05f), stainless);
+        CreateFlowChevron("FLOW_TEST_TO_DISPOSITION", new Vector3(-4.24f,.045f,-8.05f), darkSteel);
+        CreateFlowChevron("FLOW_RESTOCK_BRANCH", new Vector3(-3.62f,.045f,-7.48f), restockGreen);
+        CreateFlowChevron("FLOW_REWORK_BRANCH", new Vector3(-3.62f,.045f,-7.00f), reworkAmber);
+        CreateFlowChevron("FLOW_RECYCLE_BRANCH", new Vector3(-3.62f,.045f,-6.52f), recycleRed);
+    }
+
+    void CreateFlowChevron(string name, Vector3 position, Material material)
+    {
+        // Three flat steel strips form a single directional chevron. No collider
+        // or raised block is added, so this is a floor marking rather than clutter.
+        GameObject shaft = CreateLinePart(transform, name + "_SHAFT", position,
+            new Vector3(.28f,.012f,.055f), material);
+        shaft.transform.rotation = Quaternion.Euler(0f,90f,0f);
+        GameObject upper = CreateLinePart(transform, name + "_HEAD_UPPER",
+            position + new Vector3(.105f,.006f,.065f), new Vector3(.14f,.012f,.045f), material);
+        upper.transform.rotation = Quaternion.Euler(0f,45f,0f);
+        GameObject lower = CreateLinePart(transform, name + "_HEAD_LOWER",
+            position + new Vector3(.105f,.006f,-.065f), new Vector3(.14f,.012f,.045f), material);
+        lower.transform.rotation = Quaternion.Euler(0f,-45f,0f);
     }
 
     void CreateReturnsToteLabel(string label, Vector3 position, Material plaqueMaterial)
