@@ -220,7 +220,6 @@ public class OCRAProductionLineController : MonoBehaviour
     public void StartLine()
     {
         if (emergencyStopped) return;
-        bool wasStopped = !lineRunning;
         lineRunning = true;
 
         // START only runs the belt. It never invents or injects products.
