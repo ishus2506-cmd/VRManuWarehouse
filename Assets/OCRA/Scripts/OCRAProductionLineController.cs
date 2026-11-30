@@ -814,17 +814,9 @@ public class OCRAProductionLineController : MonoBehaviour
         for (int i = 0; i < 3; i++)
         {
             float z = -7.48f + i * .48f;
-            // Gravity transfer chute bridges the raised inspection bench to the
-            // 0.845 m powered conveyor datum without a free-fall gap.
-            GameObject chute = CreateLinePart(transform, "Returns disposition gravity chute",
-                new Vector3(-3.52f,.9875f,z), new Vector3(.96f,.045f,.42f), rollerMaterial);
-            chute.transform.rotation = Quaternion.Euler(0f,0f,-16.8f);
-            foreach (int side in new int[] {-1,1})
-            {
-                GameObject chuteRail = CreateLinePart(transform, "Returns disposition chute side rail",
-                    new Vector3(-3.52f,.9875f,z + side*.22f), new Vector3(.96f,.12f,.035f), frameMaterial);
-                chuteRail.transform.rotation = Quaternion.Euler(0f,0f,-16.8f);
-            }
+            // Keep the tote opening clear. The previous elevated chute and
+            // rails overlapped the disposition bins and appeared as a rod inside
+            // the green tote. The operator places products into the bins directly.
             CreateLinePart(transform, "Returns disposition spur belt",
                 new Vector3(-3.52f,.78f,z), new Vector3(.96f,.13f,.48f), beltSurface);
             CreateLinePart(transform, "Returns disposition spur side rail",
