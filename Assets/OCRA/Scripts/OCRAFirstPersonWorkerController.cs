@@ -1127,17 +1127,18 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         float palmClearance = .014f;
         position = bounds.center + outward * (halfWidth + palmClearance);
 
-        // Fingers run along the carton depth, then flex around its front and
-        // rear vertical edges. This is the geometry of a bilateral carton
-        // power-grip; orienting them vertically made the fingers bunch into a
-        // claw on the centre of each side face.
-        Vector3 fingerDirection = Vector3.ProjectOnPlane(box.transform.forward, outward).normalized;
+        // Fingers point forward into the workcell; the wrist heel (-local Y)
+        // points back toward the operator/camera. The previous box-forward
+        // basis turned the wrist sideways, so the forearms travelled across
+        // the inspection bench and visibly penetrated its top.
+        Vector3 fingerDirection = Vector3.ProjectOnPlane(workerCamera.transform.forward, outward).normalized;
         if (fingerDirection.sqrMagnitude < .001f)
-            fingerDirection = Vector3.ProjectOnPlane(Vector3.forward, outward).normalized;
-        // Keep the fingers aligned with the carton depth so they wrap around
-        // its front and rear vertical edges. The palm normal faces inward;
-        // the wrist exits through the -Y heel, toward the operator.
-        position = bounds.center + outward * (halfWidth + .008f);
+            fingerDirection = Vector3.ProjectOnPlane(box.transform.forward, outward).normalized;
+        // Keep the palm fully outside the carton collider with a small
+        // clearance. Raise the contact centre slightly so the forearm's lower
+        // surface clears the inspection table instead of scraping through it.
+        position = bounds.center + outward * (halfWidth + .018f)
+                 + Vector3.up * .025f;
         rotation = Quaternion.LookRotation(-outward, fingerDirection);
     }
 
