@@ -1042,11 +1042,11 @@ public static class OCRA_2026_ScopeRepair
         {
             Undo.RecordObject(rig, "Place operator at returns infeed station");
             rig.SetPositionAndRotation(
-                assignedCell.TransformPoint(new Vector3(-1.35f, 0f, -.20f)),
+                assignedCell.TransformPoint(new Vector3(-1.35f, 0f, -.72f)),
                 assignedCell.rotation);
         }
-        controller.pickReach = 1.85f;
-        controller.pickConeDegrees = 88f;
+        controller.pickReach = 1.50f;
+        controller.pickConeDegrees = 82f;
         controller.walkSpeed = 1.25f;
         controller.slowWalkSpeed = .55f;
 
