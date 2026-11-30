@@ -63,11 +63,14 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
     int completedOrdersThisSession;
     Transform leftArm, rightArm, leftUpperArm, rightUpperArm, leftElbow, rightElbow, leftGlove, rightGlove;
     OCRAQuestHandArticulation leftXRHandArticulation, rightXRHandArticulation;
+    OCRAQuestTrackedHandVisual leftTrackedHandVisual, rightTrackedHandVisual;
     bool itemReorientedForTote;
-    int returnsStage; // 0 incoming; 1 inspection; 2 inspected; 3 tested; 4 carry to disposition
+    int returnsStage; // 0 scan/incoming; 1 condition inspection; 2 inspected; 3 clean/relabel; 4 disposition; 5 carry to output
     OCRABox activeReturnItem;
     int selectedDisposition = -1;
     int inspectionRotations;
+    bool incomingBarcodeScanned;
+    int reconditioningStep;
     bool xrRightGripWasPressed;
     bool xrRightPrimaryWasPressed;
     bool xrRightSecondaryWasPressed;
@@ -75,6 +78,7 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
     bool xrLeftPrimaryWasPressed;
     bool xrLeftSecondaryWasPressed;
     Transform xrHoldingHand;
+    Quaternion inspectionGrabStartRotation = Quaternion.identity;
     Vector3 xrHoldLocalOffset;
     Quaternion xrHoldLocalRotation;
     TextMesh taskHudText;
@@ -136,6 +140,22 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
             rightXRHandArticulation.SetHandedness(false);
         }
         if (leftXRHandArticulation != null) leftXRHandArticulation.SetHandedness(true);
+
+        // Prefer the measured Quest hand skeleton whenever OpenXR hand tracking
+        // is available. Controller-trigger curl remains only as a fallback.
+        Transform xrTrackingOrigin = trackingRig != null ? trackingRig.transform : transform;
+        if (leftTrackedHand != null)
+        {
+            leftTrackedHandVisual = leftTrackedHand.GetComponent<OCRAQuestTrackedHandVisual>() ??
+                leftTrackedHand.gameObject.AddComponent<OCRAQuestTrackedHandVisual>();
+            leftTrackedHandVisual.Configure(xrTrackingOrigin, true);
+        }
+        if (rightTrackedHand != null)
+        {
+            rightTrackedHandVisual = rightTrackedHand.GetComponent<OCRAQuestTrackedHandVisual>() ??
+                rightTrackedHand.gameObject.AddComponent<OCRAQuestTrackedHandVisual>();
+            rightTrackedHandVisual.Configure(xrTrackingOrigin, false);
+        }
 
         // Preserve the existing trigger capsule and kinematic Rigidbody because safety-zone
         // trigger events depend on the Player collider. Movement uses capsule casts instead.
@@ -515,6 +535,11 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
             left.TryGetFeatureValue(UnityEngine.XR.CommonUsages.grip, out leftGripAxis);
             left.TryGetFeatureValue(UnityEngine.XR.CommonUsages.trigger, out leftTriggerAxis);
         }
+
+        // Bare-hand Quest mode has no controller grip axis. Use the actual
+        // thumb-to-index fingertip distance from XR Hands for pinch-to-grab.
+        rightGripAxis = Mathf.Max(rightGripAxis, OCRAQuestTrackedHandVisual.GetPinchAmount(false));
+        leftGripAxis = Mathf.Max(leftGripAxis, OCRAQuestTrackedHandVisual.GetPinchAmount(true));
         bool rightGripButton = right.isValid &&
             right.TryGetFeatureValue(UnityEngine.XR.CommonUsages.gripButton, out gripValue) && gripValue;
         bool leftGripButton = left.isValid &&
@@ -522,8 +547,8 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         // Some Quest/OpenXR controller profiles expose only the analogue grip
         // axis. Use the same press transition for either profile so the box
         // cannot animate a fist without actually entering the grab state.
-        bool grip = right.isValid && (rightGripButton || rightGripAxis >= .72f);
-        bool leftGrip = left.isValid && (leftGripButton || leftGripAxis >= .72f);
+        bool grip = rightGripButton || rightGripAxis >= .72f;
+        bool leftGrip = leftGripButton || leftGripAxis >= .72f;
 
         // Include the digital grip button as a fallback for controllers that do not
         // report a useful analogue axis. The thumb trigger contributes a lighter curl.
@@ -537,20 +562,29 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
             float previewCurl = Mathf.Max(leftCurl, rightCurl);
             SetFingerCurl(previewCurl > .01f, previewCurl);
         }
-        bool rightPrimary = right.isValid &&
-            right.TryGetFeatureValue(UnityEngine.XR.CommonUsages.primaryButton, out rightPrimaryValue) && rightPrimaryValue;
-        bool rightSecondary = right.isValid &&
-            right.TryGetFeatureValue(UnityEngine.XR.CommonUsages.secondaryButton, out rightSecondaryValue) && rightSecondaryValue;
-        bool leftTrigger = left.isValid &&
-            left.TryGetFeatureValue(UnityEngine.XR.CommonUsages.triggerButton, out leftTriggerValue) && leftTriggerValue;
-        bool leftPrimary = left.isValid &&
-            left.TryGetFeatureValue(UnityEngine.XR.CommonUsages.primaryButton, out leftPrimaryValue) && leftPrimaryValue;
-        bool leftSecondary = left.isValid &&
-            left.TryGetFeatureValue(UnityEngine.XR.CommonUsages.secondaryButton, out leftSecondaryValue) && leftSecondaryValue;
+        bool rightPrimary = (right.isValid &&
+            right.TryGetFeatureValue(UnityEngine.XR.CommonUsages.primaryButton, out rightPrimaryValue) && rightPrimaryValue) ||
+            OCRAQuestTrackedHandVisual.GetPinchAmount(false, UnityEngine.XR.Hands.XRHandJointID.MiddleTip) >= .72f;
+        bool rightSecondary = (right.isValid &&
+            right.TryGetFeatureValue(UnityEngine.XR.CommonUsages.secondaryButton, out rightSecondaryValue) && rightSecondaryValue) ||
+            OCRAQuestTrackedHandVisual.GetPinchAmount(false, UnityEngine.XR.Hands.XRHandJointID.RingTip) >= .72f;
+        bool leftTrigger = (left.isValid &&
+            left.TryGetFeatureValue(UnityEngine.XR.CommonUsages.triggerButton, out leftTriggerValue) && leftTriggerValue) ||
+            OCRAQuestTrackedHandVisual.GetPinchAmount(true, UnityEngine.XR.Hands.XRHandJointID.IndexTip) >= .72f;
+        bool leftPrimary = (left.isValid &&
+            left.TryGetFeatureValue(UnityEngine.XR.CommonUsages.primaryButton, out leftPrimaryValue) && leftPrimaryValue) ||
+            OCRAQuestTrackedHandVisual.GetPinchAmount(true, UnityEngine.XR.Hands.XRHandJointID.MiddleTip) >= .72f;
+        bool leftSecondary = (left.isValid &&
+            left.TryGetFeatureValue(UnityEngine.XR.CommonUsages.secondaryButton, out leftSecondaryValue) && leftSecondaryValue) ||
+            OCRAQuestTrackedHandVisual.GetPinchAmount(true, UnityEngine.XR.Hands.XRHandJointID.RingTip) >= .72f;
 
         if (grip && !xrRightGripWasPressed && !actionBusy &&
-            heldBox == null && (returnsStage == 0 || returnsStage == 4))
+            heldBox == null && (returnsStage == 0 || returnsStage == 1 ||
+                                returnsStage == 2 || returnsStage == 5))
         {
+            // In inspection stages, the operator physically pinches and turns
+            // the returned item. Do not trigger an automatic scripted 90-degree
+            // animation: the tracked wrist and fingers must drive the product.
             TryXRGrab(rightTrackedHand);
         }
 
@@ -559,7 +593,10 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         // attached to the wrist. Only commit the release at a valid destination.
         if (!grip && xrRightGripWasPressed && !actionBusy && heldBox != null)
         {
-            CompleteXRRelease();
+            if (returnsStage == 1 || returnsStage == 2)
+                CompleteXRInspectionRelease();
+            else
+                CompleteXRRelease();
             if (heldBox != null)
             {
                 // Keep a secure power grip if the destination check refuses
@@ -568,9 +605,16 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
                 leftXRHandArticulation?.SetGrip(1f);
             }
         }
-        if (rightPrimary && !xrRightPrimaryWasPressed && !actionBusy &&
-            activeReturnItem != null && (returnsStage == 1 || returnsStage == 2))
-            StartCoroutine(RotateInspectionItem());
+        // Inspection rotation is measured from the real tracked wrist pose while
+        // the item is held. A button/pinch must never rotate the product for the user.
+
+        if (rightPrimary && !xrRightPrimaryWasPressed && !actionBusy)
+        {
+            if (returnsStage == 0 && !incomingBarcodeScanned && rightTrackedHand != null)
+                TryRegisterBarcodeScan(rightTrackedHand.position, .70f);
+            else if (returnsStage == 3 && rightTrackedHand != null)
+                TryReconditioningAction(rightTrackedHand.position, .70f);
+        }
         if (rightSecondary && !xrRightSecondaryWasPressed && !actionBusy && returnsStage == 1)
         {
             if (inspectionRotations > 0)
@@ -582,7 +626,7 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         }
         if (leftPrimary && !xrLeftPrimaryWasPressed && !actionBusy && returnsStage == 2)
             StartCoroutine(RunFunctionalTest());
-        if (returnsStage == 3)
+        if (returnsStage == 4)
         {
             if (leftTrigger && !xrLeftTriggerWasPressed) SelectDisposition(0);
             if (leftSecondary && !xrLeftSecondaryWasPressed) SelectDisposition(1);
@@ -597,24 +641,86 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         xrLeftSecondaryWasPressed = leftSecondary;
     }
 
+    void TryRegisterBarcodeScan(Vector3 handPosition, float reach)
+    {
+        GameObject scanner = GameObject.Find("RETURNS_BARCODE_SCAN_HEAD");
+        if (scanner == null || Vector3.Distance(handPosition, scanner.transform.position) > reach)
+        {
+            Debug.Log("[Returns] Bring the parcel label to the barcode scanner before removing the product.", this);
+            return;
+        }
+        incomingBarcodeScanned = true;
+        GameObject scanWindow = GameObject.Find("RETURNS_BARCODE_SCAN_WINDOW");
+        Renderer scanRenderer = scanWindow != null ? scanWindow.GetComponent<Renderer>() : null;
+        if (scanRenderer != null) scanRenderer.material.color = new Color(.08f,.9f,.22f);
+        workCycleRecorder?.RegisterPhase("INCOMING_PARCEL_BARCODE_LABEL_SCANNED");
+        Debug.Log("[Returns] Barcode scanned. The parcel can now be decanted.", this);
+    }
+
+    void TryReconditioningAction(Vector3 handPosition, float reach)
+    {
+        if (returnsStage != 3 || activeReturnItem == null) return;
+        string toolName = reconditioningStep == 0
+            ? "RETURNS_CLEANING_CLOTH_PAD"
+            : "RETURNS_FRESH_LABEL_DISPENSER";
+        GameObject tool = GameObject.Find(toolName);
+        if (tool == null || Vector3.Distance(handPosition, tool.transform.position) > reach)
+        {
+            Debug.Log("[Returns] Reach to the cleaning cloth first, then to the fresh-label dispenser.", this);
+            return;
+        }
+
+        if (reconditioningStep == 0)
+        {
+            reconditioningStep = 1;
+            GameObject cloth = GameObject.Find("RETURNS_CLEANING_CLOTH_PAD");
+            Renderer clothRenderer = cloth != null ? cloth.GetComponent<Renderer>() : null;
+            if (clothRenderer != null) clothRenderer.material.color = new Color(.12f,.62f,.34f);
+            workCycleRecorder?.RegisterPhase("SURFACE_CLEANING_AND_OLD_LABEL_RESIDUE_REMOVAL");
+            Debug.Log("[Returns] Surface cleaned. Move to the fresh-label and repack station.", this);
+            return;
+        }
+
+        reconditioningStep = 2;
+        returnsStage = 4;
+        GameObject freshLabel = GameObject.Find("RETURNS_FRESH_LABEL_OUTPUT");
+        Renderer labelRenderer = freshLabel != null ? freshLabel.GetComponent<Renderer>() : null;
+        if (labelRenderer != null) labelRenderer.material.color = new Color(.92f,.92f,.78f);
+        workCycleRecorder?.RegisterPhase("FRESH_SECURITY_LABEL_AND_REPACKAGING_COMPLETE");
+        Debug.Log("[Returns] Reconditioning complete. Select the appropriate physical disposition tote.", this);
+    }
+
     void TryXRGrab(Transform hand)
     {
         if (hand == null) return;
+        if (returnsStage == 0 && !incomingBarcodeScanned)
+        {
+            Debug.Log("[Returns] Scan the incoming parcel label before decanting.", this);
+            return;
+        }
         OCRABox candidate = FindNearestReturnProduct(hand.position);
         if (candidate == null) return;
-        if (returnsStage == 4 && candidate != activeReturnItem) return;
+        if (returnsStage == 5 && candidate != activeReturnItem) return;
 
         if (returnsStage == 0)
         {
             inspectionRotations = 0;
             workCycleRecorder?.RegisterPickStart(candidate);
         }
-        else
+        else if (returnsStage == 5)
             workCycleRecorder?.RegisterPhase("REACH_TO_DISPOSITION_TOTE_START");
+        else
+        {
+            if (candidate != activeReturnItem) return;
+            inspectionGrabStartRotation = candidate.transform.rotation;
+            workCycleRecorder?.RegisterPhase("MANUAL_CONDITION_INSPECTION_GRIP_START");
+        }
 
         heldBox = candidate;
         rightXRHandArticulation?.SetIgnoredObject(candidate.transform);
         leftXRHandArticulation?.SetIgnoredObject(candidate.transform);
+        rightTrackedHandVisual?.SetIgnoredObject(candidate.transform);
+        leftTrackedHandVisual?.SetIgnoredObject(candidate.transform);
         heldBody = candidate.GetComponent<Rigidbody>();
         if (heldBody != null)
         {
@@ -631,7 +737,8 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         }
         candidate.held = true;
         candidate.availableForPicking = false;
-        actionRecorder?.BeginPick(candidate);
+        if (returnsStage == 0 || returnsStage == 5)
+            actionRecorder?.BeginPick(candidate);
         workCycleRecorder?.RegisterPhase("BILATERAL_GRIP_ESTABLISHED");
         xrHoldingHand = hand;
         xrHoldLocalOffset = hand.InverseTransformPoint(candidate.transform.position);
@@ -650,9 +757,12 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         float bestDistance = .34f;
         foreach (OCRABox item in items)
         {
-            if (item == null || item.held || !item.availableForPicking || item.processed) continue;
+            if (item == null || item.held ||
+                (!item.availableForPicking && returnsStage != 1 && returnsStage != 2) ||
+                item.processed) continue;
             if (returnsStage == 0 && item.transform.position.x > -5.7f) continue;
-            if (returnsStage == 4 && item != activeReturnItem) continue;
+            if ((returnsStage == 1 || returnsStage == 2 || returnsStage == 5) &&
+                item != activeReturnItem) continue;
             Vector3 closestPoint = GetBoxBounds(item).ClosestPoint(handPosition);
             float distance = Vector3.Distance(handPosition, closestPoint);
             if (distance >= bestDistance) continue;
@@ -714,28 +824,116 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         }
     }
 
+    void CompleteXRInspectionRelease()
+    {
+        if (heldBox == null || xrHoldingHand == null) return;
+
+        OCRABox inspected = heldBox;
+        float rotationDegrees = Quaternion.Angle(inspectionGrabStartRotation, inspected.transform.rotation);
+        // Keep the item where the worker physically leaves it. No snapping to a
+        // scripted pivot and no animated rotation; gravity settles it onto the
+        // real inspection surface if the hand releases slightly above the bench.
+        if (heldBody != null)
+        {
+            heldBody.position = inspected.transform.position;
+            heldBody.rotation = inspected.transform.rotation;
+            heldBody.isKinematic = false;
+            heldBody.detectCollisions = true;
+            heldBody.constraints = RigidbodyConstraints.FreezeRotationX |
+                                   RigidbodyConstraints.FreezeRotationZ;
+            heldBody.linearVelocity = Vector3.zero;
+            heldBody.angularVelocity = Vector3.zero;
+        }
+        inspected.held = false;
+        inspected.availableForPicking = false;
+        if (rotationDegrees >= 25f)
+        {
+            inspectionRotations++;
+            workCycleRecorder?.RegisterPhase("MANUAL_PRODUCT_REORIENTATION_" +
+                Mathf.RoundToInt(rotationDegrees).ToString() + "_DEGREES");
+        }
+        else
+            workCycleRecorder?.RegisterPhase("MANUAL_PRODUCT_REPOSITION_WITHOUT_TURN");
+
+        heldBox = null;
+        heldBody = null;
+        xrHoldingHand = null;
+        rightXRHandArticulation?.SetIgnoredObject(null);
+        leftXRHandArticulation?.SetIgnoredObject(null);
+        rightTrackedHandVisual?.SetIgnoredObject(null);
+        leftTrackedHandVisual?.SetIgnoredObject(null);
+        rightTrackedHandVisual?.SetIgnoredObject(null);
+        leftTrackedHandVisual?.SetIgnoredObject(null);
+        rightXRHandArticulation?.SetGrip(0f);
+        leftXRHandArticulation?.SetGrip(0f);
+        rightXRHandArticulation?.ResetVisualPose();
+        leftXRHandArticulation?.ResetVisualPose();
+        UpdateXRArmGeometry();
+    }
+
+    bool IsInsideReturnsDestination(OCRABox box, int stage, int disposition)
+    {
+        if (box == null) return false;
+        Bounds product = GetBoxBounds(box);
+
+        if (stage == 0)
+        {
+            GameObject scale = GameObject.Find("Industrial weighing scale");
+            if (scale == null) return false;
+            Renderer renderer = scale.GetComponentInChildren<Renderer>();
+            Collider collider = scale.GetComponentInChildren<Collider>();
+            Bounds support = collider != null ? collider.bounds :
+                renderer != null ? renderer.bounds : new Bounds();
+            if (support.size == Vector3.zero) return false;
+            return product.min.x >= support.min.x + .005f &&
+                   product.max.x <= support.max.x - .005f &&
+                   product.min.z >= support.min.z + .005f &&
+                   product.max.z <= support.max.z - .005f &&
+                   product.min.y >= support.max.y - .035f &&
+                   product.min.y <= support.max.y + .10f &&
+                   product.max.y <= support.max.y + .28f;
+        }
+
+        if (stage == 5)
+        {
+            string toteName = disposition == 0 ? "RETURNS_RESTOCK_TOTE" :
+                              disposition == 1 ? "RETURNS_REWORK_TOTE" :
+                              "RETURNS_RECYCLE_TOTE";
+            GameObject floor = GameObject.Find(toteName + "_FLOOR");
+            if (floor == null) return false;
+            Collider floorCollider = floor.GetComponent<Collider>();
+            Renderer floorRenderer = floor.GetComponent<Renderer>();
+            Bounds support = floorCollider != null ? floorCollider.bounds :
+                floorRenderer != null ? floorRenderer.bounds : new Bounds();
+            if (support.size == Vector3.zero) return false;
+            return product.min.x >= support.min.x + .015f &&
+                   product.max.x <= support.max.x - .015f &&
+                   product.min.z >= support.min.z + .015f &&
+                   product.max.z <= support.max.z - .015f &&
+                   product.min.y >= support.max.y - .035f &&
+                   product.min.y <= support.max.y + .10f &&
+                   product.max.y <= support.max.y + .30f;
+        }
+        return false;
+    }
+
     void CompleteXRRelease()
     {
         if (heldBox == null || xrHoldingHand == null) return;
-        Vector3 target = FindPlacementCenter(heldBox);
-        // Releasing anywhere within arm's reach used to teleport the carton
-        // into the centre of a bench/tote. Require the carried carton itself
-        // to be physically positioned at the destination before settling it.
-        float placementError = Vector3.Distance(heldBox.transform.position, target);
-        if (placementError > .12f)
+        OCRABox placed = heldBox;
+        // Release at the exact pose produced by the worker's tracked hand.
+        // Never teleport the product to a scripted centre point: validate the
+        // actual collider footprint against the scale or selected tote instead.
+        Vector3 target = placed.transform.position;
+        Quaternion releaseRotation = placed.transform.rotation;
+        if (!IsInsideReturnsDestination(placed, returnsStage, selectedDisposition))
         {
-            Debug.Log("[Returns XR] Move the carton fully onto the inspection surface or inside the selected output tote before releasing. Current placement error: " +
-                placementError.ToString("F2") + " m.", this);
+            Debug.Log("[Returns XR] The product is not fully supported by the inspection scale or selected output tote. Keep holding it and position it inside the destination.", this);
             return;
         }
-
-        OCRABox placed = heldBox;
-        // Use the same destination-volume validation as desktop placement.
-        // The hand's collision-swept path is not a valid reason to reject a
-        // clear tote opening merely because it stopped short of the exact pivot.
-        if (!TrySettleHeldBoxAtPlacement(target, placed.transform.rotation))
+        if (!TrySettleHeldBoxAtPlacement(target, releaseRotation))
         {
-            Debug.LogWarning("[Returns XR] Target tote/bench is occupied; move the existing carton before placing another.", this);
+            Debug.LogWarning("[Returns XR] The destination is obstructed. Keep holding the product and clear the surface before releasing.", this);
             return;
         }
         if (heldBody != null)
@@ -758,7 +956,7 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
             returnsStage = 1;
             workCycleRecorder?.RegisterPhase("PLACE_ON_INSPECTION_SURFACE");
         }
-        else if (returnsStage == 4)
+        else if (returnsStage == 5)
         {
             actionRecorder?.EndPlace(placed);
             OCRAProductionLineController line = FindFirstObjectByType<OCRAProductionLineController>();
@@ -767,6 +965,8 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
             completedOrdersThisSession++;
             activeReturnItem = null;
             selectedDisposition = -1;
+            incomingBarcodeScanned = false;
+            reconditioningStep = 0;
             returnsStage = 0;
         }
         workCycleRecorder?.RegisterPhase("CONTROLLED_PLACE_RELEASE");
@@ -775,6 +975,8 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         xrHoldingHand = null;
         rightXRHandArticulation?.SetIgnoredObject(null);
         leftXRHandArticulation?.SetIgnoredObject(null);
+        rightTrackedHandVisual?.SetIgnoredObject(null);
+        leftTrackedHandVisual?.SetIgnoredObject(null);
         rightXRHandArticulation?.ResetVisualPose();
         leftXRHandArticulation?.ResetVisualPose();
         rightXRHandArticulation?.SetGrip(0f);
@@ -809,15 +1011,25 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
                 StartCoroutine(RunFunctionalTest());
             if (returnsStage == 3)
             {
+                if (k.cKey.wasPressedThisFrame)
+                    TryReconditioningAction(workerCamera.transform.position, 1.35f);
+                if (k.lKey.wasPressedThisFrame)
+                    TryReconditioningAction(workerCamera.transform.position, 1.35f);
+            }
+            if (returnsStage == 4)
+            {
                 if (k.digit1Key.wasPressedThisFrame) SelectDisposition(0);
                 if (k.digit2Key.wasPressedThisFrame) SelectDisposition(1);
                 if (k.digit3Key.wasPressedThisFrame) SelectDisposition(2);
             }
         }
 
+        if (k.bKey.wasPressedThisFrame && returnsStage == 0 && !incomingBarcodeScanned)
+            TryRegisterBarcodeScan(workerCamera.transform.position, 1.35f);
+
         if (k.eKey.wasPressedThisFrame)
         {
-            if (heldBox == null && (returnsStage == 0 || returnsStage == 4))
+            if (heldBox == null && (returnsStage == 0 || returnsStage == 5))
                 StartCoroutine(PickSequence());
             else if (heldBox != null)
                 StartCoroutine(PlaceSequence());
@@ -826,7 +1038,8 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
 
     void SelectDisposition(int value)
     {
-        if (activeReturnItem == null || !activeReturnItem.functionalTestComplete) return;
+        if (returnsStage != 4 || reconditioningStep < 2 ||
+            activeReturnItem == null || !activeReturnItem.functionalTestComplete) return;
         if (value == 0 && (!activeReturnItem.functionalTestPass || activeReturnItem.severeDamage))
         {
             Debug.LogWarning("[Returns] Failed or severely damaged products cannot be restocked.", this);
@@ -838,14 +1051,14 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
             return;
         }
         selectedDisposition = value;
-        returnsStage = 4;
+        returnsStage = 5;
         activeReturnItem.disposition = value;
         activeReturnItem.availableForPicking = true;
         workCycleRecorder?.RegisterPhase(value == 0 ? "DISPOSITION_RESTOCK" :
             value == 1 ? "DISPOSITION_REWORK" : "DISPOSITION_RECYCLE");
         Debug.Log("[Returns] Disposition selected: " +
             (value == 0 ? "RESTOCK" : value == 1 ? "REWORK" : "RECYCLE") +
-            ". Pick the inspected product and place it in the matching output tote.", this);
+            ". Pick the reconditioned product and place it in the matching output tote.", this);
     }
 
     IEnumerator RotateInspectionItem()
@@ -969,6 +1182,8 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         yield return ReturnHandsToRest(.20f);
         rightXRHandArticulation?.SetIgnoredObject(null);
         leftXRHandArticulation?.SetIgnoredObject(null);
+        rightTrackedHandVisual?.SetIgnoredObject(null);
+        leftTrackedHandVisual?.SetIgnoredObject(null);
         actionBusy = false;
     }
 
@@ -1007,19 +1222,29 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         GameObject failLamp = GameObject.Find("RETURNS_TEST_FAIL_INDICATOR");
         if (passLamp != null) passLamp.SetActive(activeReturnItem.functionalTestPass);
         if (failLamp != null) failLamp.SetActive(!activeReturnItem.functionalTestPass);
+        GameObject testScreen = GameObject.Find("RETURNS_TEST_MONITOR_SCREEN");
+        Renderer testScreenRenderer = testScreen != null ? testScreen.GetComponent<Renderer>() : null;
+        if (testScreenRenderer != null)
+            testScreenRenderer.material.color = activeReturnItem.functionalTestPass
+                ? new Color(.08f,.85f,.24f) : new Color(.9f,.06f,.025f);
         returnsStage = 3;
         workCycleRecorder?.RegisterPhase(activeReturnItem.functionalTestPass
             ? "FUNCTIONAL_TEST_PASS" : "FUNCTIONAL_TEST_FAIL");
         Debug.Log("[Returns] Functional test " +
             (activeReturnItem.functionalTestPass ? "PASSED" : "FAILED") +
-            ". Choose 1 Restock, 2 Rework or 3 Recycle.", this);
+            ". Complete surface cleaning and fresh-label/repackaging before disposition.", this);
         actionBusy = false;
     }
 
     IEnumerator PickSequence()
     {
+        if (returnsStage == 0 && !incomingBarcodeScanned)
+        {
+            Debug.Log("[Returns] Scan the incoming parcel label before decanting.", this);
+            yield break;
+        }
         OCRABox candidate = FindReachableBox();
-        if (candidate == null || (returnsStage == 4 && candidate != activeReturnItem)) yield break;
+        if (candidate == null || (returnsStage == 5 && candidate != activeReturnItem)) yield break;
         actionBusy = true;
         itemReorientedForTote = false;
         if (returnsStage == 0) inspectionRotations = 0;
@@ -1180,7 +1405,7 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
             workCycleRecorder?.RegisterPhase("PLACE_ON_INSPECTION_SURFACE");
             Debug.Log("[Returns] Product on inspection surface. Rotate with R, record visual inspection with I, then run functional test with T.",this);
         }
-        else if (returnsStage == 4)
+        else if (returnsStage == 5)
         {
             placed.availableForPicking = false;
             OCRAProductionLineController line = FindFirstObjectByType<OCRAProductionLineController>();
@@ -1375,7 +1600,7 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
             }
             targetXZ = new Vector3(-5.45f, 0f, -7.0f);
         }
-        else if (returnsStage == 4)
+        else if (returnsStage == 5)
         {
             // The output tote floor top is 1.02 m (floor centre .99 m,
             // thickness .06 m). Place the product just clear of that surface.
@@ -1461,8 +1686,8 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
             if (item == null || !item.gameObject.activeInHierarchy ||
                 item.held || !item.availableForPicking || item.processed)
                 continue;
-            if (returnsStage == 4 && item != activeReturnItem) continue;
-            if (returnsStage != 0 && returnsStage != 4) continue;
+            if (returnsStage == 5 && item != activeReturnItem) continue;
+            if (returnsStage != 0 && returnsStage != 5) continue;
 
             Bounds bounds = GetBoxBounds(item);
             Vector3 closest = bounds.ClosestPoint(origin);
@@ -1607,11 +1832,11 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
             Vector3 targetCentre = position + rotation * localCentre;
             Vector3 delta = targetCentre - b.center;
             float distance = delta.magnitude;
+            Vector3 half = Vector3.Scale(boxCollider.size * .5f, boxCollider.transform.lossyScale) * .96f;
+            Quaternion childToRoot = Quaternion.Inverse(heldBox.transform.rotation) * boxCollider.transform.rotation;
+            Quaternion castRotation = rotation * childToRoot;
             if (distance > .0005f)
             {
-                Vector3 half = Vector3.Scale(boxCollider.size * .5f, boxCollider.transform.lossyScale) * .96f;
-                Quaternion childToRoot = Quaternion.Inverse(heldBox.transform.rotation) * boxCollider.transform.rotation;
-                Quaternion castRotation = rotation * childToRoot;
                 RaycastHit[] hits = Physics.BoxCastAll(b.center, half, delta / distance,
                     castRotation, distance, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
                 float allowed = distance;
@@ -1630,6 +1855,25 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
                 }
                 if (allowed < distance) safePosition = Vector3.Lerp(
                     heldBox.transform.position, position, allowed / distance);
+            }
+
+            // A wrist can rotate a held product without translating its centre.
+            // BoxCast does not detect that rotation-only sweep, so test the final
+            // oriented volume as well; reject a turn that would enter the scale,
+            // tote wall or neighbouring load.
+            Collider[] targetOverlaps = Physics.OverlapBox(targetCentre, half * .96f,
+                castRotation, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+            foreach (Collider obstacle in targetOverlaps)
+            {
+                if (obstacle == null || obstacle.isTrigger ||
+                    obstacle.transform == heldBox.transform ||
+                    obstacle.transform.IsChildOf(heldBox.transform) ||
+                    heldBox.transform.IsChildOf(obstacle.transform) ||
+                    obstacle.transform.IsChildOf(transform)) continue;
+                if (obstacle.bounds.max.y <= targetCentre.y - half.y + .025f) continue;
+                safePosition = heldBox.transform.position;
+                rotation = heldBox.transform.rotation;
+                break;
             }
         }
         if (!heldBody.isKinematic) heldBody.isKinematic = true;

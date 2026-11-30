@@ -1,5 +1,7 @@
 using UnityEngine;
 using UnityEngine.XR;
+using UnityEngine.XR.Hands;
+using System.Collections.Generic;
 
 /// <summary>
 /// Maps Quest tracking-space device poses into the worker rig.
@@ -41,23 +43,49 @@ public sealed class QuestTrackingRig : MonoBehaviour
 
     void LateUpdate()
     {
-        headTracked = UpdateNode(XRNode.Head, head);
-        leftHandTracked = UpdateNode(XRNode.LeftHand, leftHand);
-        rightHandTracked = UpdateNode(XRNode.RightHand, rightHand);
+        headTracked = UpdateNode(XRNode.Head, head, false);
+        leftHandTracked = UpdateNode(XRNode.LeftHand, leftHand, true);
+        rightHandTracked = UpdateNode(XRNode.RightHand, rightHand, false);
     }
 
-    static bool UpdateNode(XRNode node, Transform target)
+    bool UpdateNode(XRNode node, Transform target, bool left)
     {
         if (target == null) return false;
 
         InputDevice device = InputDevices.GetDeviceAtXRNode(node);
-        if (!device.isValid ||
-            !device.TryGetFeatureValue(CommonUsages.devicePosition, out Vector3 position) ||
-            !device.TryGetFeatureValue(CommonUsages.deviceRotation, out Quaternion rotation))
-            return false;
+        if (device.isValid &&
+            device.TryGetFeatureValue(CommonUsages.devicePosition, out Vector3 position) &&
+            device.TryGetFeatureValue(CommonUsages.deviceRotation, out Quaternion rotation))
+        {
+            target.localPosition = position;
+            target.localRotation = rotation;
+            return true;
+        }
 
-        target.localPosition = position;
-        target.localRotation = rotation;
+        // Hand-tracking-only Quest sessions may not expose controller InputDevices.
+        // Fall back to the XR Hands subsystem root pose so grab-distance checks,
+        // forearm placement and the worker's tracked wrist anchors remain valid.
+        if (node == XRNode.Head) return false;
+        if (cachedHandSubsystem == null || !cachedHandSubsystem.running)
+        {
+            cachedHandSubsystem = null;
+            handSubsystems.Clear();
+            SubsystemManager.GetSubsystems(handSubsystems);
+            foreach (XRHandSubsystem subsystem in handSubsystems)
+            {
+                if (subsystem != null && subsystem.running)
+                {
+                    cachedHandSubsystem = subsystem;
+                    break;
+                }
+            }
+        }
+        if (cachedHandSubsystem == null) return false;
+        XRHand hand = left ? cachedHandSubsystem.leftHand : cachedHandSubsystem.rightHand;
+        if (!hand.isTracked) return false;
+        Pose pose = hand.rootPose;
+        target.localPosition = pose.position;
+        target.localRotation = pose.rotation;
         return true;
     }
 }
