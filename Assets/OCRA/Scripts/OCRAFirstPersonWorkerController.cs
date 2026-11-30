@@ -1702,8 +1702,8 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
     {
         // Restrained industrial PPE palette: charcoal nitrile gloves and navy work sleeves.
         sleeveMat = MakeMat("OCRA navy workwear", new Color(.20f, .25f, .30f));
-        gloveMat = MakeMat("OCRA blue-grey nitrile glove", new Color(.38f, .44f, .48f));
-        gloveDetailMat = MakeMat("OCRA glove grip coating", new Color(.23f, .29f, .32f));
+        gloveMat = MakeMat("OCRA matte blue-grey nitrile glove", new Color(.12f, .16f, .19f));
+        gloveDetailMat = MakeMat("OCRA matte glove grip coating", new Color(.045f, .060f, .070f));
         Transform root = workerCamera.transform;
 
         leftUpperArm = CreateArm("LEFT_UPPER_ARM", root, new Vector3(-.19f,-.16f,.04f));
@@ -2010,7 +2010,12 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
     static Material MakeMat(string name, Color c)
     {
         Shader s = Shader.Find("Universal Render Pipeline/Lit"); if (s == null) s = Shader.Find("Standard");
-        var m = new Material(s); m.name=name; m.color=c; return m;
+        var m = new Material(s); m.name=name; m.color=c;
+        // Workwear and nitrile PPE are matte, not metallic or glossy plastic.
+        if (m.HasProperty("_Metallic")) m.SetFloat("_Metallic", 0f);
+        if (m.HasProperty("_Glossiness")) m.SetFloat("_Glossiness", .16f);
+        if (m.HasProperty("_Smoothness")) m.SetFloat("_Smoothness", .16f);
+        return m;
     }
     static void RemoveCollider(GameObject g) { var c=g.GetComponent<Collider>(); if(c!=null) Destroy(c); }
 }
