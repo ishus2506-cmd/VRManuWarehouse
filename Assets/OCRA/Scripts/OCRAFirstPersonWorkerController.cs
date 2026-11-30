@@ -634,9 +634,12 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
 
         // Put the palm just outside the measured carton bounds. Keep the hand centre
         // at the middle of the side face, not at the carton centre or inside the box.
-        const float palmThickness = .026f;
-        const float clearance = .006f;
-        position = bounds.center + outward * (halfWidth + palmThickness + clearance);
+        // The palm's local Y thickness is 22 mm. Place its inner face
+        // almost tangent to the carton side, with 2 mm clearance; the previous
+        // 32 mm wrist offset left a visible gap and made the grip look detached.
+        const float palmHalfThickness = .011f;
+        const float contactClearance = .002f;
+        position = bounds.center + outward * (halfWidth + palmHalfThickness + contactClearance);
         position.y = Mathf.Clamp(bounds.center.y, bounds.min.y + bounds.extents.y * .30f,
                                              bounds.max.y - bounds.extents.y * .30f);
 
