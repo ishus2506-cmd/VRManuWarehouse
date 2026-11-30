@@ -559,48 +559,6 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         actionBusy = false;
     }
 
-    IEnumerator PlaceSequence()
-    {
-        Vector3 target = FindDestinationToteCenter(heldBox);
-        if (heldBox == null || (target - heldBox.transform.position).sqrMagnitude < 0.000001f)
-            yield break;
-        actionBusy = true;
-        Vector3 start = heldBox.transform.position;
-        Quaternion startRot = heldBox.transform.rotation;
-        Quaternion endRot = startRot; // no forced carton twist on a standard SKU put
-        float t = 0f;
-        while (t < 1f)
-        {
-            t += Time.deltaTime / Mathf.Max(.05f, liftDuration);
-            float eased = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(t));
-            heldBox.transform.SetPositionAndRotation(Vector3.Lerp(start, target, eased), Quaternion.Slerp(startRot, endRot, eased));
-            SetHandsForCarry();
-            yield return null;
-        }
-        var placed = heldBox;
-        placed.transform.position = target;
-        if (heldBody != null)
-        {
-            heldBody.position = target;
-            heldBody.rotation = placed.transform.rotation;
-            heldBody.linearVelocity = Vector3.zero;
-            heldBody.angularVelocity = Vector3.zero;
-            heldBody.isKinematic = false;
-            heldBody.useGravity = true;
-            heldBody.WakeUp();
-        }
-        workCycleRecorder?.RegisterPhase("PLACE_AND_RELEASE");
-        placed.held = false;
-        actionRecorder?.EndPlace(placed);
-        workCycleRecorder?.RegisterPlaceComplete(placed);
-        heldBox = null; heldBody = null;
-        cartonOrientedForScan = false;
-        barcodeScanConfirmed = false;
-        taskPrompt = "Cycle complete — pick the next SKU from the source tote";
-        yield return ReturnHandsToRest(.24f);
-        actionBusy = false;
-    }
-
     IEnumerator ReturnHandsToRest(float duration)
     {
         Vector3 l0 = leftGlove.localPosition, r0 = rightGlove.localPosition;
@@ -700,64 +658,6 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         Vector3 slot = destination.TransformPoint(box.outputToteLocalOffset);
         float toteFloorTop = destination.position.y - destination.lossyScale.y * .5f + .04f;
         return new Vector3(slot.x, toteFloorTop + bounds.extents.y + .008f, slot.z);
-    }
-
-    OCRABox FindReachableBox()
-    {
-        OCRABox[] boxes = FindObjectsByType<OCRABox>(FindObjectsSortMode.None);
-        OCRABox best = null;
-        float bestScore = float.MaxValue;
-        Vector3 origin = workerCamera.transform.position;
-        Vector3 forward = Vector3.ProjectOnPlane(transform.forward, Vector3.up).normalized;
-        Vector3 right = Vector3.ProjectOnPlane(transform.right, Vector3.up).normalized;
-
-        foreach (OCRABox item in boxes)
-        {
-            if (item == null || !item.gameObject.activeInHierarchy || item.held ||
-                !item.name.StartsWith("OCRA_PICK_UNIT_0_5KG_")) continue;
-            Transform cell = item.transform.parent;
-            if (cell == null || cell.Find("Infeed tote") == null) continue;
-
-            Bounds bounds = GetBoxBounds(item);
-            Vector3 toItem = bounds.center - origin;
-            float forwardDistance = Vector3.Dot(toItem, forward);
-            float lateralDistance = Mathf.Abs(Vector3.Dot(toItem, right));
-            float verticalDistance = Mathf.Abs(toItem.y);
-            float surfaceDistance = Vector3.Distance(origin, bounds.ClosestPoint(origin));
-
-            if (forwardDistance < -.15f || forwardDistance > pickReach ||
-                lateralDistance > .85f || verticalDistance > 1.15f ||
-                surfaceDistance > pickReach) continue;
-
-            float score = surfaceDistance + lateralDistance * .25f + verticalDistance * .15f;
-            if (score < bestScore)
-            {
-                bestScore = score;
-                best = item;
-            }
-        }
-        return best;
-    }
-
-    OCRABox FindReachableBox()
-    {
-        OCRABox[] boxes = FindObjectsByType<OCRABox>(FindObjectsSortMode.None);
-        OCRABox best = null; float bestScore = float.MaxValue;
-        Vector3 origin = workerCamera.transform.position;
-        foreach (var b in boxes)
-        {
-            if (b == null || b.held) continue;
-            Bounds bounds = GetBoxBounds(b);
-            Vector3 closest = bounds.ClosestPoint(origin + workerCamera.transform.forward * .25f);
-            Vector3 delta = closest - origin;
-            float dist = delta.magnitude;
-            if (dist > pickReach) continue;
-            float angle = Vector3.Angle(workerCamera.transform.forward, bounds.center - origin);
-            if (angle > pickConeDegrees) continue;
-            float score = dist + angle * .012f;
-            if (score < bestScore) { bestScore = score; best = b; }
-        }
-        return best;
     }
 
     void UpdateHeldBox()
