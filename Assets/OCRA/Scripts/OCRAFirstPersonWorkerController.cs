@@ -1060,8 +1060,9 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         rightArm.gameObject.SetActive(false);
         leftElbow.gameObject.SetActive(false);
         rightElbow.gameObject.SetActive(false);
-        leftGlove.localScale = Vector3.one * .72f;
-        rightGlove.localScale = Vector3.one * .72f;
+        // CreateGlove already assigns the intended hand dimensions in metres.
+        // Do not overwrite them with a uniform 0.72 m scale: that creates
+        // enormous camera-filling capsules in the first-person view.
 
         leftGlove.localPosition = new Vector3(-.245f,-.345f,.56f);
         rightGlove.localPosition = new Vector3(.245f,-.345f,.56f);
