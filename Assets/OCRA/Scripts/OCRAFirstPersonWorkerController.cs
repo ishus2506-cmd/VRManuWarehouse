@@ -64,6 +64,15 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
     OCRABox activeReturnItem;
     int selectedDisposition = -1;
     int inspectionRotations;
+    bool xrRightGripWasPressed;
+    bool xrRightPrimaryWasPressed;
+    bool xrRightSecondaryWasPressed;
+    bool xrLeftTriggerWasPressed;
+    bool xrLeftPrimaryWasPressed;
+    bool xrLeftSecondaryWasPressed;
+    Transform xrHoldingHand;
+    Vector3 xrHoldLocalOffset;
+    Quaternion xrHoldLocalRotation;
     Transform leftFinger1, leftFinger2, leftFinger3, rightFinger1, rightFinger2, rightFinger3;
     Material sleeveMat, gloveMat, gloveDetailMat;
     Vector3 leftHandRestLocal, rightHandRestLocal;
@@ -150,7 +159,12 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         HandleMovement();
         UpdateWalkingMotion();
 
-        if (!xrActive)
+        if (xrActive)
+        {
+            HandleXRTaskInput();
+            UpdateXRHeldBox();
+        }
+        else
         {
             HandleTaskInput();
             UpdateHeldBox();
@@ -364,6 +378,154 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
             leftGlove.localPosition = leftHandRestLocal + new Vector3(handSwingOffset, 0f, 0f);
             rightGlove.localPosition = rightHandRestLocal - new Vector3(handSwingOffset, 0f, 0f);
         }
+    }
+
+    void HandleXRTaskInput()
+    {
+        InputDevice right = InputDevices.GetDeviceAtXRNode(XRNode.RightHand);
+        InputDevice left = InputDevices.GetDeviceAtXRNode(XRNode.LeftHand);
+        bool grip = right.isValid && right.TryGetFeatureValue(CommonUsages.gripButton,out bool gripValue) && gripValue;
+        bool rightPrimary = right.isValid && right.TryGetFeatureValue(CommonUsages.primaryButton,out bool rightPrimaryValue) && rightPrimaryValue;
+        bool rightSecondary = right.isValid && right.TryGetFeatureValue(CommonUsages.secondaryButton,out bool rightSecondaryValue) && rightSecondaryValue;
+        bool leftTrigger = left.isValid && left.TryGetFeatureValue(CommonUsages.triggerButton,out bool leftTriggerValue) && leftTriggerValue;
+        bool leftPrimary = left.isValid && left.TryGetFeatureValue(CommonUsages.primaryButton,out bool leftPrimaryValue) && leftPrimaryValue;
+        bool leftSecondary = left.isValid && left.TryGetFeatureValue(CommonUsages.secondaryButton,out bool leftSecondaryValue) && leftSecondaryValue;
+
+        if (grip && !xrRightGripWasPressed && !actionBusy)
+        {
+            if (heldBox == null && (returnsStage == 0 || returnsStage == 4))
+                TryXRGrab(rightTrackedHand);
+            else if (heldBox != null)
+                CompleteXRRelease();
+        }
+        if (rightPrimary && !xrRightPrimaryWasPressed && !actionBusy &&
+            activeReturnItem != null && (returnsStage == 1 || returnsStage == 2))
+            StartCoroutine(RotateInspectionItem());
+        if (rightSecondary && !xrRightSecondaryWasPressed && !actionBusy && returnsStage == 1)
+        {
+            if (inspectionRotations > 0)
+            {
+                activeReturnItem.inspectionComplete = true;
+                returnsStage = 2;
+                workCycleRecorder?.RegisterPhase("VISUAL_CONDITION_INSPECTION_COMPLETE");
+            }
+        }
+        if (leftPrimary && !xrLeftPrimaryWasPressed && !actionBusy && returnsStage == 2)
+            StartCoroutine(RunFunctionalTest());
+        if (returnsStage == 3)
+        {
+            if (leftTrigger && !xrLeftTriggerWasPressed) SelectDisposition(0);
+            if (leftSecondary && !xrLeftSecondaryWasPressed) SelectDisposition(1);
+            if (leftPrimary && !xrLeftPrimaryWasPressed) SelectDisposition(2);
+        }
+
+        xrRightGripWasPressed = grip;
+        xrRightPrimaryWasPressed = rightPrimary;
+        xrRightSecondaryWasPressed = rightSecondary;
+        xrLeftTriggerWasPressed = leftTrigger;
+        xrLeftPrimaryWasPressed = leftPrimary;
+        xrLeftSecondaryWasPressed = leftSecondary;
+    }
+
+    void TryXRGrab(Transform hand)
+    {
+        if (hand == null) return;
+        OCRABox candidate = FindNearestReturnProduct(hand.position);
+        if (candidate == null) return;
+        if (returnsStage == 4 && candidate != activeReturnItem) return;
+
+        if (returnsStage == 0)
+        {
+            inspectionRotations = 0;
+            workCycleRecorder?.RegisterPickStart(candidate);
+        }
+        else
+            workCycleRecorder?.RegisterPhase("REACH_TO_DISPOSITION_TOTE_START");
+
+        heldBox = candidate;
+        heldBody = candidate.GetComponent<Rigidbody>();
+        if (heldBody != null)
+        {
+            heldBody.linearVelocity = Vector3.zero;
+            heldBody.angularVelocity = Vector3.zero;
+            heldBody.isKinematic = true;
+            heldBody.detectCollisions = true;
+        }
+        candidate.held = true;
+        candidate.availableForPicking = false;
+        actionRecorder?.BeginPick(candidate);
+        workCycleRecorder?.RegisterPhase("BILATERAL_GRIP_ESTABLISHED");
+        xrHoldingHand = hand;
+        xrHoldLocalOffset = hand.InverseTransformPoint(candidate.transform.position);
+        xrHoldLocalRotation = Quaternion.Inverse(hand.rotation) * candidate.transform.rotation;
+    }
+
+    OCRABox FindNearestReturnProduct(Vector3 handPosition)
+    {
+        OCRABox[] items = FindObjectsByType<OCRABox>(FindObjectsSortMode.None);
+        OCRABox best = null;
+        float bestDistance = .24f;
+        foreach (OCRABox item in items)
+        {
+            if (item == null || item.held || !item.availableForPicking || item.processed) continue;
+            if (returnsStage == 0 && item.transform.position.x > -5.7f) continue;
+            if (returnsStage == 4 && item != activeReturnItem) continue;
+            float distance = Vector3.Distance(handPosition,GetBoxBounds(item).ClosestPoint(handPosition));
+            if (distance < bestDistance) { bestDistance = distance; best = item; }
+        }
+        return best;
+    }
+
+    void UpdateXRHeldBox()
+    {
+        if (heldBox == null || xrHoldingHand == null || actionBusy) return;
+        Vector3 target = xrHoldingHand.TransformPoint(xrHoldLocalOffset);
+        Quaternion rotation = xrHoldingHand.rotation * xrHoldLocalRotation;
+        SetHeldPose(target,rotation);
+    }
+
+    void CompleteXRRelease()
+    {
+        if (heldBox == null || xrHoldingHand == null) return;
+        Vector3 target = FindPlacementCenter(heldBox);
+        if (Vector3.Distance(xrHoldingHand.position,target) > placeReach)
+        {
+            Debug.Log("[Returns XR] Move the product over the inspection surface or selected output tote before releasing.",this);
+            return;
+        }
+
+        OCRABox placed = heldBox;
+        placed.transform.SetPositionAndRotation(target,Quaternion.identity);
+        placed.held = false;
+        if (heldBody != null)
+        {
+            heldBody.linearVelocity = Vector3.zero;
+            heldBody.angularVelocity = Vector3.zero;
+            heldBody.isKinematic = false;
+            heldBody.detectCollisions = true;
+        }
+        if (returnsStage == 0)
+        {
+            actionRecorder?.RecordIntermediatePlace(placed,"PLACE_ON_INSPECTION_SURFACE");
+            activeReturnItem = placed;
+            returnsStage = 1;
+            workCycleRecorder?.RegisterPhase("PLACE_ON_INSPECTION_SURFACE");
+        }
+        else if (returnsStage == 4)
+        {
+            actionRecorder?.EndPlace(placed);
+            OCRAProductionLineController line = FindFirstObjectByType<OCRAProductionLineController>();
+            line?.RegisterReturnDisposition(placed,selectedDisposition);
+            workCycleRecorder?.RegisterPlaceComplete(placed);
+            completedOrdersThisSession++;
+            activeReturnItem = null;
+            selectedDisposition = -1;
+            returnsStage = 0;
+        }
+        workCycleRecorder?.RegisterPhase("CONTROLLED_PLACE_RELEASE");
+        heldBox = null;
+        heldBody = null;
+        xrHoldingHand = null;
     }
 
     void HandleTaskInput()
