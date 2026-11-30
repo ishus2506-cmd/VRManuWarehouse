@@ -120,53 +120,67 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
 
     void HandleMouseLook()
     {
-        var mouse = Mouse.current;
-        if (mouse == null) return;
+        Mouse mouse = Mouse.current;
+        Keyboard keyboard = Keyboard.current;
 
-        var keyboard = Keyboard.current;
         if (keyboard != null && keyboard.escapeKey.wasPressedThisFrame)
         {
-            suppressRightMouseLookUntilRelease = mouse.rightButton.isPressed;
+            suppressRightMouseLookUntilRelease = mouse != null && mouse.rightButton.isPressed;
             rightMouseLookActive = false;
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;
-            return;
         }
 
-        // The production-line START/STOP panel is an IMGUI mouse interface.
-        // Never capture the cursor on left-click: it must remain available to that panel.
-        if (suppressRightMouseLookUntilRelease)
+        float yawDelta = 0f;
+
+        // Arrow-key yaw is available as a reliable fallback on desktop.
+        if (keyboard != null)
+        {
+            if (keyboard.leftArrowKey.isPressed) yawDelta -= 95f * Time.deltaTime;
+            if (keyboard.rightArrowKey.isPressed) yawDelta += 95f * Time.deltaTime;
+        }
+
+        if (mouse != null && !suppressRightMouseLookUntilRelease)
         {
             if (!mouse.rightButton.isPressed)
-                suppressRightMouseLookUntilRelease = false;
-            return;
-        }
-
-        if (!mouse.rightButton.isPressed)
-        {
-            if (rightMouseLookActive)
             {
-                rightMouseLookActive = false;
-                Cursor.lockState = CursorLockMode.None;
-                Cursor.visible = true;
+                if (rightMouseLookActive)
+                {
+                    rightMouseLookActive = false;
+                    Cursor.lockState = CursorLockMode.None;
+                    Cursor.visible = true;
+                }
             }
-            return;
+            else
+            {
+                if (!rightMouseLookActive)
+                {
+                    rightMouseLookActive = true;
+                    Cursor.lockState = CursorLockMode.Locked;
+                    Cursor.visible = false;
+                }
+
+                if (Cursor.lockState == CursorLockMode.Locked)
+                {
+                    Vector2 delta = mouse.delta.ReadValue() * mouseSensitivity;
+                    yawDelta += delta.x;
+                    pitch = Mathf.Clamp(pitch - delta.y, -78f, 78f);
+                    workerCamera.transform.localRotation = Quaternion.Euler(pitch, 0f, 0f);
+                }
+            }
         }
 
-        if (!rightMouseLookActive)
+        if (mouse != null && suppressRightMouseLookUntilRelease && !mouse.rightButton.isPressed)
+            suppressRightMouseLookUntilRelease = false;
+
+        if (Mathf.Abs(yawDelta) > .0001f)
         {
-            rightMouseLookActive = true;
-            Cursor.lockState = CursorLockMode.Locked;
-            Cursor.visible = false;
+            Quaternion yaw = Quaternion.Euler(0f, transform.eulerAngles.y + yawDelta, 0f);
+            // Assigning the kinematic body rotation directly avoids a one-frame
+            // queued MoveRotation that made mouse turning appear unresponsive.
+            if (rigBody != null && rigBody.isKinematic) rigBody.rotation = yaw;
+            else transform.rotation = yaw;
         }
-
-        if (Cursor.lockState != CursorLockMode.Locked) return;
-        Vector2 d = mouse.delta.ReadValue() * mouseSensitivity;
-        Quaternion yaw = Quaternion.Euler(0f, transform.eulerAngles.y + d.x, 0f);
-        if (rigBody != null && rigBody.isKinematic) rigBody.MoveRotation(yaw);
-        else transform.rotation = yaw;
-        pitch = Mathf.Clamp(pitch - d.y, -78f, 78f);
-        workerCamera.transform.localRotation = Quaternion.Euler(pitch, 0f, 0f);
     }
 
     void HandleMovement()
