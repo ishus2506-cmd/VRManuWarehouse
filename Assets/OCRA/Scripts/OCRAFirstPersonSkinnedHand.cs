@@ -1,0 +1,104 @@
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.XR.Hands;
+
+/// <summary>
+/// Drives Unity XR Hands' supplied skinned anatomical hand mesh for desktop
+/// rehearsal. The XR tracking components are disabled; the same rigged mesh
+/// is posed from the desktop pickup/carry grip signal.
+/// </summary>
+[DisallowMultipleComponent]
+public sealed class OCRAFirstPersonSkinnedHand : MonoBehaviour
+{
+    [SerializeField] bool leftHand;
+    readonly Dictionary<XRHandJointID, Transform> joints = new Dictionary<XRHandJointID, Transform>();
+    readonly Dictionary<XRHandJointID, Quaternion> bindRotations = new Dictionary<XRHandJointID, Quaternion>();
+    float targetGrip;
+    float grip;
+    const float CurlResponse = 15f;
+
+    static readonly XRHandJointID[][] Fingers =
+    {
+        new[] { XRHandJointID.IndexProximal, XRHandJointID.IndexIntermediate, XRHandJointID.IndexDistal },
+        new[] { XRHandJointID.MiddleProximal, XRHandJointID.MiddleIntermediate, XRHandJointID.MiddleDistal },
+        new[] { XRHandJointID.RingProximal, XRHandJointID.RingIntermediate, XRHandJointID.RingDistal },
+        new[] { XRHandJointID.LittleProximal, XRHandJointID.LittleIntermediate, XRHandJointID.LittleDistal },
+        new[] { XRHandJointID.ThumbMetacarpal, XRHandJointID.ThumbProximal, XRHandJointID.ThumbDistal }
+    };
+
+    public bool Initialize(bool isLeft)
+    {
+        leftHand = isLeft;
+        XRHandSkeletonDriver driver = GetComponentInChildren<XRHandSkeletonDriver>(true);
+        if (driver == null || driver.jointTransformReferences == null ||
+            driver.jointTransformReferences.Count == 0)
+            return false;
+
+        // This is a desktop pose driver, not a second XR tracking source.
+        XRHandTrackingEvents events = GetComponentInChildren<XRHandTrackingEvents>(true);
+        if (events != null) events.enabled = false;
+        XRHandMeshController meshController = GetComponentInChildren<XRHandMeshController>(true);
+        if (meshController != null) meshController.enabled = false;
+        driver.enabled = false;
+
+        joints.Clear();
+        bindRotations.Clear();
+        foreach (JointToTransformReference reference in driver.jointTransformReferences)
+        {
+            if (reference.jointTransform == null) continue;
+            joints[reference.xrHandJointID] = reference.jointTransform;
+            bindRotations[reference.xrHandJointID] = reference.jointTransform.localRotation;
+        }
+
+        // Preserve the model's imported bind-pose root and scale. Only make
+        // sure the skinned mesh remains visible after disabling XR visibility events.
+        foreach (SkinnedMeshRenderer renderer in GetComponentsInChildren<SkinnedMeshRenderer>(true))
+            renderer.enabled = true;
+
+        for (int i = 0; i < Fingers.Length; i++)
+            for (int j = 0; j < Fingers[i].Length; j++)
+                if (!joints.ContainsKey(Fingers[i][j]))
+                    return false;
+
+        ApplyGrip(0f);
+        return true;
+    }
+
+    public void SetGrip(float value)
+    {
+        targetGrip = Mathf.Clamp01(value);
+    }
+
+    void Update()
+    {
+        grip = Mathf.MoveTowards(grip, targetGrip, Time.deltaTime * CurlResponse);
+        ApplyGrip(grip);
+    }
+
+    void ApplyGrip(float amount)
+    {
+        // Moderate MCP/PIP/DIP flexion produces a cupped power grip. Thumb
+        // metacarpal opposition is separate from thumb IP flexion.
+        float[] proximal = { 24f, 27f, 25f, 20f, 20f };
+        float[] middle =   { 38f, 42f, 40f, 34f, 30f };
+        float[] distal =   { 28f, 32f, 30f, 26f, 22f };
+        for (int i = 0; i < Fingers.Length; i++)
+        {
+            SetJointRotation(Fingers[i][0], Quaternion.Euler(proximal[i] * amount, 0f, 0f));
+            SetJointRotation(Fingers[i][1], Quaternion.Euler(middle[i] * amount, 0f, 0f));
+            SetJointRotation(Fingers[i][2], Quaternion.Euler(distal[i] * amount, 0f, 0f));
+        }
+
+        // Oppose the thumb across the palm, then flex its two phalanges.
+        float opposition = (leftHand ? -1f : 1f) * 24f * amount;
+        SetJointRotation(XRHandJointID.ThumbMetacarpal,
+            Quaternion.Euler(20f * amount, 0f, opposition));
+    }
+
+    void SetJointRotation(XRHandJointID id, Quaternion delta)
+    {
+        if (joints.TryGetValue(id, out Transform joint) &&
+            bindRotations.TryGetValue(id, out Quaternion bind))
+            joint.localRotation = bind * delta;
+    }
+}
