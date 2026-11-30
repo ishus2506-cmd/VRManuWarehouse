@@ -13,9 +13,9 @@ public sealed class OCRAWorkCycleRecorder : MonoBehaviour
     [Header("Scenario metadata")]
     public string participantCode = "P01";
     public string layoutId = "A";
-    public string taskId = "GoodsToPerson_SKU_Pick_PutToLight";
-    public string condition = "Ergonomic_GoodsToPerson";
-    public float nominalBoxMassKg = 0.5f;
+    public string taskId = "EcommerceReturns_InspectGradeRepack";
+    public string condition = "Manual_Returns_Inspection";
+    public float nominalBoxMassKg = 0.65f;
 
     float pickStartTime = -1f;
     float lastCycleStart = -1f;
@@ -52,15 +52,18 @@ public sealed class OCRAWorkCycleRecorder : MonoBehaviour
     public void RegisterPhase(string eventName)
     {
         if (eventName == "CARTON_ORIENTED_FOR_SCAN") orientationRecorded = true;
-        // Goods-to-person picking uses a wearable ring scanner or light-guided
-        // confirmation; a SKU does not need to be manually rotated before scanning.
-        if (eventName == "RING_SCAN_CONFIRM" || eventName == "BARCODE_SCAN_CONFIRM")
-            scanRecorded = true;
-        if (eventName == "PLACE_AND_RELEASE" && !scanRecorded)
+        if (eventName.Contains("SCAN")) scanRecorded = true;
+        if (eventName == "INSPECTION_TURN_90") inspectionTurns++;
+        if (eventName.StartsWith("GRADE_") && eventName.Length >= 7)
+            selectedGrade = eventName.Substring(6, 1);
+        if (eventName == "REPACK_AND_LABEL_COMPLETE") repackRecorded = true;
+
+        if (eventName == "PLACE_AND_RELEASE" && !IsReadyForPlacement)
         {
-            Debug.LogWarning("[OCRA Work Cycle] Placement event rejected: scan confirmation has not been recorded.", this);
+            Debug.LogWarning("[OCRA Returns] Placement blocked. Scan, three inspection turns, a disposition grade and repack/label must be recorded first.", this);
             return;
         }
+
         float now = Time.realtimeSinceStartup;
         float elapsed = pickStartTime < 0f ? -1f : now - pickStartTime;
         string row = string.Join(",",
@@ -70,6 +73,14 @@ public sealed class OCRAWorkCycleRecorder : MonoBehaviour
             now.ToString("F3", CultureInfo.InvariantCulture),
             elapsed.ToString("F3", CultureInfo.InvariantCulture));
         File.AppendAllText(eventPath, row + "\r\n");
+    }
+
+    public bool SelectGrade(string grade)
+    {
+        if (!scanRecorded || inspectionTurns < 3) return false;
+        if (grade != "A" && grade != "B" && grade != "C") return false;
+        RegisterPhase("GRADE_" + grade);
+        return selectedGrade == grade;
     }
 
     public void RegisterPickCancelled(string reason)
