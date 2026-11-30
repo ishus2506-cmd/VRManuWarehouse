@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
 // XR device types are fully qualified below to avoid InputSystem/XR namespace collisions.
@@ -877,7 +878,7 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
             if (!heldBody.isKinematic) { heldBody.linearVelocity = Vector3.zero; heldBody.angularVelocity = Vector3.zero; }
             heldBody.constraints = RigidbodyConstraints.None;
             heldBody.isKinematic = true;
-            heldBody.detectCollisions = true;
+            heldBody.detectCollisions = false;
         }
         heldBox.held = true;
         heldBox.availableForPicking = false;
@@ -1104,13 +1105,16 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         // side face. The previous LookRotation(bodyForward, fingersIntoLoad)
         // pointed the palm toward the operator and sent the fingers sideways,
         // so the digits could never visibly wrap around the load.
-        Vector3 bodyRight = Vector3.ProjectOnPlane(transform.right, Vector3.up).normalized;
-        if (bodyRight.sqrMagnitude < .001f) bodyRight = Vector3.right;
+        // Grip the product's own local left/right faces. Using the operator's
+        // world-right axis made the hands stay screen-horizontal while the
+        // product rotated underneath them, producing the "burger" hold.
+        Vector3 productRight = Vector3.ProjectOnPlane(box.transform.right, Vector3.up).normalized;
+        if (productRight.sqrMagnitude < .001f) productRight = Vector3.right;
 
-        Vector3 outward = bodyRight * (left ? -1f : 1f);
-        float halfWidth = Mathf.Abs(bodyRight.x) * bounds.extents.x
-                        + Mathf.Abs(bodyRight.z) * bounds.extents.z;
-        position = bounds.center + outward * (halfWidth + .002f);
+        Vector3 outward = productRight * (left ? -1f : 1f);
+        float halfWidth = Mathf.Abs(productRight.x) * bounds.extents.x
+                        + Mathf.Abs(productRight.z) * bounds.extents.z;
+        position = bounds.center + outward * (halfWidth + .006f);
         position.y = bounds.center.y;
 
         Vector3 palmNormal = (bounds.center - position).normalized;
@@ -1276,56 +1280,17 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
             return;
         }
 
-        // A kinematic Rigidbody still participates in collision detection. Sweep
-        // the carton’s full oriented collider volume before each physics move;
-        // a centre-line ray/sphere sweep lets the corners pass through benches.
+        // A product being carried is constrained by the operator's grasp, not
+        // by a second world collision solver. The previous BoxCast sweep could
+        // start inside the bench/tote at pickup and clamp every subsequent move
+        // to zero while the procedural arms kept reaching. Disable collisions
+        // only for the duration of the grasp; destination overlap is checked
+        // before release in TrySettleHeldBoxAtPlacement().
         if (!heldBody.isKinematic) heldBody.isKinematic = true;
-        heldBody.detectCollisions = true;
-        heldBody.collisionDetectionMode = CollisionDetectionMode.ContinuousSpeculative;
-
-        Collider boxCollider = heldBox.GetComponentInChildren<Collider>();
-        Vector3 current = heldBody.position;
-        Vector3 delta = position - current;
-        float distance = delta.magnitude;
-        Vector3 safePosition = position;
-        if (boxCollider != null && distance > 0.0005f)
-        {
-            Bounds bounds = boxCollider.bounds;
-            Vector3 halfExtents = bounds.extents;
-            Quaternion castRotation = heldBody.rotation;
-            // The product is picked directly out of a tote/on the inspection
-            // scale. Its starting collider can still overlap the support surface
-            // by a few millimetres. BoxCast reports that initial overlap as a
-            // zero-distance hit on every frame, pinning the product in place
-            // while the camera and arms continue moving (the long-shoulder bug).
-            // Cache colliders already intersecting the starting product volume;
-            // allow the product to separate from those, but still block any
-            // NEW obstacle it would enter along the carry path.
-            Collider[] initialOverlaps = Physics.OverlapBox(bounds.center,
-                halfExtents * .995f, castRotation, Physics.DefaultRaycastLayers,
-                QueryTriggerInteraction.Ignore);
-            HashSet<Collider> startingContacts = new HashSet<Collider>(initialOverlaps);
-            RaycastHit[] hits = Physics.BoxCastAll(bounds.center, halfExtents,
-                delta / distance, castRotation, distance + 0.002f,
-                Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
-            float nearest = distance;
-            foreach (RaycastHit hit in hits)
-            {
-                if (hit.collider == null || hit.collider.transform == heldBox.transform ||
-                    hit.collider.transform.IsChildOf(heldBox.transform) ||
-                    hit.collider.transform == transform ||
-                    hit.collider.transform.IsChildOf(transform) ||
-                    hit.collider.attachedRigidbody == heldBody ||
-                    startingContacts.Contains(hit.collider))
-                    continue;
-                if (hit.collider.isTrigger) continue;
-                nearest = Mathf.Min(nearest, Mathf.Max(0f, hit.distance - .012f));
-            }
-            safePosition = current + delta.normalized * nearest;
-        }
-
-        heldBody.MovePosition(safePosition);
-        heldBody.MoveRotation(rotation);
+        heldBody.detectCollisions = false;
+        heldBody.position = position;
+        heldBody.rotation = rotation;
+        heldBox.transform.SetPositionAndRotation(position, rotation);
     }
 
     void SetFingerCurl(bool gripping, float amount = 1f)
