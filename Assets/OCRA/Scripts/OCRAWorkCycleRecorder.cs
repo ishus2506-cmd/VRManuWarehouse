@@ -25,11 +25,12 @@ public sealed class OCRAWorkCycleRecorder : MonoBehaviour
     string eventPath;
     bool orientationRecorded;
     bool scanRecorded;
+    bool weightRecorded;
     int inspectionTurns;
     string selectedGrade = "";
     bool repackRecorded;
 
-    public bool IsReadyForPlacement { get { return scanRecorded && inspectionTurns >= 3 && !string.IsNullOrEmpty(selectedGrade) && repackRecorded; } }
+    public bool IsReadyForPlacement { get { return scanRecorded && inspectionTurns >= 3 && weightRecorded && !string.IsNullOrEmpty(selectedGrade) && repackRecorded; } }
     public int InspectionTurns { get { return inspectionTurns; } }
     public string SelectedGrade { get { return selectedGrade; } }
     public string DestinationBinName { get { return selectedGrade == "A" ? "Outfeed tote" : selectedGrade == "B" ? "REFURBISHMENT_BIN" : selectedGrade == "C" ? "QUARANTINE_BIN" : ""; } }
@@ -53,6 +54,7 @@ public sealed class OCRAWorkCycleRecorder : MonoBehaviour
         activeBoxId = box != null ? box.name : "UnknownBox";
         orientationRecorded = false;
         scanRecorded = false;
+        weightRecorded = false;
         inspectionTurns = 0;
         selectedGrade = "";
         repackRecorded = false;
@@ -64,6 +66,7 @@ public sealed class OCRAWorkCycleRecorder : MonoBehaviour
     {
         if (eventName == "CARTON_ORIENTED_FOR_SCAN") orientationRecorded = true;
         if (eventName.Contains("SCAN")) scanRecorded = true;
+        if (eventName == "WEIGHT_CONFIRM") weightRecorded = true;
         if (eventName == "INSPECTION_TURN_90") inspectionTurns++;
         if (eventName.StartsWith("GRADE_") && eventName.Length >= 7)
             selectedGrade = eventName.Substring(6, 1);
@@ -71,7 +74,7 @@ public sealed class OCRAWorkCycleRecorder : MonoBehaviour
 
         if (eventName == "PLACE_AND_RELEASE" && !IsReadyForPlacement)
         {
-            Debug.LogWarning("[OCRA Returns] Placement blocked. Scan, three inspection turns, a disposition grade and repack/label must be recorded first.", this);
+            Debug.LogWarning("[OCRA Returns] Placement blocked. Scan, three inspection turns, scale confirmation, disposition grade and repack/label must be recorded first.", this);
             return;
         }
 
@@ -88,7 +91,7 @@ public sealed class OCRAWorkCycleRecorder : MonoBehaviour
 
     public bool SelectGrade(string grade)
     {
-        if (!scanRecorded || inspectionTurns < 3) return false;
+        if (!scanRecorded || inspectionTurns < 3 || !weightRecorded) return false;
         if (grade != "A" && grade != "B" && grade != "C") return false;
         RegisterPhase("GRADE_" + grade);
         return selectedGrade == grade;
@@ -102,6 +105,7 @@ public sealed class OCRAWorkCycleRecorder : MonoBehaviour
         activeBoxId = "";
         orientationRecorded = false;
         scanRecorded = false;
+        weightRecorded = false;
         inspectionTurns = 0;
         selectedGrade = "";
         repackRecorded = false;
@@ -112,7 +116,7 @@ public sealed class OCRAWorkCycleRecorder : MonoBehaviour
         if (pickStartTime < 0f) return;
         if (!IsReadyForPlacement)
         {
-            Debug.LogWarning("[OCRA Returns] Cycle not written: scan, three inspection turns, grade and repack/label are required.", this);
+            Debug.LogWarning("[OCRA Returns] Cycle not written: scan, three inspection turns, weighing, grade and repack/label are required.", this);
             return;
         }
         float end = Time.realtimeSinceStartup;
@@ -136,6 +140,7 @@ public sealed class OCRAWorkCycleRecorder : MonoBehaviour
         activeBoxId = "";
         orientationRecorded = false;
         scanRecorded = false;
+        weightRecorded = false;
         inspectionTurns = 0;
         selectedGrade = "";
         repackRecorded = false;
