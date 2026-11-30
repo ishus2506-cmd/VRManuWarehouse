@@ -751,21 +751,42 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         // the carton's rotation as their own wrist rotation.
         GetSideGripPose(item, true, out Vector3 leftTarget, out Quaternion leftRotation);
         GetSideGripPose(item, false, out Vector3 rightTarget, out Quaternion rightRotation);
-        Vector3 leftStart = leftGlove.position;
-        Vector3 rightStart = rightGlove.position;
-        Quaternion leftStartRotation = leftGlove.rotation;
-        Quaternion rightStartRotation = rightGlove.rotation;
+        bool useXRHands = UnityEngine.XR.XRSettings.isDeviceActive &&
+            UnityEngine.XR.XRSettings.loadedDeviceName != "" &&
+            leftXRHandArticulation != null && rightXRHandArticulation != null;
+        Vector3 leftStart = useXRHands
+            ? leftXRHandArticulation.GetVisualWorldPosition() : leftGlove.position;
+        Vector3 rightStart = useXRHands
+            ? rightXRHandArticulation.GetVisualWorldPosition() : rightGlove.position;
+        Quaternion leftStartRotation = useXRHands
+            ? leftXRHandArticulation.GetVisualWorldRotation() : leftGlove.rotation;
+        Quaternion rightStartRotation = useXRHands
+            ? rightXRHandArticulation.GetVisualWorldRotation() : rightGlove.rotation;
         float reachT = 0f;
         while (reachT < 1f)
         {
             reachT += Time.deltaTime / .25f;
             float e = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(reachT));
-            leftGlove.SetPositionAndRotation(Vector3.Lerp(leftStart, leftTarget, e),
-                Quaternion.Slerp(leftStartRotation, leftRotation, e));
-            rightGlove.SetPositionAndRotation(Vector3.Lerp(rightStart, rightTarget, e),
-                Quaternion.Slerp(rightStartRotation, rightRotation, e));
-            SetFingerCurl(true, Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(.45f, 1f, e)));
-            UpdateArmGeometry();
+            Vector3 leftPose = Vector3.Lerp(leftStart, leftTarget, e);
+            Vector3 rightPose = Vector3.Lerp(rightStart, rightTarget, e);
+            Quaternion leftPoseRotation = Quaternion.Slerp(leftStartRotation, leftRotation, e);
+            Quaternion rightPoseRotation = Quaternion.Slerp(rightStartRotation, rightRotation, e);
+            float curl = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(.45f, 1f, e));
+            if (useXRHands)
+            {
+                leftXRHandArticulation.SetVisualPoseWorld(leftPose, leftPoseRotation);
+                rightXRHandArticulation.SetVisualPoseWorld(rightPose, rightPoseRotation);
+                leftXRHandArticulation.SetGrip(curl);
+                rightXRHandArticulation.SetGrip(curl);
+                UpdateXRArmGeometry();
+            }
+            else
+            {
+                leftGlove.SetPositionAndRotation(leftPose, leftPoseRotation);
+                rightGlove.SetPositionAndRotation(rightPose, rightPoseRotation);
+                SetFingerCurl(true, curl);
+                UpdateArmGeometry();
+            }
             yield return null;
         }
 
@@ -793,10 +814,21 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
             // Recompute the underhand cradle from the product's new orientation.
             GetSideGripPose(item, true, out Vector3 lp, out Quaternion lr);
             GetSideGripPose(item, false, out Vector3 rp, out Quaternion rr);
-            leftGlove.SetPositionAndRotation(lp, lr);
-            rightGlove.SetPositionAndRotation(rp, rr);
-            SetFingerCurl(true, 1f);
-            UpdateArmGeometry();
+            if (useXRHands)
+            {
+                leftXRHandArticulation.SetVisualPoseWorld(lp, lr);
+                rightXRHandArticulation.SetVisualPoseWorld(rp, rr);
+                leftXRHandArticulation.SetGrip(1f);
+                rightXRHandArticulation.SetGrip(1f);
+                UpdateXRArmGeometry();
+            }
+            else
+            {
+                leftGlove.SetPositionAndRotation(lp, lr);
+                rightGlove.SetPositionAndRotation(rp, rr);
+                SetFingerCurl(true, 1f);
+                UpdateArmGeometry();
+            }
             yield return null;
         }
 
@@ -1062,6 +1094,43 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
 
     IEnumerator ReturnHandsToRest(float duration)
     {
+        bool useXRHands = UnityEngine.XR.XRSettings.isDeviceActive &&
+            UnityEngine.XR.XRSettings.loadedDeviceName != "" &&
+            leftXRHandArticulation != null && rightXRHandArticulation != null;
+        if (useXRHands)
+        {
+            Vector3 leftStart = leftXRHandArticulation.GetVisualWorldPosition();
+            Vector3 rightStart = rightXRHandArticulation.GetVisualWorldPosition();
+            Quaternion leftStartRotation = leftXRHandArticulation.GetVisualWorldRotation();
+            Quaternion rightStartRotation = rightXRHandArticulation.GetVisualWorldRotation();
+            float xrT = 0f;
+            while (xrT < 1f)
+            {
+                xrT += Time.deltaTime / Mathf.Max(.05f, duration);
+                float e = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(xrT));
+                Vector3 leftTarget = leftTrackedHand != null ? leftTrackedHand.position : leftStart;
+                Vector3 rightTarget = rightTrackedHand != null ? rightTrackedHand.position : rightStart;
+                Quaternion leftTargetRotation = leftTrackedHand != null ? leftTrackedHand.rotation : leftStartRotation;
+                Quaternion rightTargetRotation = rightTrackedHand != null ? rightTrackedHand.rotation : rightStartRotation;
+                leftXRHandArticulation.SetVisualPoseWorld(
+                    Vector3.Lerp(leftStart, leftTarget, e),
+                    Quaternion.Slerp(leftStartRotation, leftTargetRotation, e));
+                rightXRHandArticulation.SetVisualPoseWorld(
+                    Vector3.Lerp(rightStart, rightTarget, e),
+                    Quaternion.Slerp(rightStartRotation, rightTargetRotation, e));
+                leftXRHandArticulation.SetGrip(1f - e);
+                rightXRHandArticulation.SetGrip(1f - e);
+                UpdateXRArmGeometry();
+                yield return null;
+            }
+            leftXRHandArticulation.ResetVisualPose();
+            rightXRHandArticulation.ResetVisualPose();
+            leftXRHandArticulation.SetGrip(0f);
+            rightXRHandArticulation.SetGrip(0f);
+            UpdateXRArmGeometry();
+            yield break;
+        }
+
         Vector3 l0 = leftGlove.localPosition, r0 = rightGlove.localPosition;
         Quaternion lr0 = leftGlove.localRotation, rr0 = rightGlove.localRotation;
         float t = 0f;
