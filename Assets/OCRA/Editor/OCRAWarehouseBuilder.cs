@@ -206,6 +206,7 @@ public static class OCRAWarehouseBuilder
         }
         Box("Sealer infeed roller",new Vector3(12.0f,.78f,3),new Vector3(1.0f,.12f,1.1f),darkSteel);
         Box("Sealer outfeed roller",new Vector3(14.4f,.78f,3),new Vector3(1.0f,.12f,1.1f),darkSteel);
+        Box("Label print and apply support plinth",new Vector3(13.2f,1.7625f,2.4f),new Vector3(.62f,.025f,.52f),darkSteel);
         Box("Label print and apply",new Vector3(13.2f,2.0f,2.4f),new Vector3(.55f,.45f,.45f),stainless);
         // Finished pallet staging and outbound buffer.
         for(int i=0;i<4;i++)
