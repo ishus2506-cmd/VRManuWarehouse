@@ -1587,12 +1587,12 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
     void UpdateOneArm(bool left, Transform upper, Transform elbow, Transform forearm, Transform glove)
     {
         Vector3 shoulder = new Vector3(left ? -.17f : .17f, -.12f, .015f);
-        // The glove's fingers extend along local +Y, so the wrist enters the
-        // heel of the palm along local -Y. The former (0,0,-.016) anchor was
-        // on the palm's side face, making the forearm pierce the hand and
-        // creating the long, sideways rods visible in the user's captures.
+        // Fingers extend along local +Y across the carton depth. The wrist
+        // exits through the palm's back along local -Z, directly opposite the
+        // palm contact normal (+Z toward the carton). Using -Y attached the
+        // forearm to the finger edge and sent it sideways across the worktop.
         Vector3 shoulderWorld = workerCamera.transform.TransformPoint(shoulder);
-        Vector3 wristWorld = glove.TransformPoint(new Vector3(0f, -.057f, 0f));
+        Vector3 wristWorld = glove.TransformPoint(new Vector3(0f, 0f, -.016f));
         Vector3 midWorld = Vector3.Lerp(shoulderWorld, wristWorld, .54f);
         // Keep the elbow slightly outside and above the direct shoulder-wrist
         // line: a modest bend, not the exaggerated raised elbow that pushed
