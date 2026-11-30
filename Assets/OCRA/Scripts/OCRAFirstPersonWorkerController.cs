@@ -29,7 +29,6 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
 
     [Header("Manual handling")]
     public float pickReach = 0.80f;
-    public float pickConeDegrees = 65f;
     public Vector3 carryOffset = new Vector3(0f, -0.45f, 0.58f);
     public float reachDuration = 0.38f;
     public float liftDuration = 0.52f;
@@ -46,13 +45,11 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
     bool xrWasActive;
     bool actionBusy;
     bool mouseLookCaptured;
-    bool rightMouseLookActive;
-    bool suppressRightMouseLookUntilRelease;
     Transform leftArm, rightArm, leftUpperArm, rightUpperArm, leftElbow, rightElbow, leftGlove, rightGlove;
     bool cartonOrientedForScan;
     bool barcodeScanConfirmed;
     Quaternion carriedYawOffset = Quaternion.identity;
-    string taskPrompt = "Approach the light SKU in the infeed tote and press E to pick";
+    string taskPrompt = "Aim the centre of the view at a carton in the infeed tote, then press E";
     Transform leftFinger1, leftFinger2, leftFinger3, rightFinger1, rightFinger2, rightFinger3;
     Material sleeveMat, gloveMat, gloveDetailMat;
     Transform ringScannerEmitter;
@@ -980,10 +977,10 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
     void OnGUI()
     {
         if (!enabled || XRSettings.isDeviceActive) return;
-        GUI.Box(new Rect(12, Screen.height - 112, 360, 100), "GOODS-TO-PERSON SKU HANDLING");
-        GUI.Label(new Rect(24, Screen.height - 86, 336, 20), "WASD move   |   Click to look (up/down + turn)   |   C crouch   |   Shift slow");
-        GUI.Label(new Rect(24, Screen.height - 64, 336, 20), "Aim at a SKU in the infeed tote + E   |   R turn   |   F scan");
-        GUI.Label(new Rect(24, Screen.height - 42, 336, 28), taskPrompt);
+        GUI.Box(new Rect(12, Screen.height - 130, 430, 118), "GOODS-TO-PERSON SKU HANDLING");
+        GUI.Label(new Rect(24, Screen.height - 104, 408, 20), "WASD move   |   Click + mouse = look up/down + turn   |   Esc = release");
+        GUI.Label(new Rect(24, Screen.height - 82, 408, 20), "Aim at infeed carton + E pick   |   R turn   |   F scan   |   E place");
+        GUI.Label(new Rect(24, Screen.height - 58, 408, 36), taskPrompt);
     }
 
     static Material MakeMat(string name, Color c)
