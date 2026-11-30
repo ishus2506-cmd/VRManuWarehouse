@@ -53,12 +53,13 @@ public sealed class OCRAQuestHandArticulation : MonoBehaviour
         palmObject.transform.SetParent(transform, false);
         palmObject.transform.localPosition = new Vector3(0f, -.006f, .018f);
         palmObject.transform.localRotation = Quaternion.identity;
-        palmObject.transform.localScale = new Vector3(.078f, .024f, .095f);
+        palmObject.transform.localScale = new Vector3(.078f, .024f, .080f);
         SetVisual(palmObject, gloveMaterial);
         palm = palmObject.transform;
 
+        // Human-scale fingers, extending from the palm edge toward the carton.
         float[] x = { -.030f, -.010f, .010f, .030f };
-        float[] lengths = { .031f, .029f, .026f, .022f };
+        float[] lengths = { .070f, .078f, .076f, .064f };
         for (int i = 0; i < 4; i++)
         {
             Transform root = new GameObject("OCRA_QUEST_FINGER_" + i).transform;
