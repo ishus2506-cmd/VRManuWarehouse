@@ -123,8 +123,12 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
             leftXRHandArticulation = leftTrackedHand.GetComponent<OCRAQuestHandArticulation>() ??
                 leftTrackedHand.gameObject.AddComponent<OCRAQuestHandArticulation>();
         if (rightTrackedHand != null)
+        {
             rightXRHandArticulation = rightTrackedHand.GetComponent<OCRAQuestHandArticulation>() ??
                 rightTrackedHand.gameObject.AddComponent<OCRAQuestHandArticulation>();
+            rightXRHandArticulation.SetHandedness(false);
+        }
+        if (leftXRHandArticulation != null) leftXRHandArticulation.SetHandedness(true);
 
         // Preserve the existing trigger capsule and kinematic Rigidbody because safety-zone
         // trigger events depend on the Player collider. Movement uses capsule casts instead.
@@ -444,6 +448,7 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         // Initialize every feature result before the short-circuit device checks.
         // This avoids definite-assignment errors when a controller is disconnected.
         bool gripValue = false;
+        bool leftGripValue = false;
         bool rightPrimaryValue = false;
         bool rightSecondaryValue = false;
         bool leftTriggerValue = false;
@@ -464,13 +469,15 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         }
         bool grip = right.isValid &&
             right.TryGetFeatureValue(UnityEngine.XR.CommonUsages.gripButton, out gripValue) && gripValue;
+        bool leftGrip = left.isValid &&
+            left.TryGetFeatureValue(UnityEngine.XR.CommonUsages.gripButton, out leftGripValue) && leftGripValue;
 
         // Include the digital grip button as a fallback for controllers that do not
         // report a useful analogue axis. The thumb trigger contributes a lighter curl.
         if (rightXRHandArticulation != null)
             rightXRHandArticulation.SetGrip(Mathf.Max(rightGripAxis, grip ? 1f : 0f, rightTriggerAxis * .72f));
         if (leftXRHandArticulation != null)
-            leftXRHandArticulation.SetGrip(Mathf.Max(leftGripAxis, leftTriggerAxis * .72f));
+            leftXRHandArticulation.SetGrip(Mathf.Max(leftGripAxis, leftGrip ? 1f : 0f, leftTriggerAxis * .72f));
         bool rightPrimary = right.isValid &&
             right.TryGetFeatureValue(UnityEngine.XR.CommonUsages.primaryButton, out rightPrimaryValue) && rightPrimaryValue;
         bool rightSecondary = right.isValid &&
