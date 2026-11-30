@@ -805,6 +805,9 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         heldRightHandCameraLocal = workerCamera.transform.InverseTransformPoint(rightGlove.position);
         heldLeftHandCameraRotation = Quaternion.Inverse(workerCamera.transform.rotation) * leftGlove.rotation;
         heldRightHandCameraRotation = Quaternion.Inverse(workerCamera.transform.rotation) * rightGlove.rotation;
+        Vector3 initialPalmMidpoint = (leftGlove.position + rightGlove.position) * .5f;
+        heldBoxFromGripOffsetCameraLocal =
+            workerCamera.transform.InverseTransformVector(startPosition - initialPalmMidpoint);
 
         Vector3 startLeft = leftGlove.position;
         Vector3 startRight = rightGlove.position;
@@ -819,7 +822,8 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
             rightGlove.position = startRight + Vector3.up * (.12f * e);
             UpdateArmGeometry();
             Vector3 mid = (leftGlove.position + rightGlove.position) * .5f;
-            SetHeldPose(mid + boxOffsetFromMid, startRotation);
+            Vector3 boxCenter = mid + workerCamera.transform.TransformVector(heldBoxFromGripOffsetCameraLocal);
+            SetHeldPose(boxCenter, startRotation);
             yield return null;
         }
         heldLeftHandCameraLocal = workerCamera.transform.InverseTransformPoint(leftGlove.position);
@@ -1100,6 +1104,10 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
     void UpdateHeldBox()
     {
         if (heldBox == null || actionBusy || workerCamera == null) return;
+
+        // Wrist anchors remain fixed in the operator frame. The carton follows
+        // the measured midpoint between the palms with the original pickup
+        // offset preserved, so its pivot is not incorrectly snapped to the wrists.
         Transform frame = workerCamera.transform;
         leftGlove.SetPositionAndRotation(frame.TransformPoint(heldLeftHandCameraLocal),
             frame.rotation * heldLeftHandCameraRotation);
@@ -1107,42 +1115,55 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
             frame.rotation * heldRightHandCameraRotation);
         SetFingerCurl(true);
         UpdateArmGeometry();
+
         Vector3 midpoint = (leftGlove.position + rightGlove.position) * .5f;
-        Vector3 boxOffset = heldBox.transform.rotation * Vector3.zero;
-        SetHeldPose(midpoint + boxOffset, heldBox.transform.rotation);
+        Vector3 boxPosition = midpoint + frame.TransformVector(heldBoxFromGripOffsetCameraLocal);
+        Quaternion boxRotation = Quaternion.Euler(0f, transform.eulerAngles.y, 0f) * heldBoxRotationOffset;
+        SetHeldPose(boxPosition, boxRotation);
     }
 
     void SetHeldPose(Vector3 position, Quaternion rotation)
     {
         if (heldBox == null) return;
-        // While held, the product is a hand-controlled object. Do not BoxCast it
-        // against the bench/tote: the cast used to stop halfway through obstacles,
-        // visually slicing the carton and pulling the hands away from it.
-        if (heldBody != null)
+        if (heldBody == null)
         {
-            if (!heldBody.isKinematic) heldBody.isKinematic = true;
-            heldBody.detectCollisions = true;
-            heldBody.collisionDetectionMode = CollisionDetectionMode.ContinuousSpeculative;
-
-            Vector3 currentPosition = heldBody.position;
-            Vector3 delta = position - currentPosition;
-            float distance = delta.magnitude;
-            Vector3 safePosition = position;
-            if (distance > 0.0005f)
-            {
-                Vector3 direction = delta / distance;
-                if (heldBody.SweepTest(direction, out RaycastHit obstacle,
-                    distance + 0.002f, QueryTriggerInteraction.Ignore))
-                {
-                    float safeDistance = Mathf.Max(0f, obstacle.distance - 0.012f);
-                    safePosition = currentPosition + direction * safeDistance;
-                }
-            }
-            heldBody.MovePosition(safePosition);
-            heldBody.MoveRotation(rotation);
-        }
-        else
             heldBox.transform.SetPositionAndRotation(position, rotation);
+            return;
+        }
+
+        // A kinematic Rigidbody still participates in collision detection. Sweep
+        // the carton’s full oriented collider volume before each physics move;
+        // a centre-line ray/sphere sweep lets the corners pass through benches.
+        if (!heldBody.isKinematic) heldBody.isKinematic = true;
+        heldBody.detectCollisions = true;
+        heldBody.collisionDetectionMode = CollisionDetectionMode.ContinuousSpeculative;
+
+        Collider boxCollider = heldBox.GetComponentInChildren<Collider>();
+        Vector3 current = heldBody.position;
+        Vector3 delta = position - current;
+        float distance = delta.magnitude;
+        Vector3 safePosition = position;
+        if (boxCollider != null && distance > 0.0005f)
+        {
+            Bounds bounds = boxCollider.bounds;
+            Vector3 halfExtents = bounds.extents;
+            Quaternion castRotation = heldBody.rotation;
+            RaycastHit[] hits = Physics.BoxCastAll(bounds.center, halfExtents,
+                delta / distance, castRotation, distance + 0.002f,
+                Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+            float nearest = distance;
+            foreach (RaycastHit hit in hits)
+            {
+                if (hit.collider == null || hit.collider.transform == heldBox.transform ||
+                    hit.collider.transform.IsChildOf(heldBox.transform)) continue;
+                if (hit.collider.isTrigger) continue;
+                nearest = Mathf.Min(nearest, Mathf.Max(0f, hit.distance - .012f));
+            }
+            safePosition = current + delta.normalized * nearest;
+        }
+
+        heldBody.MovePosition(safePosition);
+        heldBody.MoveRotation(rotation);
     }
 
     void SetFingerCurl(bool gripping, float amount = 1f)
@@ -1327,7 +1348,16 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
 
     void UpdateArms()
     {
-        if (heldBox != null) { SetHandsForCarry(); return; }
+        // The hands are posed once by the reach/carry controller. Never run a
+        // second box-driven hand pose here: that overwrote the worker-anchored
+        // wrist pose every frame and made the hands chase/float with the carton.
+        if (heldBox != null)
+        {
+            SetFingerCurl(true);
+            UpdateArmGeometry();
+            return;
+        }
+
         SetFingerCurl(false);
         if (leftGlove != null) leftGlove.localRotation = leftHandRestRotation;
         if (rightGlove != null) rightGlove.localRotation = rightHandRestRotation;
