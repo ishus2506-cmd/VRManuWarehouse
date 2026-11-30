@@ -45,7 +45,9 @@ public sealed class QuestTrackingRig : MonoBehaviour
         if (rightHand != null) rightHand.localScale = Vector3.one;
     }
 
-    void LateUpdate()
+    // Device and hand-root poses must be current before the worker controller's
+    // Update reads them for contact-based grabbing and held-object motion.
+    void Update()
     {
         headTracked = UpdateNode(XRNode.Head, head, false);
         leftHandTracked = UpdateNode(XRNode.LeftHand, leftHand, true);
