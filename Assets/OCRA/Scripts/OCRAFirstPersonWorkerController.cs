@@ -919,8 +919,18 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
             SetHeldPose(boxCenter, startRotation);
             yield return null;
         }
+        // Rebase the carried-item offset AFTER the hands have completed the
+        // lift. The previous code saved the box-to-palm offset before the
+        // 120 mm lift, then saved the raised hand positions here. On the first
+        // UpdateHeldBox frame it combined raised wrists with the old offset,
+        // moving the box a second 120 mm and making it visibly float/snap into
+        // the hands. Capture both sides of the relationship from this exact
+        // final pose so the next frame is position-continuous.
         heldLeftHandCameraLocal = workerCamera.transform.InverseTransformPoint(leftGlove.position);
         heldRightHandCameraLocal = workerCamera.transform.InverseTransformPoint(rightGlove.position);
+        Vector3 finalPalmMidpoint = (leftGlove.position + rightGlove.position) * .5f;
+        heldBoxFromGripOffsetCameraLocal =
+            workerCamera.transform.InverseTransformVector(heldBox.transform.position - finalPalmMidpoint);
         actionBusy = false;
         workCycleRecorder?.RegisterPhase("LIFT_FROM_SUPPORT_SURFACE");
     }
