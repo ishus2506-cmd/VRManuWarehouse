@@ -558,16 +558,21 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
             float previewCurl = Mathf.Max(leftCurl, rightCurl);
             SetFingerCurl(previewCurl > .01f, previewCurl);
         }
-        bool rightPrimary = right.isValid &&
-            right.TryGetFeatureValue(UnityEngine.XR.CommonUsages.primaryButton, out rightPrimaryValue) && rightPrimaryValue;
-        bool rightSecondary = right.isValid &&
-            right.TryGetFeatureValue(UnityEngine.XR.CommonUsages.secondaryButton, out rightSecondaryValue) && rightSecondaryValue;
-        bool leftTrigger = left.isValid &&
-            left.TryGetFeatureValue(UnityEngine.XR.CommonUsages.triggerButton, out leftTriggerValue) && leftTriggerValue;
-        bool leftPrimary = left.isValid &&
-            left.TryGetFeatureValue(UnityEngine.XR.CommonUsages.primaryButton, out leftPrimaryValue) && leftPrimaryValue;
-        bool leftSecondary = left.isValid &&
-            left.TryGetFeatureValue(UnityEngine.XR.CommonUsages.secondaryButton, out leftSecondaryValue) && leftSecondaryValue;
+        bool rightPrimary = (right.isValid &&
+            right.TryGetFeatureValue(UnityEngine.XR.CommonUsages.primaryButton, out rightPrimaryValue) && rightPrimaryValue) ||
+            OCRAQuestTrackedHandVisual.GetPinchAmount(false, UnityEngine.XR.Hands.XRHandJointID.MiddleTip) >= .72f;
+        bool rightSecondary = (right.isValid &&
+            right.TryGetFeatureValue(UnityEngine.XR.CommonUsages.secondaryButton, out rightSecondaryValue) && rightSecondaryValue) ||
+            OCRAQuestTrackedHandVisual.GetPinchAmount(false, UnityEngine.XR.Hands.XRHandJointID.RingTip) >= .72f;
+        bool leftTrigger = (left.isValid &&
+            left.TryGetFeatureValue(UnityEngine.XR.CommonUsages.triggerButton, out leftTriggerValue) && leftTriggerValue) ||
+            OCRAQuestTrackedHandVisual.GetPinchAmount(true, UnityEngine.XR.Hands.XRHandJointID.IndexTip) >= .72f;
+        bool leftPrimary = (left.isValid &&
+            left.TryGetFeatureValue(UnityEngine.XR.CommonUsages.primaryButton, out leftPrimaryValue) && leftPrimaryValue) ||
+            OCRAQuestTrackedHandVisual.GetPinchAmount(true, UnityEngine.XR.Hands.XRHandJointID.MiddleTip) >= .72f;
+        bool leftSecondary = (left.isValid &&
+            left.TryGetFeatureValue(UnityEngine.XR.CommonUsages.secondaryButton, out leftSecondaryValue) && leftSecondaryValue) ||
+            OCRAQuestTrackedHandVisual.GetPinchAmount(true, UnityEngine.XR.Hands.XRHandJointID.RingTip) >= .72f;
 
         if (grip && !xrRightGripWasPressed && !actionBusy &&
             heldBox == null && (returnsStage == 0 || returnsStage == 4))
