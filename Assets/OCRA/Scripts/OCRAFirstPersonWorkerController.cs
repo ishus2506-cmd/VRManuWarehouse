@@ -1367,8 +1367,8 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
 
         // Keep both relaxed hands inside the visible lower working field.
         // Fingers hang down at rest instead of pointing vertically out of frame.
-        leftGlove.localPosition = new Vector3(-.145f,-.155f,.34f);
-        rightGlove.localPosition = new Vector3(.145f,-.155f,.34f);
+        leftGlove.localPosition = new Vector3(-.155f,-.205f,.62f);
+        rightGlove.localPosition = new Vector3(.155f,-.205f,.62f);
         leftGlove.localRotation = Quaternion.Euler(90f,0f,0f);
         rightGlove.localRotation = Quaternion.Euler(90f,0f,0f);
         leftHandRestLocal = leftGlove.localPosition;
