@@ -114,8 +114,10 @@ public sealed class QuestTrackingRig : MonoBehaviour
             updateType != XRHandSubsystem.UpdateType.Dynamic)
             return;
 
-        UpdateTrackedHand(subsystem.leftHand, leftVisual, (updateSuccessFlags & XRHandSubsystem.UpdateSuccessFlags.LeftHandJoints) != 0);
-        UpdateTrackedHand(subsystem.rightHand, rightVisual, (updateSuccessFlags & XRHandSubsystem.UpdateSuccessFlags.RightHandJoints) != 0);
+        bool leftUpdated = (updateSuccessFlags & XRHandSubsystem.UpdateSuccessFlags.LeftHandJoints) != 0;
+        bool rightUpdated = (updateSuccessFlags & XRHandSubsystem.UpdateSuccessFlags.RightHandJoints) != 0;
+        UpdateTrackedHand(subsystem.leftHand, leftVisual, leftUpdated);
+        UpdateTrackedHand(subsystem.rightHand, rightVisual, rightUpdated);
     }
 
     void UpdateTrackedHand(XRHand hand, HandVisual visual, bool jointsUpdated)
@@ -139,9 +141,6 @@ public sealed class QuestTrackingRig : MonoBehaviour
         visual.anchor.localRotation = wristPose.rotation;
         if (visual.trackedRoot != null) visual.trackedRoot.gameObject.SetActive(true);
         if (visual.fallbackRoot != null) visual.fallbackRoot.gameObject.SetActive(false);
-        if (!jointsUpdated && updateTypeIsDynamicOnly())
-            return;
-
         Quaternion inverseWrist = Quaternion.Inverse(wristPose.rotation);
         Vector3[] palmBases = new Vector3[5];
         int palmBaseCount = 0;
@@ -196,11 +195,6 @@ public sealed class QuestTrackingRig : MonoBehaviour
             for (int i = 0; i < palmBaseCount; i++) centre += palmBases[i];
             visual.palm.localPosition = centre / palmBaseCount * .48f;
         }
-    }
-
-    bool updateTypeIsDynamicOnly()
-    {
-        return false;
     }
 
     void UpdateControllerFallback(HandVisual visual, InputDevice device)
