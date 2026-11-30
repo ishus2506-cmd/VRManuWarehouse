@@ -134,25 +134,25 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         if (exposure != null)
         {
             exposure.headOrUpperTrunkProxy = workerCamera.transform;
-            bool usingXRHands = XRSettings.isDeviceActive && XRSettings.loadedDeviceName != "";
+            bool usingXRHands = UnityEngine.XR.XRSettings.isDeviceActive && UnityEngine.XR.XRSettings.loadedDeviceName != "";
             exposure.leftHand = usingXRHands && leftTrackedHand != null ? leftTrackedHand : leftGlove;
             exposure.rightHand = usingXRHands && rightTrackedHand != null ? rightTrackedHand : rightGlove;
         }
         if (actionRecorder != null)
         {
             actionRecorder.head = workerCamera.transform;
-            bool usingXRHands = XRSettings.isDeviceActive && XRSettings.loadedDeviceName != "";
+            bool usingXRHands = UnityEngine.XR.XRSettings.isDeviceActive && UnityEngine.XR.XRSettings.loadedDeviceName != "";
             actionRecorder.leftHand = usingXRHands && leftTrackedHand != null ? leftTrackedHand : leftGlove;
             actionRecorder.rightHand = usingXRHands && rightTrackedHand != null ? rightTrackedHand : rightGlove;
         }
         CaptureMouseForLook();
-        xrWasActive = XRSettings.isDeviceActive;
+        xrWasActive = UnityEngine.XR.XRSettings.isDeviceActive;
         SetXRProxyVisibility(xrWasActive);
     }
 
     void Update()
     {
-        bool xrActive = XRSettings.isDeviceActive && XRSettings.loadedDeviceName != "";
+        bool xrActive = UnityEngine.XR.XRSettings.isDeviceActive && UnityEngine.XR.XRSettings.loadedDeviceName != "";
         if (xrActive != xrWasActive)
         {
             SetXRProxyVisibility(xrActive);
@@ -423,8 +423,8 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
 
     void HandleXRTaskInput()
     {
-        UnityEngine.XR.InputDevice right = InputDevices.GetDeviceAtXRNode(XRNode.RightHand);
-        UnityEngine.XR.InputDevice left = InputDevices.GetDeviceAtXRNode(XRNode.LeftHand);
+        UnityEngine.XR.InputDevice right = UnityEngine.XR.InputDevices.GetDeviceAtXRNode(UnityEngine.XR.XRNode.RightHand);
+        UnityEngine.XR.InputDevice left = UnityEngine.XR.InputDevices.GetDeviceAtXRNode(UnityEngine.XR.XRNode.LeftHand);
 
         // Initialize every feature result before the short-circuit device checks.
         // This avoids definite-assignment errors when a controller is disconnected.
@@ -1256,7 +1256,7 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
 
     void OnGUI()
     {
-        if (XRSettings.isDeviceActive && XRSettings.loadedDeviceName != "") return;
+        if (UnityEngine.XR.XRSettings.isDeviceActive && UnityEngine.XR.XRSettings.loadedDeviceName != "") return;
         GUI.Box(new Rect(12f,12f,600f,220f),"MANUAL RETURNS INSPECTION / TEST / DISPOSITION");
         string step = returnsStage == 0 ? "1  RECEIVE: pick one returned product from the INCOMING tote (E)." :
             returnsStage == 1 ? "2  INSPECT: rotate product (R), record visual inspection (I)." :
