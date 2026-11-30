@@ -1293,22 +1293,26 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
             float fingerSplay = i == 0 ? -9f : i == 1 ? -3f : i == 2 ? 3f : 9f;
             // The thumb starts abducted across the palm, then closes in
             // opposition; each of its two segments flexes independently.
+            // The palm normal is local +Z and fingers extend local +Y.
+            // Flexion must therefore rotate around -X, curling fingertips into
+            // the palm and around the carton instead of flicking them outward.
+            float flexSign = -1f;
             if (leftDigitRoots[i] != null)
                 leftDigitRoots[i].localRotation = i == 4
                     ? Quaternion.Euler(0f, 0f, -38f - proximal * curl)
-                    : Quaternion.Euler(proximal * curl, 0f, fingerSplay);
+                    : Quaternion.Euler(flexSign * proximal * curl, 0f, fingerSplay);
             if (rightDigitRoots[i] != null)
                 rightDigitRoots[i].localRotation = i == 4
                     ? Quaternion.Euler(0f, 0f, 38f + proximal * curl)
-                    : Quaternion.Euler(proximal * curl, 0f, fingerSplay);
+                    : Quaternion.Euler(flexSign * proximal * curl, 0f, fingerSplay);
             if (leftDigitMiddleJoints[i] != null)
-                leftDigitMiddleJoints[i].localRotation = Quaternion.Euler(middle * curl, 0f, 0f);
+                leftDigitMiddleJoints[i].localRotation = Quaternion.Euler(flexSign * middle * curl, 0f, 0f);
             if (rightDigitMiddleJoints[i] != null)
-                rightDigitMiddleJoints[i].localRotation = Quaternion.Euler(middle * curl, 0f, 0f);
+                rightDigitMiddleJoints[i].localRotation = Quaternion.Euler(flexSign * middle * curl, 0f, 0f);
             if (leftDigitDistalJoints[i] != null)
-                leftDigitDistalJoints[i].localRotation = Quaternion.Euler(distal * curl, 0f, 0f);
+                leftDigitDistalJoints[i].localRotation = Quaternion.Euler(flexSign * distal * curl, 0f, 0f);
             if (rightDigitDistalJoints[i] != null)
-                rightDigitDistalJoints[i].localRotation = Quaternion.Euler(distal * curl, 0f, 0f);
+                rightDigitDistalJoints[i].localRotation = Quaternion.Euler(flexSign * distal * curl, 0f, 0f);
         }
     }
 
