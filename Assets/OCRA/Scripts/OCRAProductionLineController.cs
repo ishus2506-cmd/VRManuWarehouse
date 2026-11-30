@@ -891,9 +891,6 @@ public class OCRAProductionLineController : MonoBehaviour
                 objectName == "inspection task light diffuser" ||
                 objectName.StartsWith("returns_test_monitor_") ||
                 objectName.StartsWith("returns_inspection_lamp_") ||
-                objectName.StartsWith("returns_barcode_scan_") ||
-                objectName.StartsWith("return_barcode_label") ||
-                objectName.StartsWith("return_barcode_stripe") ||
                 objectName.StartsWith("returns_barcode_scan_post") ||
                 objectName.StartsWith("returns_physical_process_sign") ||
                 objectName.StartsWith("flow_") ||
@@ -919,17 +916,31 @@ public class OCRAProductionLineController : MonoBehaviour
         // from the workcell and are intentionally not recreated.
 
         // Physical tools make the current manual returns workflow legible by
-        // equipment, not by a floating tutorial: receive the item, inspect its
-        // condition under task lighting, test it at the dock, then clean/relabel
-        // before selecting a disposition tote. Barcode scanning is not part of
-        // this interaction prototype and is intentionally omitted until grasping
-        // and placement are validated.
+        // equipment, not by a floating tutorial: scan the incoming return,
+        // inspect its condition under task lighting, test it at the dock,
+        // then clean/relabel before selecting a disposition tote.
         BuildManualReturnsTools(darkSteel, stainless, incomingBlue, restockGreen);
     }
 
     void BuildManualReturnsTools(Material darkSteel, Material stainless,
         Material incomingBlue, Material restockGreen)
     {
+        // Compact bench-mounted barcode scanner. No overhead gantry, tall posts
+        // or crossbar: the operator brings the parcel's visible top label to
+        // the scanner window before moving it to the inspection scale.
+        // Compact barcode cradle at the front edge of the bench, between the
+        // incoming tote and scale. The cyan glass is visibly distinct from reject
+        // indicators and the operator can present the parcel without a tall arch.
+        CreateLinePart(transform, "RETURNS_BARCODE_SCAN_BASE",
+            new Vector3(-5.48f,.985f,-7.47f), new Vector3(.22f,.035f,.18f), darkSteel);
+        CreateLinePart(transform, "RETURNS_BARCODE_SCAN_HEAD",
+            new Vector3(-5.48f,1.065f,-7.47f), new Vector3(.18f,.12f,.15f), incomingBlue);
+        Material scannerGlass = MakeMaterial("Barcode scanner cyan glass", new Color(.02f,.72f,.92f));
+        CreateLinePart(transform, "RETURNS_BARCODE_SCAN_WINDOW",
+            new Vector3(-5.48f,1.128f,-7.47f), new Vector3(.13f,.008f,.105f), scannerGlass);
+        CreateLinePart(transform, "RETURNS_BARCODE_SCAN_STATUS",
+            new Vector3(-5.34f,1.13f,-7.47f), new Vector3(.025f,.018f,.025f), scannerGlass);
+
         // A compact task light and accessory tray occupy the rear bench row.
         // The lamp is outside the tote and scale footprints, not over the hand path.
         CreateLinePart(transform, "RETURNS_INSPECTION_TASK_LAMP_BASE",
@@ -1147,6 +1158,33 @@ public class OCRAProductionLineController : MonoBehaviour
             -7.0f + ((index / 2) % 2 == 0 ? -.13f : .13f));
         product.transform.localScale = new Vector3(.20f,.12f,.16f);
         product.GetComponent<Renderer>().sharedMaterial = returnsProductMaterial;
+
+        // A real scannable-looking return label is fixed to the top face of each
+        // carton so the operator can orient it toward the bench scanner.
+        Material labelWhite = MakeMaterial("Return barcode label white", new Color(.94f,.94f,.90f));
+        Material barcodeBlack = MakeMaterial("Return barcode ink", new Color(.025f,.025f,.025f));
+        GameObject barcodeLabel = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        barcodeLabel.name = "RETURN_BARCODE_LABEL";
+        barcodeLabel.transform.SetParent(product.transform, false);
+        barcodeLabel.transform.localPosition = new Vector3(0f,.0615f,0f);
+        barcodeLabel.transform.localRotation = Quaternion.identity;
+        barcodeLabel.transform.localScale = new Vector3(.135f,.002f,.070f);
+        barcodeLabel.GetComponent<Renderer>().sharedMaterial = labelWhite;
+        Collider labelCollider = barcodeLabel.GetComponent<Collider>();
+        if (labelCollider != null) labelCollider.enabled = false;
+        for (int stripe = 0; stripe < 11; stripe++)
+        {
+            GameObject bar = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            bar.name = "RETURN_BARCODE_STRIPE";
+            bar.transform.SetParent(barcodeLabel.transform, false);
+            float x = -.43f + stripe * .086f;
+            float width = stripe % 3 == 0 ? .045f : .022f;
+            bar.transform.localPosition = new Vector3(x,1.1f,0f);
+            bar.transform.localScale = new Vector3(width,.25f,.82f);
+            bar.GetComponent<Renderer>().sharedMaterial = barcodeBlack;
+            Collider barCollider = bar.GetComponent<Collider>();
+            if (barCollider != null) barCollider.enabled = false;
+        }
 
         Rigidbody body = product.AddComponent<Rigidbody>();
         body.mass = 1.2f;
