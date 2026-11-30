@@ -72,6 +72,9 @@ public class OCRAProductionLineController : MonoBehaviour
         nextAutoSpawn = Time.time;
         EnsureDesktopWorkerController();
         ConfigurePackingWorkcells();
+        RepairWorkcellFixtures();
+        RepairConveyorBufferTotes();
+        RepairAccessGate();
 
         // Derive roller angular speed from the same linear speed used by the carton
         // path. The attached scene's cylindrical rollers have a 37.5 mm radius.
@@ -91,13 +94,18 @@ public class OCRAProductionLineController : MonoBehaviour
         // Older saved scenes may predate the builder change that attaches the
         // desktop rehearsal controller. Add it at runtime as well, so the manual
         // consolidation workflow works without destructively rebuilding the scene.
-        if (FindFirstObjectByType<OCRAFirstPersonWorkerController>() != null) return;
-
         QuestTrackingRig tracking = FindFirstObjectByType<QuestTrackingRig>();
         if (tracking == null || tracking.head == null) return;
 
+        // Spawn at the open personnel entrance, facing into the packing cell.
+        // The old (4,-4) spawn was on the wrong side of the barrier and gave no
+        // clear approach to the manual handling station.
+        tracking.transform.SetPositionAndRotation(new Vector3(0f, 0f, -3.4f), Quaternion.identity);
+
         OCRAFirstPersonWorkerController worker =
-            tracking.gameObject.AddComponent<OCRAFirstPersonWorkerController>();
+            FindFirstObjectByType<OCRAFirstPersonWorkerController>();
+        if (worker == null)
+            worker = tracking.gameObject.AddComponent<OCRAFirstPersonWorkerController>();
         worker.workerCamera = tracking.head.GetComponent<Camera>();
         worker.leftTrackedHand = tracking.leftHand;
         worker.rightTrackedHand = tracking.rightHand;
@@ -438,7 +446,10 @@ public class OCRAProductionLineController : MonoBehaviour
             GameObject secondSource = Instantiate(sourceTote.gameObject, cell, false);
             secondSource.name = "Infeed tote B";
             sourceToteB = secondSource.transform;
-            sourceToteB.localPosition = sourceTote.localPosition + new Vector3(0f, 0f, 1.02f);
+            // Place the two order lines side-by-side on the operator-facing
+            // side of the bench. The previous rearward placement hid Source B
+            // behind Source A and made it awkward to reach.
+            sourceToteB.localPosition = sourceTote.localPosition + new Vector3(-1.05f, 0f, 0f);
             foreach (Transform part in sourceToteB.GetComponentsInChildren<Transform>(true))
             {
                 if (part.name == "Infeed tote open-bin floor") part.name = "Infeed B tote open-bin floor";
@@ -668,6 +679,115 @@ public class OCRAProductionLineController : MonoBehaviour
             MeshRenderer textRenderer = label.GetComponent<MeshRenderer>();
             if (textRenderer != null) textRenderer.enabled = false;
         }
+    }
+
+    void RepairWorkcellFixtures()
+    {
+        Material steel = MakeMaterial("Packing fixture support steel", new Color(.16f, .19f, .22f));
+        foreach (string cellName in new string[] { "PACK_CELL_A", "PACK_CELL_B" })
+        {
+            GameObject cellObject = GameObject.Find(cellName);
+            if (cellObject == null) continue;
+            Transform cell = cellObject.transform;
+
+            // The task-light crossbar was floating. Two uprights now connect it
+            // directly to the bench rear edge.
+            if (FindChildByName(cell, "Runtime task light upright left") == null)
+            {
+                CreateLocalPart(cell, "Runtime task light upright left",
+                    new Vector3(-.80f, 1.38f, .48f), new Vector3(.055f, .80f, .055f), steel);
+                CreateLocalPart(cell, "Runtime task light upright right",
+                    new Vector3(.80f, 1.38f, .48f), new Vector3(.055f, .80f, .055f), steel);
+            }
+
+            // The barcode terminal had no support and its base was visibly
+            // suspended above the bench. This pedestal bridges that gap.
+            if (FindChildByName(cell, "Runtime barcode terminal pedestal") == null)
+                CreateLocalPart(cell, "Runtime barcode terminal pedestal",
+                    new Vector3(-.82f, 1.06f, -.30f), new Vector3(.20f, .16f, .20f), steel);
+
+            Transform tape = FindChildByName(cell, "Tape dispenser");
+            if (tape != null)
+                tape.localPosition = new Vector3(tape.localPosition.x, 1.10f, tape.localPosition.z);
+        }
+    }
+
+    GameObject CreateLocalPart(Transform parent, string name, Vector3 localPosition,
+        Vector3 localScale, Material material)
+    {
+        GameObject part = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        part.name = name;
+        part.transform.SetParent(parent, false);
+        part.transform.localPosition = localPosition;
+        part.transform.localRotation = Quaternion.identity;
+        part.transform.localScale = localScale;
+        Renderer renderer = part.GetComponent<Renderer>();
+        if (renderer != null) renderer.sharedMaterial = material;
+        return part;
+    }
+
+    void RepairConveyorBufferTotes()
+    {
+        Material toteMaterial = MakeMaterial("Runtime open WIP tote", new Color(.18f, .27f, .31f));
+        Material skuA = MakeMaterial("Runtime WIP SKU A", new Color(.72f, .43f, .19f));
+        Material skuB = MakeMaterial("Runtime WIP SKU B", new Color(.18f, .39f, .68f));
+
+        foreach (Transform oldTote in FindObjectsByType<Transform>(FindObjectsSortMode.None))
+        {
+            if (oldTote == null || oldTote.name != "WIP tote on feed conveyor") continue;
+            Vector3 centre = oldTote.position;
+            Vector3 size = oldTote.lossyScale;
+            oldTote.gameObject.SetActive(false);
+
+            // Remove the old solid cube "contents" plate that sat on top of the
+            // closed tote and looked like a loose floating component.
+            foreach (Transform possibleContents in FindObjectsByType<Transform>(FindObjectsSortMode.None))
+            {
+                if (possibleContents == null || possibleContents.name != "WIP tote contents") continue;
+                if (Vector3.Distance(possibleContents.position, centre) < .55f)
+                    possibleContents.gameObject.SetActive(false);
+            }
+
+            string prefix = "RUNTIME_OPEN_WIP_" + Mathf.RoundToInt(centre.x * 100f);
+            if (GameObject.Find(prefix + "_BASE") != null) continue;
+
+            float width = Mathf.Min(.58f, size.x);
+            float depth = Mathf.Min(.68f, size.z);
+            float baseY = .87f; // underside sits on the conveyor's .845 m belt surface
+            float wallHeight = .32f;
+            CreateLinePart(transform, prefix + "_BASE",
+                new Vector3(centre.x, baseY, centre.z),
+                new Vector3(width, .05f, depth), toteMaterial);
+            foreach (int side in new int[] { -1, 1 })
+            {
+                CreateLinePart(transform, prefix + "_SIDE_X_" + side,
+                    new Vector3(centre.x + side * (width * .5f - .025f), baseY + .16f, centre.z),
+                    new Vector3(.05f, wallHeight, depth), toteMaterial);
+                CreateLinePart(transform, prefix + "_SIDE_Z_" + side,
+                    new Vector3(centre.x, baseY + .16f, centre.z + side * (depth * .5f - .025f)),
+                    new Vector3(width, wallHeight, .05f), toteMaterial);
+            }
+            // Two visible SKU cartons sit inside the open tote, not on its rim.
+            CreateLinePart(transform, prefix + "_SKU_A",
+                new Vector3(centre.x - .13f, .965f, centre.z),
+                new Vector3(.20f, .14f, .22f), skuA);
+            CreateLinePart(transform, prefix + "_SKU_B",
+                new Vector3(centre.x + .13f, .965f, centre.z),
+                new Vector3(.20f, .14f, .22f), skuB);
+        }
+    }
+
+    void RepairAccessGate()
+    {
+        GameObject oldGate = GameObject.Find("OCRA cell access gate");
+        if (oldGate != null) oldGate.SetActive(false);
+
+        if (GameObject.Find("Runtime OCRA access gate left post") != null) return;
+        Material gateMaterial = MakeMaterial("Runtime open access gate green", new Color(.12f, .48f, .22f));
+        CreateLinePart(transform, "Runtime OCRA access gate left post",
+            new Vector3(-.55f, .70f, -1.8f), new Vector3(.08f, 1.4f, .08f), gateMaterial);
+        CreateLinePart(transform, "Runtime OCRA access gate right post",
+            new Vector3(.55f, .70f, -1.8f), new Vector3(.08f, 1.4f, .08f), gateMaterial);
     }
 
     void BuildSourceBSupport(string cellName)
