@@ -812,12 +812,13 @@ public class OCRAProductionLineController : MonoBehaviour
         // Low-profile floor chevrons communicate the actual material sequence:
         // receiving -> inspection/test -> the three physically adjacent output totes.
         // They are flush, non-colliding markings rather than floating instruction text.
-        CreateFlowChevron("FLOW_RECEIVE_TO_INSPECT", new Vector3(-5.72f,.045f,-8.05f), incomingBlue);
-        CreateFlowChevron("FLOW_INSPECT_TO_TEST", new Vector3(-4.98f,.045f,-8.05f), stainless);
-        CreateFlowChevron("FLOW_TEST_TO_DISPOSITION", new Vector3(-4.24f,.045f,-8.05f), darkSteel);
-        CreateFlowChevron("FLOW_RESTOCK_BRANCH", new Vector3(-3.62f,.045f,-7.48f), restockGreen);
-        CreateFlowChevron("FLOW_REWORK_BRANCH", new Vector3(-3.62f,.045f,-7.00f), reworkAmber);
-        CreateFlowChevron("FLOW_RECYCLE_BRANCH", new Vector3(-3.62f,.045f,-6.52f), recycleRed);
+        CreateFlowChevron("FLOW_RECEIVE_TO_INSPECT", new Vector3(-5.72f,.012f,-8.05f), incomingBlue);
+        CreateFlowChevron("FLOW_INSPECT_TO_TEST", new Vector3(-4.98f,.012f,-8.05f), stainless);
+        CreateFlowChevron("FLOW_TEST_TO_DISPOSITION", new Vector3(-4.24f,.012f,-8.05f), darkSteel);
+        // Each branch arrow sits just outside its tote and points into its opening.
+        CreateFlowChevron("FLOW_RESTOCK_BRANCH", new Vector3(-4.34f,.012f,-7.48f), restockGreen);
+        CreateFlowChevron("FLOW_REWORK_BRANCH", new Vector3(-4.34f,.012f,-7.00f), reworkAmber);
+        CreateFlowChevron("FLOW_RECYCLE_BRANCH", new Vector3(-4.34f,.012f,-6.52f), recycleRed);
     }
 
     void CreateFlowChevron(string name, Vector3 position, Material material)
@@ -825,7 +826,7 @@ public class OCRAProductionLineController : MonoBehaviour
         if (GameObject.Find(name + "_SHAFT") != null) return;
         // Flat, non-colliding floor marking. The arrow points along +X toward
         // inspection and then toward the matching disposition tote.
-        CreateLinePart(transform, name + "_SHAFT", position,
+        GameObject shaft = CreateLinePart(transform, name + "_SHAFT", position,
             new Vector3(.28f,.012f,.055f), material);
         GameObject upper = CreateLinePart(transform, name + "_HEAD_UPPER",
             position + new Vector3(.105f,.006f,.065f), new Vector3(.14f,.012f,.045f), material);
@@ -833,6 +834,15 @@ public class OCRAProductionLineController : MonoBehaviour
         GameObject lower = CreateLinePart(transform, name + "_HEAD_LOWER",
             position + new Vector3(.105f,.006f,-.065f), new Vector3(.14f,.012f,.045f), material);
         lower.transform.rotation = Quaternion.Euler(0f,-45f,0f);
+
+        // These are painted markings, not physical obstacles for the worker capsule
+        // or the swept carton collider. Disable the primitive colliders immediately.
+        Collider shaftCollider = shaft.GetComponent<Collider>();
+        Collider upperCollider = upper.GetComponent<Collider>();
+        Collider lowerCollider = lower.GetComponent<Collider>();
+        if (shaftCollider != null) shaftCollider.enabled = false;
+        if (upperCollider != null) upperCollider.enabled = false;
+        if (lowerCollider != null) lowerCollider.enabled = false;
     }
 
     void CreateReturnsToteLabel(string label, Vector3 position, Material plaqueMaterial)
