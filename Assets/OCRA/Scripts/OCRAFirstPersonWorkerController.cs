@@ -1110,24 +1110,20 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         Vector3 productRight = Vector3.ProjectOnPlane(box.transform.right, Vector3.up).normalized;
         if (productRight.sqrMagnitude < .001f) productRight = Vector3.right;
 
-        // Real carton carry: palms press the two opposing side faces low down;
-        // four fingers point down the side and curl under the bottom edge.
-        // The thumbs oppose across the upper side edge. Putting the palms at
-        // the centre of the face (the old pose) left the fingers dangling and
-        // made the item look pinched like a sandwich.
-        Vector3 outward = productRight * (left ? -1f : 1f);
+        // Reference-matched two-hand carton lift: palms support the underside
+        // near the lower corners; fingers reach inward beneath the base and
+        // curl upward around its lower edge. This replaces the side-face pinch.
         float halfWidth = Mathf.Abs(productRight.x) * bounds.extents.x
                         + Mathf.Abs(productRight.z) * bounds.extents.z;
-        float halfHeight = bounds.extents.y;
-        float sideInset = Mathf.Clamp(halfHeight * .42f, .035f, .075f);
+        float supportOffset = Mathf.Clamp(halfWidth * .66f, .045f, .14f);
+        Vector3 outward = productRight * (left ? -1f : 1f);
+        position = bounds.center + outward * supportOffset;
+        position.y = bounds.min.y - .012f;
 
-        position = bounds.center + outward * (halfWidth + .002f);
-        position.y = bounds.min.y + sideInset;
-
-        // Glove local +Z is the palm face, +Y is the fingers and -Y is the
-        // wrist. Align palm normal into the carton and fingers vertically
-        // down; SetFingerCurl bends the distal joints toward the carton.
-        rotation = Quaternion.LookRotation(-outward, Vector3.down);
+        // Glove frame: local +Z is palm normal, +Y is finger direction.
+        // Palms face up; fingers point inward. Positive X flex curls fingertips
+        // upward against the underside rather than into the vertical side face.
+        rotation = Quaternion.LookRotation(Vector3.up, -outward);
     }
 
     Bounds GetBoxBounds(OCRABox box)
