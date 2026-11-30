@@ -883,7 +883,7 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
                    product.max.y <= support.max.y + .28f;
         }
 
-        if (stage == 4)
+        if (stage == 5)
         {
             string toteName = disposition == 0 ? "RETURNS_RESTOCK_TOTE" :
                               disposition == 1 ? "RETURNS_REWORK_TOTE" :
