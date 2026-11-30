@@ -672,15 +672,17 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         Transform[][] sets = isLeft ? leftFingerJoints : rightFingerJoints;
         for (int i = 0; i < 4; i++)
         {
-            Transform[] joints = new Transform[3];
-            joints[0] = hand.Find("Finger_" + i + "_proximal");
-            joints[1] = hand.Find("Finger_" + i + "_middle");
-            joints[2] = hand.Find("Finger_" + i + "_curl");
-            sets[i] = joints;
+            string prefix = "Finger_" + i;
+            sets[i] = new Transform[] {
+                hand.Find(prefix + "_proximal"),
+                hand.Find(prefix + "_proximal/" + prefix + "_middle"),
+                hand.Find(prefix + "_proximal/" + prefix + "_middle/" + prefix + "_curl")
+            };
         }
+
         Transform[] thumb = isLeft ? leftThumbJoints : rightThumbJoints;
         thumb[0] = hand.Find("Thumb_base");
-        thumb[1] = hand.Find("Thumb_curl");
+        thumb[1] = hand.Find("Thumb_base/Thumb_curl");
     }
 
     void AnimateFingerCurl(float curl01, float spread = 0f)
@@ -693,26 +695,118 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
     void AnimateOneHand(Transform[][] fingers, Transform[] thumb, float curl01, float spread, bool left)
     {
         if (fingers == null) return;
-        float[] baseCurl = { 30f, 38f, 42f, 34f };
+        float[] curlBias = { .92f, 1f, .96f, .86f };
         for (int i = 0; i < fingers.Length; i++)
         {
             Transform[] joints = fingers[i];
             if (joints == null) continue;
-            float curl = curl01 * baseCurl[i];
+            float curl = curl01 * curlBias[i];
+            // Flexion increases from MCP to PIP to DIP, producing a wrapping grip
+            // instead of rotating the old static finger meshes in place.
             if (joints.Length > 0 && joints[0] != null)
-                joints[0].localRotation = Quaternion.Euler(-curl * .55f, 0f, (left ? -1f : 1f) * spread);
+                joints[0].localRotation = Quaternion.Euler(24f * curl, 0f, (left ? -1f : 1f) * spread);
             if (joints.Length > 1 && joints[1] != null)
-                joints[1].localRotation = Quaternion.Euler(-curl * .85f, 0f, 0f);
+                joints[1].localRotation = Quaternion.Euler(48f * curl, 0f, 0f);
             if (joints.Length > 2 && joints[2] != null)
-                joints[2].localRotation = Quaternion.Euler(-curl * .65f, 0f, 0f);
+                joints[2].localRotation = Quaternion.Euler(38f * curl, 0f, 0f);
         }
+
         if (thumb != null)
         {
+            float sideYaw = left ? 36f : -36f;
             if (thumb.Length > 0 && thumb[0] != null)
-                thumb[0].localRotation = Quaternion.Euler(-18f * curl01, 0f, (left ? 1f : -1f) * (8f + 17f * curl01));
+                thumb[0].localRotation = Quaternion.Euler(16f * curl01, sideYaw, 0f);
             if (thumb.Length > 1 && thumb[1] != null)
-                thumb[1].localRotation = Quaternion.Euler(-30f * curl01, 0f, (left ? -1f : 1f) * 8f);
+                thumb[1].localRotation = Quaternion.Euler(42f * curl01, 0f, 0f);
         }
+    }
+
+    Transform CreateFingerPivot(Transform parent, string name, Vector3 localPosition)
+    {
+        GameObject pivot = new GameObject(name);
+        pivot.transform.SetParent(parent, false);
+        pivot.transform.localPosition = localPosition;
+        pivot.transform.localRotation = Quaternion.identity;
+        return pivot.transform;
+    }
+
+    void CreateFingerSegment(Transform parent, string name, float length, float radius)
+    {
+        GameObject segment = GameObject.CreatePrimitive(PrimitiveType.Capsule);
+        segment.name = name;
+        segment.transform.SetParent(parent, false);
+        segment.transform.localPosition = new Vector3(0f, 0f, length * .5f);
+        segment.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+        segment.transform.localScale = new Vector3(radius * 2f, length * .5f, radius * 2f);
+        RemoveCollider(segment);
+        segment.GetComponent<Renderer>().sharedMaterial = gloveMat;
+    }
+
+    Transform CreateGlove(string name, Transform parent, bool isLeft)
+    {
+        GameObject hand = new GameObject(name);
+        hand.transform.SetParent(parent, false);
+
+        // Palm lies in the local X-Z plane; fingers extend along +Z and wrap
+        // down toward the held object along local -Y.
+        CreateEllipsoid("Glove_Palm", hand.transform,
+            new Vector3(0f, 0f, .004f), new Vector3(.070f, .022f, .080f), gloveMat);
+
+        float[] xOffsets = { -.030f, -.010f, .010f, .030f };
+        float[] proximalLengths = { .034f, .038f, .037f, .032f };
+        float[] middleLengths = { .026f, .029f, .028f, .024f };
+        float[] distalLengths = { .019f, .021f, .020f, .018f };
+        for (int i = 0; i < 4; i++)
+        {
+            string prefix = "Finger_" + i;
+            Transform proximal = CreateFingerPivot(hand.transform, prefix + "_proximal",
+                new Vector3(xOffsets[i], -.002f, .038f));
+            CreateFingerSegment(proximal, prefix + "_proximal_mesh", proximalLengths[i], .0095f);
+
+            Transform middle = CreateFingerPivot(proximal, prefix + "_middle",
+                new Vector3(0f, 0f, proximalLengths[i]));
+            CreateFingerSegment(middle, prefix + "_middle_mesh", middleLengths[i], .0085f);
+
+            Transform distal = CreateFingerPivot(middle, prefix + "_curl",
+                new Vector3(0f, 0f, middleLengths[i]));
+            CreateFingerSegment(distal, prefix + "_distal_mesh", distalLengths[i], .007f);
+
+            CreateEllipsoid(prefix + "_grip_pad", distal,
+                new Vector3(0f, -.002f, distalLengths[i] * .86f),
+                new Vector3(.010f, .004f, .011f), gloveDetailMat);
+        }
+
+        float side = isLeft ? -1f : 1f;
+        Transform thumbBase = CreateFingerPivot(hand.transform, "Thumb_base",
+            new Vector3(side * .050f, -.001f, .006f));
+        thumbBase.localRotation = Quaternion.Euler(0f, isLeft ? 36f : -36f, 0f);
+        CreateFingerSegment(thumbBase, "Thumb_base_mesh", .038f, .011f);
+        Transform thumbCurl = CreateFingerPivot(thumbBase, "Thumb_curl",
+            new Vector3(0f, 0f, .038f));
+        CreateFingerSegment(thumbCurl, "Thumb_distal_mesh", .030f, .0085f);
+
+        GameObject cuff = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+        cuff.name = "Wrist_Cuff";
+        cuff.transform.SetParent(hand.transform, false);
+        cuff.transform.localPosition = new Vector3(0f, 0f, -.070f);
+        cuff.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+        cuff.transform.localScale = new Vector3(.070f, .020f, .070f);
+        RemoveCollider(cuff);
+        cuff.GetComponent<Renderer>().sharedMaterial = gloveDetailMat;
+        return hand.transform;
+    }
+
+    GameObject CreateEllipsoid(string name, Transform parent, Vector3 position,
+        Vector3 scale, Material material)
+    {
+        GameObject g = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+        g.name = name;
+        g.transform.SetParent(parent, false);
+        g.transform.localPosition = position;
+        g.transform.localScale = scale;
+        RemoveCollider(g);
+        g.GetComponent<Renderer>().sharedMaterial = material;
+        return g;
     }
 
     void UpdateArms()
