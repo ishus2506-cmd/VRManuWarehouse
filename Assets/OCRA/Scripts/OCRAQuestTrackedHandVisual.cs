@@ -63,7 +63,9 @@ public sealed class OCRAQuestTrackedHandVisual : MonoBehaviour
     void Awake()
     {
         procedural = GetComponent<OCRAQuestHandArticulation>();
-        EnsureBuilt();
+        // The worker rig calls Configure immediately after adding this component.
+        // Defer construction until then so the correct left/right hand and XR
+        // tracking-origin parent are known before any visuals are created.
     }
 
     void EnsureBuilt()
