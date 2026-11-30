@@ -1816,11 +1816,11 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
             Vector3 targetCentre = position + rotation * localCentre;
             Vector3 delta = targetCentre - b.center;
             float distance = delta.magnitude;
+            Vector3 half = Vector3.Scale(boxCollider.size * .5f, boxCollider.transform.lossyScale) * .96f;
+            Quaternion childToRoot = Quaternion.Inverse(heldBox.transform.rotation) * boxCollider.transform.rotation;
+            Quaternion castRotation = rotation * childToRoot;
             if (distance > .0005f)
             {
-                Vector3 half = Vector3.Scale(boxCollider.size * .5f, boxCollider.transform.lossyScale) * .96f;
-                Quaternion childToRoot = Quaternion.Inverse(heldBox.transform.rotation) * boxCollider.transform.rotation;
-                Quaternion castRotation = rotation * childToRoot;
                 RaycastHit[] hits = Physics.BoxCastAll(b.center, half, delta / distance,
                     castRotation, distance, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
                 float allowed = distance;
