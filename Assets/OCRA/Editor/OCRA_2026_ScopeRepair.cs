@@ -634,6 +634,13 @@ public static class OCRA_2026_ScopeRepair
         {
             if (text == null) continue;
             string value = (text.text ?? "").Trim();
+            if (value.IndexOf("PACK_CELL_", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+                value.IndexOf("5 kg HANDLING STUDY", System.StringComparison.OrdinalIgnoreCase) >= 0)
+            {
+                Undo.RecordObject(text.gameObject, "Remove obsolete workcell title");
+                text.gameObject.SetActive(false);
+                continue;
+            }
             foreach (string legacy in legacyExact)
             {
                 if (string.Equals(value, legacy, System.StringComparison.OrdinalIgnoreCase))
