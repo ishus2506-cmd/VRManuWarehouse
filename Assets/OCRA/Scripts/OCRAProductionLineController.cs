@@ -202,12 +202,9 @@ public class OCRAProductionLineController : MonoBehaviour
         bool wasStopped = !lineRunning;
         lineRunning = true;
 
-        // On a stopped-to-running transition, if no customer order is ready,
-        // send one clearly identified commissioning carton. Repeated clicks on
-        // an already-running START button do not keep injecting test cartons.
-        if (wasStopped && completedOrderQueue.Count == 0 && commissioningTestQueue.Count == 0)
-            commissioningTestQueue.Enqueue(false);
-
+        // START only runs the belt. It never invents or injects products.
+        // Products enter only after the worker completes a returns disposition,
+        // or when the operator explicitly requests a commissioning carton.
         nextAutoSpawn = Time.time;
     }
 
@@ -1236,9 +1233,9 @@ public class OCRAProductionLineController : MonoBehaviour
             if (keyboard.f8Key.wasPressedThisFrame) TriggerEmergencyStop();
             if (keyboard.f9Key.wasPressedThisFrame) ResetEmergencyStop();
 
-            // T feeds one clearly identified commissioning carton through the
-            // complete conveyor route; it does not count as a customer order.
-            if (keyboard.tKey.wasPressedThisFrame) QueueConveyorTestCarton();
+            // F10 feeds one explicit commissioning carton. T is reserved for
+            // the worker's manual returned-product functional test.
+            if (keyboard.f10Key.wasPressedThisFrame) QueueConveyorTestCarton();
         }
 
         Mouse mouse = Mouse.current;
