@@ -186,7 +186,6 @@ public sealed class OCRAQuestHandArticulation : MonoBehaviour
             // carton walls and the inspection table while the tip happened to be clear.
             // Sample each bone in the hand's local frame so the candidate correction
             // is evaluated consistently before the visual root is moved.
-            Vector3 previous = visualRoot.InverseTransformPoint(fingerRoots[i].position);
             float boneRadius = Mathf.Max(.0065f, fingertipContactRadius * .72f);
             for (int segment = 0; segment < joints.Length; segment++)
             {
@@ -200,7 +199,6 @@ public sealed class OCRAQuestHandArticulation : MonoBehaviour
                     SphereBlocked(rootPosition + rootRotation * end, boneRadius))
                     return true;
 
-                previous = end;
             }
         }
         return false;
