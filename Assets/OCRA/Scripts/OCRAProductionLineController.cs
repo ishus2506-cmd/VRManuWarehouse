@@ -743,21 +743,22 @@ public class OCRAProductionLineController : MonoBehaviour
         Material indicatorGreen = MakeMaterial("Functional test pass lamp", new Color(.08f,.8f,.22f));
         Material indicatorRed = MakeMaterial("Functional test fail lamp", new Color(.9f,.05f,.025f));
 
-        // Remove the low legacy task-light frame from the manual reach envelope.
+        // Reuse the existing inspection light and barcode reader as functional
+        // equipment. Their supports are corrected below; disabling them removed
+        // useful stations and left the returns sequence visually incomplete.
         foreach (string lightPart in new string[] {
             "Inspection task light left foot","Inspection task light right foot",
             "Inspection task light left upright","Inspection task light right upright",
-            "Inspection task light crossbar","Inspection task light diffuser"
+            "Inspection task light crossbar","Inspection task light diffuser",
+            "Barcode scanner pedestal","Barcode scanner head"
         })
         {
-            GameObject oldLightPart = GameObject.Find(lightPart);
-            if (oldLightPart != null) oldLightPart.SetActive(false);
+            GameObject part = GameObject.Find(lightPart);
+            if (part != null) part.SetActive(true);
         }
 
-        // Reuse the existing weighing scale as the inspection surface. Remove
-        // legacy scanner and reject-bin props that would overlap the new workflow.
+        // The old reject bin is not part of this return grading workflow.
         foreach (string obsoletePart in new string[] {
-            "Barcode scanner pedestal","Barcode scanner head",
             "Reject tote bottom","Reject tote front wall","Reject tote rear wall",
             "Reject tote left wall","Reject tote right wall"
         })
@@ -782,6 +783,7 @@ public class OCRAProductionLineController : MonoBehaviour
         CreateReturnsTote("RETURNS_RECYCLE_TOTE", new Vector3(-3.98f,.99f,-6.52f), toteRed);
         BuildReturnsPhysicalSignage(darkSteel, workSteel, toteBlue, toteGreen, toteAmber, toteRed);
         BuildReturnsTransferConveyor(workSteel, darkSteel);
+        BuildReturnsPackagingStation(darkSteel, workSteel, toteBlue, toteGreen, toteAmber);
         BuildReworkDispositionBranch();
 
         // Four small electrical/electromechanical returned products. Mass and
@@ -797,6 +799,113 @@ public class OCRAProductionLineController : MonoBehaviour
             if (oldSign != null) oldSign.SetActive(false);
         }
         for (int i = 0; i < 4; i++) SpawnNextReturnProduct();
+    }
+
+    void BuildReturnsPackagingStation(Material darkSteel, Material stainless,
+        Material labelBlue, Material foamGrey, Material kraft)
+    {
+        if (GameObject.Find("RETURNS_PACKAGING_STATION_BASE") != null) return;
+
+        // The packaging cell is on the same waist-height bench, immediately
+        // downstream of inspection: no loose fixtures or unsupported props.
+        Vector3 centre = new Vector3(-4.62f, 1.005f, -6.62f);
+        GameObject baseTray = CreateLinePart(transform, "RETURNS_PACKAGING_STATION_BASE",
+            centre, new Vector3(.82f, .055f, .68f), darkSteel);
+        DisableSolidCollider(baseTray);
+
+        GameObject cartonBase = CreateLinePart(transform, "RETURNS_OPEN_SHIPPER_BASE",
+            new Vector3(-4.62f, 1.055f, -6.62f), new Vector3(.48f, .025f, .38f), kraft);
+        DisableSolidCollider(cartonBase);
+
+        // Four short carton walls and two open top flaps show the package's
+        // physical state before sealing. The flaps are animated during repacking.
+        GameObject frontWall = CreateLinePart(transform, "RETURNS_SHIPPER_FRONT_WALL",
+            new Vector3(-4.62f, 1.125f, -6.81f), new Vector3(.48f, .14f, .025f), kraft);
+        GameObject rearWall = CreateLinePart(transform, "RETURNS_SHIPPER_REAR_WALL",
+            new Vector3(-4.62f, 1.125f, -6.43f), new Vector3(.48f, .14f, .025f), kraft);
+        GameObject leftWall = CreateLinePart(transform, "RETURNS_SHIPPER_LEFT_WALL",
+            new Vector3(-4.86f, 1.125f, -6.62f), new Vector3(.025f, .14f, .38f), kraft);
+        GameObject rightWall = CreateLinePart(transform, "RETURNS_SHIPPER_RIGHT_WALL",
+            new Vector3(-4.38f, 1.125f, -6.62f), new Vector3(.025f, .14f, .38f), kraft);
+        DisableSolidCollider(frontWall); DisableSolidCollider(rearWall);
+        DisableSolidCollider(leftWall); DisableSolidCollider(rightWall);
+
+        GameObject leftFlap = CreateLinePart(transform, "RETURNS_SHIPPER_FLAP_LEFT",
+            new Vector3(-4.74f, 1.205f, -6.62f), new Vector3(.24f, .018f, .38f), kraft);
+        GameObject rightFlap = CreateLinePart(transform, "RETURNS_SHIPPER_FLAP_RIGHT",
+            new Vector3(-4.50f, 1.205f, -6.62f), new Vector3(.24f, .018f, .38f), kraft);
+        DisableSolidCollider(leftFlap); DisableSolidCollider(rightFlap);
+
+        // Replaceable protective end inserts and accessory pouch are separate
+        // physical pieces, positioned beside the open shipper for manual kitting.
+        GameObject leftInsert = CreateLinePart(transform, "RETURNS_FOAM_INSERT_LEFT",
+            new Vector3(-5.10f, 1.075f, -6.62f), new Vector3(.12f, .10f, .22f), foamGrey);
+        GameObject rightInsert = CreateLinePart(transform, "RETURNS_FOAM_INSERT_RIGHT",
+            new Vector3(-5.10f, 1.075f, -6.36f), new Vector3(.12f, .10f, .22f), foamGrey);
+        GameObject accessoryPouch = CreateLinePart(transform, "RETURNS_ACCESSORY_POUCH",
+            new Vector3(-4.08f, 1.075f, -6.70f), new Vector3(.15f, .025f, .12f), labelBlue);
+        DisableSolidCollider(leftInsert); DisableSolidCollider(rightInsert);
+        DisableSolidCollider(accessoryPouch);
+
+        // A real bench-mounted label printer and tape dispenser make the
+        // sequence legible by equipment rather than instruction overlays.
+        CreateLinePart(transform, "RETURNS_LABEL_PRINTER_BASE",
+            new Vector3(-4.02f, 1.035f, -6.48f), new Vector3(.30f, .07f, .24f), darkSteel);
+        CreateLinePart(transform, "RETURNS_LABEL_PRINTER_BODY",
+            new Vector3(-4.02f, 1.145f, -6.48f), new Vector3(.24f, .16f, .20f), labelBlue);
+        CreateLinePart(transform, "RETURNS_LABEL_PRINTER_SLOT",
+            new Vector3(-4.02f, 1.23f, -6.37f), new Vector3(.16f, .012f, .018f), darkSteel);
+        GameObject tapeRoll = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+        tapeRoll.name = "RETURNS_TAPE_ROLL";
+        tapeRoll.transform.position = new Vector3(-3.88f, 1.12f, -6.78f);
+        tapeRoll.transform.rotation = Quaternion.Euler(90f, 0f, 0f);
+        tapeRoll.transform.localScale = new Vector3(.10f, .025f, .10f);
+        tapeRoll.GetComponent<Renderer>().sharedMaterial = stainless;
+        DisableSolidCollider(tapeRoll);
+
+        GameObject tapeDispenser = CreateLinePart(transform, "RETURNS_TAPE_DISPENSER",
+            new Vector3(-3.88f, 1.055f, -6.78f), new Vector3(.24f, .04f, .12f), darkSteel);
+        DisableSolidCollider(tapeDispenser);
+
+        GameObject label = CreateLinePart(transform, "RETURNS_SHIPPING_LABEL",
+            new Vector3(-4.62f, 1.222f, -6.62f), new Vector3(.15f, .004f, .10f), ColorMaterial("Returns shipping label", Color.white));
+        DisableSolidCollider(label);
+        label.SetActive(false);
+
+        GameObject tape = CreateLinePart(transform, "RETURNS_APPLIED_TAPE_STRIP",
+            new Vector3(-4.62f, 1.218f, -6.62f), new Vector3(.055f, .004f, .40f), ColorMaterial("Returns applied tape", new Color(.78f,.68f,.40f)));
+        DisableSolidCollider(tape);
+        tape.SetActive(false);
+
+        // Equipment-mounted readiness indicators follow the same sequence colours:
+        // amber = scan needed, white = inspection, cyan = test, green = packaged.
+        CreateIndicator("RETURNS_SCAN_INDICATOR", new Vector3(-5.05f, 1.86f, -7.35f), new Color(1f,.55f,.04f));
+        CreateIndicator("RETURNS_INSPECTION_INDICATOR", new Vector3(-5.45f, 1.86f, -7.35f), new Color(.78f,.88f,.92f));
+        CreateIndicator("RETURNS_PACK_INDICATOR", new Vector3(-4.62f, 1.35f, -6.62f), new Color(.04f,.75f,.85f));
+        CreateIndicator("RETURNS_LABEL_INDICATOR", new Vector3(-4.02f, 1.28f, -6.48f), new Color(.10f,.60f,.95f));
+    }
+
+    Material ColorMaterial(string name, Color color)
+    {
+        return MakeMaterial(name, color);
+    }
+
+    void CreateIndicator(string name, Vector3 position, Color color)
+    {
+        if (GameObject.Find(name) != null) return;
+        GameObject indicator = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+        indicator.name = name;
+        indicator.transform.position = position;
+        indicator.transform.localScale = Vector3.one * .055f;
+        indicator.GetComponent<Renderer>().sharedMaterial = MakeMaterial(name + " material", color);
+        DisableSolidCollider(indicator);
+    }
+
+    void DisableSolidCollider(GameObject item)
+    {
+        if (item == null) return;
+        Collider[] colliders = item.GetComponentsInChildren<Collider>(true);
+        foreach (Collider collider in colliders) collider.enabled = false;
     }
 
     void BuildReturnsPhysicalSignage(Material darkSteel, Material stainless,
@@ -1075,7 +1184,14 @@ public class OCRAProductionLineController : MonoBehaviour
     void RepairInspectionFixtures()
     {
         SetWorldPositionY("Industrial weighing scale", 1.01f);
-        SetWorldPositionY("Barcode scanner pedestal", 1.285f);
+        SetWorldPosition("Barcode scanner pedestal", new Vector3(-5.05f, 1.285f, -7.36f));
+        SetWorldPosition("Barcode scanner head", new Vector3(-5.05f, 1.68f, -7.36f));
+        SetWorldPositionY("Inspection task light left foot", .985f);
+        SetWorldPositionY("Inspection task light right foot", .985f);
+        SetWorldPositionY("Inspection task light left upright", 1.40f);
+        SetWorldPositionY("Inspection task light right upright", 1.40f);
+        SetWorldPositionY("Inspection task light crossbar", 1.825f);
+        SetWorldPositionY("Inspection task light diffuser", 1.78f);
         SetWorldPositionY("Reject tote bottom", .995f);
         SetWorldPositionY("Reject tote front wall", 1.16f);
         SetWorldPositionY("Reject tote rear wall", 1.16f);
@@ -1106,6 +1222,12 @@ public class OCRAProductionLineController : MonoBehaviour
         Vector3 p = item.transform.position;
         p.y = y;
         item.transform.position = p;
+    }
+
+    void SetWorldPosition(string objectName, Vector3 position)
+    {
+        GameObject item = GameObject.Find(objectName);
+        if (item != null) item.transform.position = position;
     }
 
     void SetWorldPositionZ(string objectName, float z)
