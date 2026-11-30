@@ -596,7 +596,10 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
             heldBody.isKinematic = false;
             heldBody.detectCollisions = true;
         }
-        actionRecorder?.EndPlace(placed);
+        if (returnsStage == 0)
+            actionRecorder?.RecordIntermediatePlace(placed,"PLACE_ON_INSPECTION_SURFACE");
+        else
+            actionRecorder?.EndPlace(placed);
         workCycleRecorder?.RegisterPhase("CONTROLLED_PLACE_RELEASE");
 
         if (returnsStage == 0)
