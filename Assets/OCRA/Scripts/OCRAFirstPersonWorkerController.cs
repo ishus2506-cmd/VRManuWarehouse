@@ -75,6 +75,9 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
     Quaternion xrHoldLocalRotation;
     TextMesh taskHudText;
     Transform leftFinger1, leftFinger2, leftFinger3, rightFinger1, rightFinger2, rightFinger3;
+    Transform[] leftDigitRoots = new Transform[5];
+    Transform[] rightDigitRoots = new Transform[5];
+    bool handsGripping = false;
     Material sleeveMat, gloveMat, gloveDetailMat;
     Vector3 leftHandRestLocal, rightHandRestLocal;
     Quaternion leftHandRestRotation, rightHandRestRotation;
@@ -1050,7 +1053,9 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
             Bounds bounds = GetBoxBounds(item);
             Vector3 closest = bounds.ClosestPoint(origin + workerCamera.transform.forward * .25f);
             float distance = Vector3.Distance(origin,closest);
-            if (distance > pickReach) continue;
+            // The desktop proxy has a finite human arm length. Do not select a
+            // carton that would require the shoulder/forearm to stretch across the scene.
+            if (distance > Mathf.Min(pickReach, .72f)) continue;
             float angle = Vector3.Angle(workerCamera.transform.forward,bounds.center-origin);
             if (angle > pickConeDegrees) continue;
             float score = distance + angle*.012f;
@@ -1101,6 +1106,20 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
             heldBox.transform.SetPositionAndRotation(position, rotation);
     }
 
+    void SetFingerCurl(bool gripping, float amount = 1f)
+    {
+        handsGripping = gripping;
+        float curl = gripping ? amount : 0f;
+        for (int i = 0; i < 5; i++)
+        {
+            float fingerCurl = i == 4 ? 62f : (i == 0 ? 72f : 82f);
+            if (leftDigitRoots[i] != null)
+                leftDigitRoots[i].localRotation = Quaternion.Euler(-fingerCurl * curl, 0f, i == 4 ? -18f * curl : 0f);
+            if (rightDigitRoots[i] != null)
+                rightDigitRoots[i].localRotation = Quaternion.Euler(-fingerCurl * curl, 0f, i == 4 ? 18f * curl : 0f);
+        }
+    }
+
     void SetHandsForCarry()
     {
         if (heldBox == null || leftGlove == null || rightGlove == null) return;
@@ -1108,6 +1127,7 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         GetSideGripPose(heldBox, false, out Vector3 rightPos, out Quaternion rightRot);
         leftGlove.SetPositionAndRotation(leftPos, leftRot);
         rightGlove.SetPositionAndRotation(rightPos, rightRot);
+        SetFingerCurl(true);
         UpdateArmGeometry();
     }
 
@@ -1167,42 +1187,49 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         GameObject hand = new GameObject(name);
         hand.transform.SetParent(parent, false);
 
-        // Palm plane is local X-Z; local -Y is the carton-contacting surface.
         CreateEllipsoid("Glove_Palm", hand.transform,
-            new Vector3(0f,0f,.004f), new Vector3(.070f,.022f,.080f), gloveMat);
+            new Vector3(0f, 0f, .004f), new Vector3(.070f, .022f, .080f), gloveMat);
 
-        // Four fingers are curved around the carton-facing edge rather than straight rods.
+        Transform[] digitRoots = isLeft ? leftDigitRoots : rightDigitRoots;
         float[] xOffsets = { -.030f, -.010f, .010f, .030f };
-        float[] lengths = { .072f, .082f, .080f, .068f };
-        for (int i=0;i<4;i++)
+        float[] lengths = { .070f, .080f, .078f, .066f };
+        for (int i = 0; i < 4; i++)
         {
-            float x=xOffsets[i], len=lengths[i];
-            Vector3 p0=new Vector3(x,-.002f,.040f);
-            Vector3 p1=new Vector3(x*1.04f,-.004f,.040f+len*.38f);
-            Vector3 p2=new Vector3(x*1.08f,-.012f,.040f+len*.62f);
-            Vector3 p3=new Vector3(x*1.06f,-.024f,.040f+len*.68f);
-            CreateTaperedFinger(hand.transform,"Finger_"+i+"_proximal",p0,p1,.0105f,.0095f,gloveMat);
-            CreateTaperedFinger(hand.transform,"Finger_"+i+"_middle",p1,p2,.0095f,.0080f,gloveMat);
-            CreateTaperedFinger(hand.transform,"Finger_"+i+"_curl",p2,p3,.0080f,.0065f,gloveMat);
-            CreateEllipsoid("Finger_"+i+"_grip_pad",hand.transform,
-                new Vector3(x*1.06f,-.023f,.055f+len*.76f),
-                new Vector3(.008f,.003f,.009f),gloveDetailMat);
+            GameObject digit = new GameObject("Finger_" + i + "_ROOT");
+            digit.transform.SetParent(hand.transform, false);
+            digit.transform.localPosition = new Vector3(xOffsets[i], -.002f, .040f);
+            digitRoots[i] = digit.transform;
+
+            float len = lengths[i];
+            Vector3 p0 = Vector3.zero;
+            Vector3 p1 = new Vector3(0f, -.002f, len * .42f);
+            Vector3 p2 = new Vector3(0f, -.012f, len * .72f);
+            Vector3 p3 = new Vector3(0f, -.027f, len * .80f);
+            CreateTaperedFinger(digit.transform, "Proximal", p0, p1, .0105f, .0095f, gloveMat);
+            CreateTaperedFinger(digit.transform, "Middle", p1, p2, .0095f, .008f, gloveMat);
+            CreateTaperedFinger(digit.transform, "Distal", p2, p3, .008f, .0065f, gloveMat);
+            CreateEllipsoid("Grip_Pad", digit.transform, p3,
+                new Vector3(.008f, .003f, .009f), gloveDetailMat);
         }
 
-        // Opposing thumb bends across the carton-facing edge to retain the grip.
-        float side = isLeft ? -1f : 1f;
-        Vector3 thumb0=new Vector3(side*.052f,-.001f,.012f);
-        Vector3 thumb1=new Vector3(side*.078f,-.006f,.043f);
-        Vector3 thumb2=new Vector3(side*.064f,-.019f,.067f);
-        CreateTaperedFinger(hand.transform,"Thumb_base",thumb0,thumb1,.014f,.011f,gloveMat);
-        CreateTaperedFinger(hand.transform,"Thumb_curl",thumb1,thumb2,.011f,.008f,gloveMat);
+        GameObject thumb = new GameObject("Thumb_ROOT");
+        thumb.transform.SetParent(hand.transform, false);
+        thumb.transform.localPosition = new Vector3(isLeft ? -.052f : .052f, -.001f, .012f);
+        digitRoots[4] = thumb.transform;
+        Vector3 t0 = Vector3.zero;
+        Vector3 t1 = new Vector3(isLeft ? -.026f : .026f, -.006f, .032f);
+        Vector3 t2 = new Vector3(isLeft ? -.012f : .012f, -.020f, .055f);
+        CreateTaperedFinger(thumb.transform, "Thumb_Base", t0, t1, .014f, .011f, gloveMat);
+        CreateTaperedFinger(thumb.transform, "Thumb_Tip", t1, t2, .011f, .008f, gloveMat);
 
         GameObject cuff = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-        cuff.name="Wrist_Cuff"; cuff.transform.SetParent(hand.transform,false);
-        cuff.transform.localPosition=new Vector3(0f,0f,-.070f);
-        cuff.transform.localRotation=Quaternion.Euler(90f,0f,0f);
-        cuff.transform.localScale=new Vector3(.070f,.020f,.070f);
-        RemoveCollider(cuff); cuff.GetComponent<Renderer>().sharedMaterial=gloveDetailMat;
+        cuff.name = "Wrist_Cuff";
+        cuff.transform.SetParent(hand.transform, false);
+        cuff.transform.localPosition = new Vector3(0f, 0f, -.070f);
+        cuff.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+        cuff.transform.localScale = new Vector3(.070f, .020f, .070f);
+        RemoveCollider(cuff);
+        cuff.GetComponent<Renderer>().sharedMaterial = gloveDetailMat;
         return hand.transform;
     }
 
@@ -1262,8 +1289,9 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
     void UpdateArms()
     {
         if (heldBox != null) { SetHandsForCarry(); return; }
-        if (leftGlove != null) leftGlove.localRotation = Quaternion.identity;
-        if (rightGlove != null) rightGlove.localRotation = Quaternion.identity;
+        SetFingerCurl(false);
+        if (leftGlove != null) leftGlove.localRotation = leftHandRestRotation;
+        if (rightGlove != null) rightGlove.localRotation = rightHandRestRotation;
         UpdateArmGeometry();
     }
 
