@@ -900,7 +900,7 @@ public class OCRAProductionLineController : MonoBehaviour
     {
         // Keep only small, equipment-mounted tote ID plaques. No oversized
         // billboard is placed in the operator's sightline or over the bench.
-        CreateReturnsToteLabel("INCOMING", new Vector3(-6.12f, 1.16f, -6.795f), incomingBlue);
+        CreateReturnsToteLabel("INCOMING", new Vector3(-6.12f, 1.06f, -6.66f), incomingBlue);
         CreateReturnsToteLabel("RESTOCK", new Vector3(-3.98f, 1.16f, -7.275f), restockGreen);
         CreateReturnsToteLabel("REWORK", new Vector3(-3.98f, 1.16f, -6.795f), reworkAmber);
         CreateReturnsToteLabel("RECYCLE", new Vector3(-3.98f, 1.16f, -6.315f), recycleRed);
@@ -926,14 +926,14 @@ public class OCRAProductionLineController : MonoBehaviour
         // incoming tote and scale. The cyan glass is visibly distinct from reject
         // indicators and the operator can present the parcel without a tall arch.
         CreateLinePart(transform, "RETURNS_BARCODE_SCAN_BASE",
-            new Vector3(-5.75f,.985f,-7.47f), new Vector3(.22f,.035f,.18f), darkSteel);
+            new Vector3(-5.48f,.985f,-7.47f), new Vector3(.22f,.035f,.18f), darkSteel);
         CreateLinePart(transform, "RETURNS_BARCODE_SCAN_HEAD",
-            new Vector3(-5.75f,1.065f,-7.47f), new Vector3(.18f,.12f,.15f), incomingBlue);
+            new Vector3(-5.48f,1.065f,-7.47f), new Vector3(.18f,.12f,.15f), incomingBlue);
         Material scannerGlass = MakeMaterial("Barcode scanner cyan glass", new Color(.02f,.72f,.92f));
         CreateLinePart(transform, "RETURNS_BARCODE_SCAN_WINDOW",
-            new Vector3(-5.75f,1.128f,-7.47f), new Vector3(.13f,.008f,.105f), scannerGlass);
+            new Vector3(-5.48f,1.128f,-7.47f), new Vector3(.13f,.008f,.105f), scannerGlass);
         CreateLinePart(transform, "RETURNS_BARCODE_SCAN_STATUS",
-            new Vector3(-5.61f,1.13f,-7.47f), new Vector3(.025f,.018f,.025f), indicatorGreen);
+            new Vector3(-5.34f,1.13f,-7.47f), new Vector3(.025f,.018f,.025f), indicatorGreen);
 
         // A compact task light and accessory tray occupy the rear bench row.
         // The lamp is outside the tote and scale footprints, not over the hand path.
