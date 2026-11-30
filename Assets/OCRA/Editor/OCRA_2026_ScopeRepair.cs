@@ -573,32 +573,9 @@ public static class OCRA_2026_ScopeRepair
 
     static void BuildProcessWayfinding(GameObject factory)
     {
-        // No wall-mounted instruction boards. The worker reads the operation from
-        // the actual bench equipment, A/B/C disposition bins and directional paths.
-        Transform[] cells = factory.GetComponentsInChildren<Transform>(true);
-        foreach (Transform cell in cells)
-        {
-            if (cell == null || (cell.name != "PACK_CELL_A" && cell.name != "PACK_CELL_B"))
-                continue;
-
-            Vector3 scan = cell.TransformPoint(new Vector3(-.82f, .986f, -.30f));
-            Vector3 inspect = cell.TransformPoint(new Vector3(0f, .986f, 0f));
-            Vector3 weigh = cell.TransformPoint(new Vector3(.48f, .986f, -.27f));
-            Vector3 route = cell.TransformPoint(new Vector3(1.02f, .986f, 0f));
-            FloorArrow(cell.name + " scan-to-inspection flow", Vector3.Lerp(scan, inspect, .5f),
-                cell.right, .26f, laneWhite);
-            FloorArrow(cell.name + " inspection-to-weigh flow", Vector3.Lerp(inspect, weigh, .5f),
-                cell.right, .24f, laneWhite);
-            FloorArrow(cell.name + " weigh-to-disposition flow", Vector3.Lerp(weigh, route, .5f),
-                cell.right, .24f, laneWhite);
-
-            FloorArrow(cell.name + " A restock route", cell.TransformPoint(new Vector3(1.08f, .986f, -.05f)),
-                cell.forward, .22f, processGreen);
-            FloorArrow(cell.name + " B refurbishment route", cell.TransformPoint(new Vector3(1.08f, .986f, .20f)),
-                cell.forward, .22f, processAmber);
-            FloorArrow(cell.name + " C quarantine route", cell.TransformPoint(new Vector3(1.08f, .986f, -.30f)),
-                -cell.forward, .22f, processRed);
-        }
+        // Process flow is shown by the numbered plaques and inlaid arrows physically
+        // attached to each bench in BuildReturnsWorkcells. Do not add duplicate
+        // bench-height "floor arrows" here; they appeared to float in the operator view.
     }
 
     static void OpenOperatorAccessGate(GameObject factory)
