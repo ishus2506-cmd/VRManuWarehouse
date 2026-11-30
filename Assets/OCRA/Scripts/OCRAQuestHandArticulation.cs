@@ -60,6 +60,16 @@ public sealed class OCRAQuestHandArticulation : MonoBehaviour
         targetGrip = Mathf.Clamp01(value);
     }
 
+    // The visible forearm sleeve is built in the scale-corrected visual frame.
+    // Expose its proximal endpoint so the worker arm terminates at the sleeve,
+    // not at a point 0.09 times closer to the controller anchor.
+    public Vector3 GetForearmAttachPosition()
+    {
+        return visualRoot != null
+            ? visualRoot.TransformPoint(new Vector3(0f, 0f, -.247f))
+            : transform.position;
+    }
+
     void Update()
     {
         smoothedGrip = Mathf.MoveTowards(smoothedGrip, targetGrip, Time.deltaTime * curlResponse);
