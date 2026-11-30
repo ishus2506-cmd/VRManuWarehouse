@@ -1041,27 +1041,31 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
 
     OCRABox FindReachableBox()
     {
-        OCRABox[] boxes = FindObjectsByType<OCRABox>(FindObjectsSortMode.None);
-        OCRABox best = null;
-        float bestScore = float.MaxValue;
-        Vector3 origin = workerCamera.transform.position;
-        foreach (OCRABox item in boxes)
+        // Pick only the product the operator is actually pointing at. The old
+        // nearest-bounds search could select a carton below/behind the camera
+        // when crouching, so the hands then reached into empty space and the
+        // unrelated carton appeared in the carry pose.
+        if (workerCamera == null) return null;
+
+        Ray ray = workerCamera.ViewportPointToRay(new Vector3(.5f, .5f, 0f));
+        RaycastHit[] hits = Physics.RaycastAll(ray, Mathf.Min(pickReach, .95f),
+            Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+        System.Array.Sort(hits, (a, b) => a.distance.CompareTo(b.distance));
+
+        foreach (RaycastHit hit in hits)
         {
-            if (item == null || item.held || !item.availableForPicking || item.processed) continue;
-            if (returnsStage == 0 && item.transform.position.x > -5.7f) continue;
-            if (returnsStage == 4 && item != activeReturnItem) continue;
-            Bounds bounds = GetBoxBounds(item);
-            Vector3 closest = bounds.ClosestPoint(origin + workerCamera.transform.forward * .25f);
-            float distance = Vector3.Distance(origin,closest);
-            // The desktop proxy has a finite human arm length. Do not select a
-            // carton that would require the shoulder/forearm to stretch across the scene.
-            if (distance > Mathf.Min(pickReach, .72f)) continue;
-            float angle = Vector3.Angle(workerCamera.transform.forward,bounds.center-origin);
-            if (angle > pickConeDegrees) continue;
-            float score = distance + angle*.012f;
-            if (score < bestScore) { bestScore=score; best=item; }
+            if (hit.collider == null) continue;
+            OCRABox item = hit.collider.GetComponentInParent<OCRABox>();
+            if (item == null) continue;
+            if (item.held || !item.availableForPicking || item.processed) return null;
+            if (returnsStage == 0 && item.transform.position.x > -5.7f) return null;
+            if (returnsStage == 4 && item != activeReturnItem) return null;
+
+            // Do not grab through the tote wall, bench or another object.
+            // The first solid thing under the crosshair must be this carton.
+            return item;
         }
-        return best;
+        return null;
     }
 
     void UpdateHeldBox()
