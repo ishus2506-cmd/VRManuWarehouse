@@ -1024,15 +1024,18 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         // that creates a second displacement on the first UpdateHeldBox frame.
         // The carton is the grasp reference throughout the lift; hand poses are
         // recomputed from its actual collider bounds every frame.
+        // Clear the tote/bench support by only 40 mm. The previous 120 mm
+        // forced lift made the product visibly rise away from the fingertips
+        // before it was established as a stable two-hand carry.
         Vector3 liftStart = candidate.transform.position;
-        Vector3 liftEnd = liftStart + Vector3.up * .12f;
+        Vector3 liftEnd = liftStart + Vector3.up * .04f;
         float liftT = 0f;
         while (liftT < 1f)
         {
-            liftT += Time.deltaTime / .45f;
+            liftT += Time.deltaTime / .28f;
             float blend = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(liftT));
             SetHeldPose(Vector3.Lerp(liftStart, liftEnd, blend), startRotation);
-            SetHandsForCarry(Mathf.Lerp(.85f, 1f, blend));
+            SetHandsForCarry(Mathf.Lerp(.9f, 1f, blend));
             yield return null;
         }
         SetHeldPose(liftEnd, startRotation);
@@ -1064,7 +1067,8 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
             yield break;
         }
 
-        Vector3 aboveTarget = target + Vector3.up * .28f;
+        // Carry only a small clearance above the destination before lowering.
+        Vector3 aboveTarget = target + Vector3.up * .08f;
         Quaternion startRot = heldBox.transform.rotation;
         Quaternion endRot = Quaternion.Euler(0f, transform.eulerAngles.y, 0f) * heldBoxRotationOffset;
         float t = 0f;
@@ -1248,14 +1252,10 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
 
         Quaternion startRotL = leftGlove.rotation;
         Quaternion startRotR = rightGlove.rotation;
-        Vector3 cameraStart = workerCamera.transform.localPosition;
-        Quaternion cameraStartRotation = workerCamera.transform.localRotation;
-        Vector3 cameraReach = cameraStart + new Vector3(0f, -0.105f, 0.055f);
-        Quaternion cameraReachRotation = Quaternion.Euler(Mathf.Clamp(pitch + 7f, -78f, 78f), 0f, 0f);
-        // A small forward lean and lowered viewpoint make the reach visible without
-        // forcing a full-body animation that this first-person rig does not contain.
-        // Keep the wrist roll continuous: target poses are derived from the operator
-        // frame above, not from the carton yaw. A longer reach blend prevents a snap.
+        // Keep the operator's viewpoint stable. The previous scripted camera
+        // lean moved the whole world while the hands were reaching, then restored
+        // only part of the view during later actions. Reach with the arms, not by
+        // translating the camera and making the carton appear to float.
         float t = 0f;
         while (t < 1f)
         {
@@ -1264,15 +1264,11 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
             leftGlove.SetPositionAndRotation(Vector3.Lerp(startL, targetL, e), Quaternion.Slerp(startRotL, rotL, e));
             rightGlove.SetPositionAndRotation(Vector3.Lerp(startR, targetR, e), Quaternion.Slerp(startRotR, rotR, e));
             SetFingerCurl(true, Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(.45f, 1f, e)));
-            workerCamera.transform.localPosition = Vector3.Lerp(cameraStart, cameraReach, e);
-            workerCamera.transform.localRotation = Quaternion.Slerp(cameraStartRotation, cameraReachRotation, e);
             UpdateArmGeometry();
             yield return null;
         }
         leftGlove.SetPositionAndRotation(targetL, rotL);
         rightGlove.SetPositionAndRotation(targetR, rotR);
-        workerCamera.transform.localPosition = cameraReach;
-        workerCamera.transform.localRotation = cameraReachRotation;
     }
 
     void GetSideGripPose(OCRABox box, bool left, out Vector3 position, out Quaternion rotation)
@@ -1291,16 +1287,14 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         // articulated fingers approach the side face from above the support
         // plane. The previous low palm target sent the fingertips through the
         // inspection bench and tote floor during the closing animation.
-        // Keep the palm just outside the side face. The curled fingertips
-        // bridge this small gap and contact the carton instead of being driven
-        // through its collider.
-        const float palmClearance = .056f;
-        // A 90 mm finger plus 30 mm clearance keeps the fingertip envelope
-        // above the tote/bench support while still placing the fingers against
-        // the lower half of the carton side, rather than above its top edge.
-        const float fingertipSupportClearance = .12f;
-        float palmHeight = Mathf.Max(bounds.extents.y * .62f,
-            -bounds.extents.y + fingertipSupportClearance);
+        // Put the padded palm against (not 56 mm away from) the carton.
+        // Fingers extend down the side face and curl inward; a large palm
+        // offset made the hand float beside the carton while fingertips crossed
+        // its volume.
+        const float palmClearance = .014f;
+        float palmHeight = Mathf.Clamp(0f,
+            -bounds.extents.y + .025f,
+            bounds.extents.y - .025f);
         position = bounds.center + outward * (halfWidth + palmClearance)
                  + Vector3.up * palmHeight;
 
@@ -1440,6 +1434,26 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
 
             float angle = Vector3.Angle(forward, toItem);
             if (angle > pickConeDegrees * .5f) continue;
+
+            // A carton must be visually and physically reachable. Reject a
+            // candidate hidden behind a tote wall, table edge or machine part.
+            if (distance > .01f)
+            {
+                RaycastHit[] hits = Physics.RaycastAll(origin, toItem / distance,
+                    distance + .02f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+                bool obstructed = false;
+                foreach (RaycastHit hit in hits)
+                {
+                    if (hit.collider == null) continue;
+                    Transform hitTransform = hit.collider.transform;
+                    if (hitTransform == transform || hitTransform.IsChildOf(transform)) continue;
+                    bool belongsToItem = hitTransform == item.transform ||
+                        hitTransform.IsChildOf(item.transform) ||
+                        item.transform.IsChildOf(hitTransform);
+                    if (!belongsToItem) { obstructed = true; break; }
+                }
+                if (obstructed) continue;
+            }
 
             // Prefer the item closest to the centre of view, while allowing
             // a little aiming tolerance so the carton is reliably selectable.
@@ -1602,9 +1616,9 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
             // instead of travelling through the carton volume.
             // Human power-grip flexion: MCP, PIP and DIP joints all contribute.
             // The former 7/9/6 degree curl was visually almost an open hand.
-            float proximal = i == 4 ? 38f : 42f;
-            float middle = i == 4 ? 48f : 58f;
-            float distal = i == 4 ? 30f : 35f;
+            float proximal = i == 4 ? 32f : 34f;
+            float middle = i == 4 ? 42f : 48f;
+            float distal = i == 4 ? 28f : 30f;
             float fingerSplay = i == 0 ? -9f : i == 1 ? -3f : i == 2 ? 3f : 9f;
             // The thumb starts abducted across the palm, then closes in
             // opposition; each of its two segments flexes independently.
