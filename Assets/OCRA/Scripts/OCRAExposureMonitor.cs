@@ -11,6 +11,12 @@ public class OCRAExposureSample
     public float rightHandHeight;
     public float leftReachFromHead;
     public float rightReachFromHead;
+    public float leftHorizontalReach;
+    public float rightHorizontalReach;
+    public float leftForwardReach;
+    public float rightForwardReach;
+    public float leftLateralReach;
+    public float rightLateralReach;
 }
 
 public class OCRAExposureMonitor : MonoBehaviour
@@ -49,13 +55,21 @@ public class OCRAExposureMonitor : MonoBehaviour
         var s = new OCRAExposureSample { elapsedSeconds = Time.time - startedAt };
         if (leftHand != null)
         {
+            Vector3 leftDelta = leftHand.position - headOrUpperTrunkProxy.position;
             s.leftHandHeight = leftHand.position.y;
-            s.leftReachFromHead = Vector3.Distance(leftHand.position, headOrUpperTrunkProxy.position);
+            s.leftReachFromHead = leftDelta.magnitude;
+            s.leftHorizontalReach = new Vector2(leftDelta.x,leftDelta.z).magnitude;
+            s.leftForwardReach = Vector3.Dot(leftDelta,headOrUpperTrunkProxy.forward);
+            s.leftLateralReach = Vector3.Dot(leftDelta,headOrUpperTrunkProxy.right);
         }
         if (rightHand != null)
         {
+            Vector3 rightDelta = rightHand.position - headOrUpperTrunkProxy.position;
             s.rightHandHeight = rightHand.position.y;
-            s.rightReachFromHead = Vector3.Distance(rightHand.position, headOrUpperTrunkProxy.position);
+            s.rightReachFromHead = rightDelta.magnitude;
+            s.rightHorizontalReach = new Vector2(rightDelta.x,rightDelta.z).magnitude;
+            s.rightForwardReach = Vector3.Dot(rightDelta,headOrUpperTrunkProxy.forward);
+            s.rightLateralReach = Vector3.Dot(rightDelta,headOrUpperTrunkProxy.right);
         }
         samples.Add(s);
     }
