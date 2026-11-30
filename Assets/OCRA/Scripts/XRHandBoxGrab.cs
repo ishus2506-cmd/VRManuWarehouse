@@ -88,7 +88,7 @@ public sealed class XRHandBoxGrab : MonoBehaviour
                 active.TrySelectDispositionAtHand(handVisual.position);
 
             if (repackPressed && !wasRepackPressed)
-                active.TryRepackToolContact();
+                active.TryRepackToolContact(handVisual != null ? handVisual.position : active.handVisual.position);
         }
 
         if (!gripPressed && wasGripPressed && held != null)
@@ -137,7 +137,7 @@ public sealed class XRHandBoxGrab : MonoBehaviour
         }
     }
 
-    void TryRepackToolContact()
+    void TryRepackToolContact(Vector3 actingHandPosition)
     {
         XRHandBoxGrab active = FindActiveGrab();
         if (active == null || active.held == null || active.cycleRecorder == null || handVisual == null)
@@ -151,7 +151,7 @@ public sealed class XRHandBoxGrab : MonoBehaviour
         if (!active.tapePickupRecorded)
         {
             Transform tape = FindStationObject(cell, "Tape dispenser");
-            if (tape != null && HorizontalDistance(handVisual.position, tape.position) <= .30f)
+            if (tape != null && HorizontalDistance(actingHandPosition, tape.position) <= .30f)
             {
                 active.tapePickupRecorded = true;
                 active.cycleRecorder.RegisterPhase("TAPE_DISPENSER_CONTACT");
@@ -163,7 +163,7 @@ public sealed class XRHandBoxGrab : MonoBehaviour
         if (!active.labelApplyRecorded)
         {
             Transform label = FindStationObject(cell, "Label printer output slot");
-            if (label != null && HorizontalDistance(handVisual.position, label.position) <= .30f)
+            if (label != null && HorizontalDistance(actingHandPosition, label.position) <= .30f)
             {
                 active.labelApplyRecorded = true;
                 active.cycleRecorder.RegisterPhase("LABEL_APPLY_CONTACT");
