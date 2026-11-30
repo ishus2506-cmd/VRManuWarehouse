@@ -404,7 +404,12 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         if (activeReturnItem == null || !activeReturnItem.functionalTestComplete) return;
         if (value == 0 && (!activeReturnItem.functionalTestPass || activeReturnItem.severeDamage))
         {
-            Debug.LogWarning("[Returns] This product failed the functional test or has severe damage. Restock is not permitted.", this);
+            Debug.LogWarning("[Returns] Failed or severely damaged products cannot be restocked.", this);
+            return;
+        }
+        if (value == 1 && activeReturnItem.severeDamage)
+        {
+            Debug.LogWarning("[Returns] Severe damage requires recycling; rework is not permitted for this item.", this);
             return;
         }
         selectedDisposition = value;
@@ -471,6 +476,10 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         }
         activeReturnItem.transform.SetPositionAndRotation(start,startRotation);
         activeReturnItem.functionalTestComplete = true;
+        GameObject passLamp = GameObject.Find("RETURNS_TEST_PASS_INDICATOR");
+        GameObject failLamp = GameObject.Find("RETURNS_TEST_FAIL_INDICATOR");
+        if (passLamp != null) passLamp.SetActive(activeReturnItem.functionalTestPass);
+        if (failLamp != null) failLamp.SetActive(!activeReturnItem.functionalTestPass);
         returnsStage = 3;
         workCycleRecorder?.RegisterPhase(activeReturnItem.functionalTestPass
             ? "FUNCTIONAL_TEST_PASS" : "FUNCTIONAL_TEST_FAIL");
