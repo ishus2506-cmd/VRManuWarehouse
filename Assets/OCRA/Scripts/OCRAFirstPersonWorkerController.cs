@@ -307,7 +307,7 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
 
         Vector3 inspectionPosition = heldWorkPosition;
         Quaternion inspectionRotation = heldWorkRotation;
-        Vector3 scalePosition = currentCell.TransformPoint(new Vector3(.48f, 1.09f, -.27f));
+        Vector3 scalePosition = currentCell.TransformPoint(new Vector3(.48f, 1.081f, -.27f));
         Quaternion scaleRotation = currentCell.rotation;
 
         yield return MoveHeldItemToWorkSurface(scalePosition, scaleRotation, .34f);
@@ -427,6 +427,12 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
     IEnumerator PickSequence()
     {
         OCRABox candidate = FindReachableBox();
+        if (candidate != null && candidate.transform.parent != null)
+        {
+            currentCell = candidate.transform.parent;
+            tapeDispenser = FindNamedChild(currentCell, "Tape dispenser");
+            labelPrinter = FindNamedChild(currentCell, "Label printer output slot");
+        }
         if (candidate == null)
         {
             Debug.Log("OCRA Returns: no item is within reach of the infeed tote.", this);
@@ -462,7 +468,7 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
             ? currentCell.TransformPoint(new Vector3(-.42f, 1.22f, -.10f))
             : startPos + Vector3.up * .20f;
         Vector3 tablePosition = currentCell != null
-            ? currentCell.TransformPoint(new Vector3(0f, 1.105f, 0f))
+            ? currentCell.TransformPoint(new Vector3(0f, 1.076f, 0f))
             : startPos + Vector3.up * .16f;
         Quaternion tableRotation = currentCell != null
             ? currentCell.rotation
