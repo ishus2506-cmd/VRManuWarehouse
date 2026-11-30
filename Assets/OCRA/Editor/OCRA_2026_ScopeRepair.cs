@@ -609,6 +609,21 @@ public static class OCRA_2026_ScopeRepair
             oldSequenceBoard.gameObject.SetActive(false);
         }
 
+        // The returns workcells use equipment geometry and colour coding, not text.
+        // Remove all previously generated TextMesh labels from those two cells so old
+        // scene instances cannot survive a script-only update or appear mirrored/oversized.
+        foreach (string cellName in new string[] { "PACK_CELL_A", "PACK_CELL_B" })
+        {
+            GameObject cellObject = GameObject.Find(cellName);
+            if (cellObject == null) continue;
+            foreach (TextMesh label in cellObject.GetComponentsInChildren<TextMesh>(true))
+            {
+                if (label == null) continue;
+                Undo.RecordObject(label.gameObject, "Remove text from returns workcell");
+                label.gameObject.SetActive(false);
+            }
+        }
+
         // Disable only superseded process TextMeshes. Keep certified safety labels and equipment labels.
         string[] legacyExact = {
             "RECEIVING / INBOUND", "QUALITY INSPECTION", "PICK / COMPONENT FEED",
@@ -845,17 +860,8 @@ public static class OCRA_2026_ScopeRepair
             // Physical equipment order and colour-coded disposition bins communicate the
             // task sequence; avoid floating text plaques and unsupported signposts.
 
-            // Inlaid arrows on the clear front strip of the bench show the process
-            // direction. They are flat, collider-free visual markings, not floating props.
-            CreateCellArrow(cell, fixtureRoot, "01 to 02", new Vector3(-.57f,.983f,.34f),
-                new Vector3(-.20f,.983f,.34f), processBlue);
-            CreateCellArrow(cell, fixtureRoot, "02 to 03", new Vector3(.18f,.983f,.34f),
-                new Vector3(.34f,.983f,.34f), processBlue);
-            CreateCellArrow(cell, fixtureRoot, "03 to 04", new Vector3(.72f,.983f,.34f),
-                new Vector3(1.05f,.983f,.34f), processBlue);
-            CreateCellArrow(cell, fixtureRoot, "04 to 05", new Vector3(1.08f,.983f,.26f),
-                new Vector3(.90f,.983f,-.08f), amberMat);
-
+            // No floating text, raised signposts or decorative arrows. The operator
+            // reads the process from the physical sequence of equipment and bin colours.
             // Grade A is the existing order/outfeed tote. Keep its destination marker
             // compact enough to fit the physical plaque and distinguish it from B/C.
         }
