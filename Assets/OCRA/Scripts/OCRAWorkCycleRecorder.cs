@@ -25,6 +25,14 @@ public sealed class OCRAWorkCycleRecorder : MonoBehaviour
     string eventPath;
     bool orientationRecorded;
     bool scanRecorded;
+    int inspectionTurns;
+    string selectedGrade = "";
+    bool repackRecorded;
+
+    public bool IsReadyForPlacement { get { return scanRecorded && inspectionTurns >= 3 && !string.IsNullOrEmpty(selectedGrade) && repackRecorded; } }
+    public int InspectionTurns { get { return inspectionTurns; } }
+    public string SelectedGrade { get { return selectedGrade; } }
+    public string DestinationBinName { get { return selectedGrade == "A" ? "Outfeed tote" : selectedGrade == "B" ? "REFURBISHMENT_BIN" : selectedGrade == "C" ? "QUARANTINE_BIN" : ""; } }
 
     void Awake()
     {
@@ -45,6 +53,9 @@ public sealed class OCRAWorkCycleRecorder : MonoBehaviour
         activeBoxId = box != null ? box.name : "UnknownBox";
         orientationRecorded = false;
         scanRecorded = false;
+        inspectionTurns = 0;
+        selectedGrade = "";
+        repackRecorded = false;
         RegisterPhase("REACH_TO_SOURCE_START");
         RegisterPhase("PICK_START");
     }
@@ -91,14 +102,17 @@ public sealed class OCRAWorkCycleRecorder : MonoBehaviour
         activeBoxId = "";
         orientationRecorded = false;
         scanRecorded = false;
+        inspectionTurns = 0;
+        selectedGrade = "";
+        repackRecorded = false;
     }
 
     public void RegisterPlaceComplete(OCRABox box)
     {
         if (pickStartTime < 0f) return;
-        if (!scanRecorded)
+        if (!IsReadyForPlacement)
         {
-            Debug.LogWarning("[OCRA Work Cycle] Cycle not written: scan confirmation is required.", this);
+            Debug.LogWarning("[OCRA Returns] Cycle not written: scan, three inspection turns, grade and repack/label are required.", this);
             return;
         }
         float end = Time.realtimeSinceStartup;
@@ -120,6 +134,11 @@ public sealed class OCRAWorkCycleRecorder : MonoBehaviour
         lastCycleStart = pickStartTime;
         pickStartTime = -1f;
         activeBoxId = "";
+        orientationRecorded = false;
+        scanRecorded = false;
+        inspectionTurns = 0;
+        selectedGrade = "";
+        repackRecorded = false;
     }
 
     static string Csv(string value)
