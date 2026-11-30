@@ -1134,14 +1134,11 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         Vector3 fingerDirection = Vector3.ProjectOnPlane(box.transform.forward, outward).normalized;
         if (fingerDirection.sqrMagnitude < .001f)
             fingerDirection = Vector3.ProjectOnPlane(Vector3.forward, outward).normalized;
-        // CreateGlove is anatomical: fingers extend along local +Y and the
-        // wrist enters at local -Y. Point the fingers down the carton side and
-        // aim the palm normal into the carton. The heel/wrist therefore faces
-        // up toward the operator instead of attaching the sleeve through the
-        // palm's side edge.
-        position = bounds.center + outward * (halfWidth + .006f)
-                 + Vector3.up * Mathf.Min(.025f, bounds.extents.y * .12f);
-        rotation = Quaternion.LookRotation(-outward, Vector3.down);
+        // Keep the fingers aligned with the carton depth so they wrap around
+        // its front and rear vertical edges. The palm normal faces inward;
+        // the wrist exits through the -Y heel, toward the operator.
+        position = bounds.center + outward * (halfWidth + .008f);
+        rotation = Quaternion.LookRotation(-outward, fingerDirection);
     }
 
     Bounds GetBoxBounds(OCRABox box)
