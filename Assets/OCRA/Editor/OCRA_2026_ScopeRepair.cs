@@ -447,13 +447,13 @@ public static class OCRA_2026_ScopeRepair
             }
         }
 
-        // Put the cycle logger on the existing recorder object so both desktop
-        // and Quest grab scripts can discover the same study recorder at Awake.
+        // Put the cycle logger on the existing recorder object so desktop and Quest
+        // interactions write to the same returns-task event stream.
         Transform actionRoot = FindChild(factory.transform, "OCRA_ACTION_RECORDER");
         GameObject loggerObject = actionRoot != null ? actionRoot.gameObject : root.gameObject;
         OCRAWorkCycleRecorder cycles = loggerObject.GetComponent<OCRAWorkCycleRecorder>();
         if (cycles == null) cycles = Undo.AddComponent<OCRAWorkCycleRecorder>(loggerObject);
-        Undo.RecordObject(cycles, "Set goods-to-person OCRA metadata");
+        Undo.RecordObject(cycles, "Set returns inspection OCRA metadata");
         cycles.nominalBoxMassKg = .65f;
         cycles.taskId = "EcommerceReturns_InspectGradeRepack";
         cycles.condition = "Manual_Returns_Inspection";
@@ -461,7 +461,7 @@ public static class OCRA_2026_ScopeRepair
         OCRAMotionCaptureRecorder mocap = Object.FindFirstObjectByType<OCRAMotionCaptureRecorder>();
         if (mocap != null)
         {
-            Undo.RecordObject(mocap, "Set goods-to-person motion-capture metadata");
+            Undo.RecordObject(mocap, "Set returns inspection motion-capture metadata");
             mocap.boxMassKg = .65f;
             mocap.taskId = "EcommerceReturns_InspectGradeRepack";
         }
@@ -1000,11 +1000,11 @@ public static class OCRA_2026_ScopeRepair
             Collider c = t.GetComponent<Collider>();
             Rigidbody rb = t.GetComponent<Rigidbody>();
             if (c == null || rb == null)
-                Debug.LogWarning("[OCRA 2026] Test carton missing collider or Rigidbody: " + t.name, t);
+                Debug.LogWarning("[OCRA 2026] Returns item missing collider or Rigidbody: " + t.name, t);
             else if (rb.mass > MaxManualLoadKg + .001f)
                 Debug.LogWarning("[OCRA 2026] Pick unit exceeds the 5 kg manual-load maximum.", t);
-            else if (rb.mass > 0.65f + .001f)
-                Debug.LogWarning("[OCRA 2026] Light-SKU study item differs from its 0.65 kg modelling mass.", t);
+            else if (Mathf.Abs(rb.mass - .65f) > .001f)
+                Debug.LogWarning("[OCRA 2026] Returns study item differs from its 0.65 kg modelling mass.", t);
         }
     }
 
