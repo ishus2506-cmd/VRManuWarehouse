@@ -1107,18 +1107,26 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
     void GetSideGripPose(OCRABox box, bool left, out Vector3 position, out Quaternion rotation)
     {
         Bounds bounds = GetBoxBounds(box);
-        // Bilateral power grip: palm on each opposing vertical face, fingers
-        // run down the side and flex inward underneath the lower edge.
         Vector3 productRight = Vector3.ProjectOnPlane(box.transform.right, Vector3.up).normalized;
         if (productRight.sqrMagnitude < .001f) productRight = Vector3.right;
+
+        // Real carton carry: palms press the two opposing side faces low down;
+        // four fingers point down the side and curl under the bottom edge.
+        // The thumbs oppose across the upper side edge. Putting the palms at
+        // the centre of the face (the old pose) left the fingers dangling and
+        // made the item look pinched like a sandwich.
         Vector3 outward = productRight * (left ? -1f : 1f);
         float halfWidth = Mathf.Abs(productRight.x) * bounds.extents.x
                         + Mathf.Abs(productRight.z) * bounds.extents.z;
-        position = bounds.center + outward * (halfWidth + .004f);
-        position.y = bounds.center.y + Mathf.Min(.025f, bounds.extents.y * .18f);
-        // Glove local +Z is the palm normal (into product); local +Y is the
-        // finger direction (down). Positive X flex therefore hooks fingers
-        // inward beneath the product instead of curling them into empty air.
+        float halfHeight = bounds.extents.y;
+        float sideInset = Mathf.Clamp(halfHeight * .42f, .035f, .075f);
+
+        position = bounds.center + outward * (halfWidth + .002f);
+        position.y = bounds.min.y + sideInset;
+
+        // Glove local +Z is the palm face, +Y is the fingers and -Y is the
+        // wrist. Align palm normal into the carton and fingers vertically
+        // down; SetFingerCurl bends the distal joints toward the carton.
         rotation = Quaternion.LookRotation(-outward, Vector3.down);
     }
 
@@ -1299,9 +1307,12 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         float curl = gripping ? Mathf.Clamp01(amount) : 0f;
         for (int i = 0; i < 5; i++)
         {
-            float proximal = i == 4 ? 30f : 24f;
-            float middle = i == 4 ? 38f : 48f;
-            float distal = i == 4 ? 24f : 34f;
+            // Long, progressive finger wrap: proximal joints travel first,
+            // then middle/distal joints close around the underside. The thumb
+            // stays opposed and closes across the side face.
+            float proximal = i == 4 ? 42f : 38f;
+            float middle = i == 4 ? 34f : 62f;
+            float distal = i == 4 ? 18f : 42f;
             float fingerSplay = i == 0 ? -9f : i == 1 ? -3f : i == 2 ? 3f : 9f;
             // The thumb starts abducted across the palm, then closes in
             // opposition; each of its two segments flexes independently.
