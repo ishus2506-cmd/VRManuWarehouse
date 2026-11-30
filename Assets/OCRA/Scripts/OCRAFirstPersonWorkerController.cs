@@ -1124,12 +1124,13 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         float palmClearance = .006f;
         position = bounds.center + outward * (halfWidth + palmClearance);
 
-        // Palm normal points into the carton. Local +Y (finger direction)
-        // follows the carton's depth axis, so flexion wraps the fingers around
-        // the front/back vertical edges while the opposed thumb stabilizes it.
-        Vector3 fingerDirection = Vector3.ProjectOnPlane(box.transform.forward, outward).normalized;
-        if (fingerDirection.sqrMagnitude < .001f)
-            fingerDirection = Vector3.ProjectOnPlane(Vector3.forward, outward).normalized;
+        // This is a true opposed side-face pinch/power grip: the palm is
+        // normal to the vertical carton face, while the four fingers extend
+        // vertically along that face. Flexion therefore closes the fingertips
+        // onto the side wall instead of driving them lengthwise into the carton.
+        // The thumb lies across the palm and opposes the four fingers.
+        Vector3 fingerDirection = Vector3.ProjectOnPlane(Vector3.up, outward).normalized;
+        if (fingerDirection.sqrMagnitude < .001f) fingerDirection = Vector3.up;
         rotation = Quaternion.LookRotation(-outward, fingerDirection);
     }
 
