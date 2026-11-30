@@ -325,6 +325,16 @@ public static class OCRA_2026_ScopeRepair
             MakeTotePanel(tote.name + " open-bin far wall", new Vector3(p.x,p.y,p.z+s.z*.5f-wall*.5f),
                 new Vector3(innerX,s.y,wall), toteMat);
 
+            // The source tote has a shallow internal pick shelf flush with its rim.
+            // Individual 0.5 kg SKUs rest on this support at waist height instead
+            // of falling to the deep tote floor or hovering unsupported.
+            if (tote.name == "Infeed tote")
+            {
+                MakeTotePanel("Infeed tote raised SKU support shelf",
+                    new Vector3(p.x, p.y + s.y * .5f - .012f, p.z),
+                    new Vector3(innerX, .02f, innerZ), toteMat);
+            }
+
             Transform platform = FindNearestNamedChild(factory.transform,
                 tote.name == "Infeed tote" ? "Height adjustable source lift platform" : "Height adjustable destination stand",
                 p.x, .35f);
