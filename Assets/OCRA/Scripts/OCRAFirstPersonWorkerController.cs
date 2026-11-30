@@ -603,10 +603,14 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
             if (Physics.Linecast(handPosition, closestPoint, out RaycastHit obstruction,
                 Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
             {
-                if (obstruction.collider != null &&
-                    !obstruction.collider.transform.IsChildOf(item.transform) &&
-                    !item.transform.IsChildOf(obstruction.collider.transform))
-                    continue;
+                if (obstruction.collider != null)
+                {
+                    Transform hitTransform = obstruction.collider.transform;
+                    bool hitIsCandidate = hitTransform == item.transform ||
+                        hitTransform.IsChildOf(item.transform) ||
+                        item.transform.IsChildOf(hitTransform);
+                    if (!hitIsCandidate) continue;
+                }
             }
 
             bestDistance = distance;
