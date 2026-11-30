@@ -574,16 +574,17 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         }
 
         OCRABox placed = heldBox;
-        // Require the carton itself to reach the tote support point. Never snap
-        // it through the tote wall, table or another component on release.
-        if (Vector3.Distance(placed.transform.position, target) > .045f)
+        // Use the same destination-volume validation as desktop placement.
+        // The hand's collision-swept path is not a valid reason to reject a
+        // clear tote opening merely because it stopped short of the exact pivot.
+        if (!TrySettleHeldBoxAtPlacement(target, placed.transform.rotation))
         {
-            Debug.LogWarning("[Returns XR] Placement is obstructed or not aligned with the tote opening. Keep holding and reposition the carton.", this);
+            Debug.LogWarning("[Returns XR] Target tote/bench is occupied; move the existing carton before placing another.", this);
             return;
         }
         if (heldBody != null)
         {
-            heldBody.position = placed.transform.position;
+            heldBody.position = target;
             heldBody.rotation = placed.transform.rotation;
             heldBody.isKinematic = false;
             heldBody.detectCollisions = true;
