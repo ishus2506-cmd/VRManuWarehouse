@@ -134,8 +134,7 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
             return;
         }
 
-        // The production-line START/STOP panel is an IMGUI mouse interface.
-        // Never capture the cursor on left-click: it must remain available to that panel.
+        // Right mouse is reserved for worker look; left click remains free for normal Unity use.
         if (suppressRightMouseLookUntilRelease)
         {
             if (!mouse.rightButton.isPressed)
@@ -287,7 +286,7 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         actionBusy = true;
         Vector3 home = rightGlove.position;
         Quaternion homeRotation = rightGlove.rotation;
-        Vector3 scannerContact = currentCell.TransformPoint(new Vector3(-.82f, 1.085f, -.30f));
+        Vector3 scannerContact = currentCell.TransformPoint(new Vector3(-.82f, 1.055f, -.30f));
         Quaternion scannerRotation = Quaternion.LookRotation(workerCamera.transform.forward, Vector3.up);
         yield return MoveOneHand(rightGlove, scannerContact, scannerRotation, .30f);
         AnimateFingerCurl(.54f);
@@ -382,7 +381,7 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
     {
         if (heldBox == null || string.IsNullOrEmpty(currentGrade) || workCycleRecorder == null)
             yield break;
-        if (!barcodeScanConfirmed || inspectionTurnCount < 3)
+        if (!barcodeScanConfirmed || inspectionTurnCount < 3 || !weightConfirmed)
             yield break;
 
         actionBusy = true;
@@ -395,9 +394,11 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         Vector3 productTop = heldBox.transform.position + Vector3.up * .07f;
 
         yield return MoveOneHand(rightGlove, tapePoint, Quaternion.LookRotation(workerCamera.transform.forward, Vector3.up), .24f);
+        workCycleRecorder?.RegisterPhase("TAPE_DISPENSER_CONTACT");
         AnimateFingerCurl(.35f);
         yield return MoveOneHand(rightGlove, productTop, rightRotation, .36f);
         yield return MoveOneHand(rightGlove, labelPoint, Quaternion.LookRotation(workerCamera.transform.forward, Vector3.up), .24f);
+        workCycleRecorder?.RegisterPhase("LABEL_APPLY_CONTACT");
         AnimateFingerCurl(.18f);
         yield return MoveOneHand(rightGlove, productTop, rightRotation, .28f);
         rightGlove.SetPositionAndRotation(rightRest, rightRotation);
