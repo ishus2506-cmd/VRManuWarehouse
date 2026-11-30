@@ -1004,7 +1004,7 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         if (fingerDirection.sqrMagnitude < .001f) fingerDirection = Vector3.forward;
         // Local +Y is the palm normal; point each palm into the carton while
         // the fingers run along its front edge.
-        rotation = Quaternion.LookRotation(fingerDirection, -outward);
+        rotation = Quaternion.LookRotation(fingerDirection, outward);
     }
 
     Bounds GetBoxBounds(OCRABox box)
@@ -1074,7 +1074,23 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         {
             if (!heldBody.isKinematic) heldBody.isKinematic = true;
             heldBody.detectCollisions = true;
-            heldBody.MovePosition(position);
+            heldBody.collisionDetectionMode = CollisionDetectionMode.ContinuousSpeculative;
+
+            Vector3 currentPosition = heldBody.position;
+            Vector3 delta = position - currentPosition;
+            float distance = delta.magnitude;
+            Vector3 safePosition = position;
+            if (distance > 0.0005f)
+            {
+                Vector3 direction = delta / distance;
+                if (heldBody.SweepTest(direction, out RaycastHit obstacle,
+                    distance + 0.002f, QueryTriggerInteraction.Ignore))
+                {
+                    float safeDistance = Mathf.Max(0f, obstacle.distance - 0.012f);
+                    safePosition = currentPosition + direction * safeDistance;
+                }
+            }
+            heldBody.MovePosition(safePosition);
             heldBody.MoveRotation(rotation);
         }
         else
@@ -1144,43 +1160,45 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
 
     Transform CreateGlove(string name, Transform parent, bool isLeft)
     {
-        // A work glove is modelled as a palm and five short digits, not a
-        // single capsule. Local +Z points from wrist to fingertips.
         GameObject hand = new GameObject(name);
         hand.transform.SetParent(parent, false);
-        hand.transform.localPosition = Vector3.zero;
-        hand.transform.localRotation = Quaternion.identity;
 
-        GameObject palm = GameObject.CreatePrimitive(PrimitiveType.Cube);
-        palm.name = name + "_PALM";
-        palm.transform.SetParent(hand.transform, false);
-        palm.transform.localPosition = new Vector3(0f, 0f, .018f);
-        palm.transform.localRotation = Quaternion.identity;
-        palm.transform.localScale = new Vector3(.078f, .025f, .092f);
-        RemoveCollider(palm);
-        palm.GetComponent<Renderer>().sharedMaterial = gloveMat;
+        // Palm plane is local X-Z; local -Y is the carton-contacting surface.
+        CreateEllipsoid("Glove_Palm", hand.transform,
+            new Vector3(0f,0f,.004f), new Vector3(.070f,.022f,.080f), gloveMat);
 
-        for (int finger = 0; finger < 4; finger++)
+        // Four fingers are curved around the carton-facing edge rather than straight rods.
+        float[] xOffsets = { -.030f, -.010f, .010f, .030f };
+        float[] lengths = { .072f, .082f, .080f, .068f };
+        for (int i=0;i<4;i++)
         {
-            float x = (finger - 1.5f) * .018f;
-            GameObject digit = GameObject.CreatePrimitive(PrimitiveType.Capsule);
-            digit.name = name + "_FINGER_" + finger;
-            digit.transform.SetParent(hand.transform, false);
-            digit.transform.localPosition = new Vector3(x, -.001f, .083f);
-            digit.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
-            digit.transform.localScale = new Vector3(.010f, .022f, .010f);
-            RemoveCollider(digit);
-            digit.GetComponent<Renderer>().sharedMaterial = gloveMat;
+            float x=xOffsets[i], len=lengths[i];
+            Vector3 p0=new Vector3(x,-.002f,.040f);
+            Vector3 p1=new Vector3(x*1.04f,-.004f,.040f+len*.38f);
+            Vector3 p2=new Vector3(x*1.08f,-.012f,.040f+len*.62f);
+            Vector3 p3=new Vector3(x*1.06f,-.024f,.040f+len*.68f);
+            CreateTaperedFinger(hand.transform,"Finger_"+i+"_proximal",p0,p1,.0105f,.0095f,gloveMat);
+            CreateTaperedFinger(hand.transform,"Finger_"+i+"_middle",p1,p2,.0095f,.0080f,gloveMat);
+            CreateTaperedFinger(hand.transform,"Finger_"+i+"_curl",p2,p3,.0080f,.0065f,gloveMat);
+            CreateEllipsoid("Finger_"+i+"_grip_pad",hand.transform,
+                new Vector3(x*1.06f,-.023f,.055f+len*.76f),
+                new Vector3(.008f,.003f,.009f),gloveDetailMat);
         }
 
-        GameObject thumb = GameObject.CreatePrimitive(PrimitiveType.Capsule);
-        thumb.name = name + "_THUMB";
-        thumb.transform.SetParent(hand.transform, false);
-        thumb.transform.localPosition = new Vector3(isLeft ? -.046f : .046f, -.002f, .025f);
-        thumb.transform.localRotation = Quaternion.Euler(90f, 0f, isLeft ? -42f : 42f);
-        thumb.transform.localScale = new Vector3(.013f, .024f, .013f);
-        RemoveCollider(thumb);
-        thumb.GetComponent<Renderer>().sharedMaterial = gloveMat;
+        // Opposing thumb bends across the carton-facing edge to retain the grip.
+        float side = isLeft ? -1f : 1f;
+        Vector3 thumb0=new Vector3(side*.052f,-.001f,.012f);
+        Vector3 thumb1=new Vector3(side*.078f,-.006f,.043f);
+        Vector3 thumb2=new Vector3(side*.064f,-.019f,.067f);
+        CreateTaperedFinger(hand.transform,"Thumb_base",thumb0,thumb1,.014f,.011f,gloveMat);
+        CreateTaperedFinger(hand.transform,"Thumb_curl",thumb1,thumb2,.011f,.008f,gloveMat);
+
+        GameObject cuff = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+        cuff.name="Wrist_Cuff"; cuff.transform.SetParent(hand.transform,false);
+        cuff.transform.localPosition=new Vector3(0f,0f,-.070f);
+        cuff.transform.localRotation=Quaternion.Euler(90f,0f,0f);
+        cuff.transform.localScale=new Vector3(.070f,.020f,.070f);
+        RemoveCollider(cuff); cuff.GetComponent<Renderer>().sharedMaterial=gloveDetailMat;
         return hand.transform;
     }
 
