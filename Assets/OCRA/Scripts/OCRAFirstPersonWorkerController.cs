@@ -65,7 +65,7 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
     OCRAQuestHandArticulation leftXRHandArticulation, rightXRHandArticulation;
     OCRAQuestTrackedHandVisual leftTrackedHandVisual, rightTrackedHandVisual;
     bool itemReorientedForTote;
-    int returnsStage; // 0 incoming; 1 inspection; 2 inspected; 3 tested; 4 carry to disposition
+    int returnsStage; // 0 scan/incoming; 1 condition inspection; 2 inspected; 3 clean/relabel; 4 disposition; 5 carry to output
     OCRABox activeReturnItem;
     int selectedDisposition = -1;
     int inspectionRotations;
@@ -1047,7 +1047,7 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
             value == 1 ? "DISPOSITION_REWORK" : "DISPOSITION_RECYCLE");
         Debug.Log("[Returns] Disposition selected: " +
             (value == 0 ? "RESTOCK" : value == 1 ? "REWORK" : "RECYCLE") +
-            ". Pick the inspected product and place it in the matching output tote.", this);
+            ". Pick the reconditioned product and place it in the matching output tote.", this);
     }
 
     IEnumerator RotateInspectionItem()
@@ -1216,7 +1216,7 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
             ? "FUNCTIONAL_TEST_PASS" : "FUNCTIONAL_TEST_FAIL");
         Debug.Log("[Returns] Functional test " +
             (activeReturnItem.functionalTestPass ? "PASSED" : "FAILED") +
-            ". Choose 1 Restock, 2 Rework or 3 Recycle.", this);
+            ". Complete surface cleaning and fresh-label/repackaging before disposition.", this);
         actionBusy = false;
     }
 
