@@ -1098,27 +1098,24 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
     {
         Bounds bounds = GetBoxBounds(box);
 
-        // Desktop hands belong to the worker, not to the carton. Keep their
-        // wrist axes aligned with the operator's body while the palms contact
-        // opposite carton sides. Looking around or turning the carton cannot
-        // independently spin the wrists.
+        // Place each palm just outside an opposing side face. The palm normal
+        // (+Z in the glove model) must point INTO the carton; the fingers
+        // (+Y) point upward so flexion around local X curls them around the
+        // side face. The previous LookRotation(bodyForward, fingersIntoLoad)
+        // pointed the palm toward the operator and sent the fingers sideways,
+        // so the digits could never visibly wrap around the load.
         Vector3 bodyRight = Vector3.ProjectOnPlane(transform.right, Vector3.up).normalized;
-        Vector3 bodyForward = Vector3.ProjectOnPlane(transform.forward, Vector3.up).normalized;
         if (bodyRight.sqrMagnitude < .001f) bodyRight = Vector3.right;
-        if (bodyForward.sqrMagnitude < .001f) bodyForward = Vector3.forward;
 
         Vector3 outward = bodyRight * (left ? -1f : 1f);
         float halfWidth = Mathf.Abs(bodyRight.x) * bounds.extents.x
                         + Mathf.Abs(bodyRight.z) * bounds.extents.z;
-        // Local +Y is the finger axis, local -Y exits through the wrist,
-        // and local +Z is the palm normal. The old rotation pointed the palm
-        // upward (Z -> world up), so the fingers looked like dangling claws.
-        // Face the palm toward the operator's forward view while the fingers
-        // close inward around the carton side.
-        position = bounds.center + outward * (halfWidth + .004f);
+        position = bounds.center + outward * (halfWidth + .002f);
         position.y = bounds.center.y;
-        Vector3 fingersIntoLoad = left ? bodyRight : -bodyRight;
-        rotation = Quaternion.LookRotation(bodyForward, fingersIntoLoad);
+
+        Vector3 palmNormal = (bounds.center - position).normalized;
+        if (palmNormal.sqrMagnitude < .001f) palmNormal = -outward;
+        rotation = Quaternion.LookRotation(palmNormal, Vector3.up);
     }
 
     Bounds GetBoxBounds(OCRABox box)
