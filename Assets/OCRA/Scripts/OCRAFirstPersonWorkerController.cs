@@ -1426,7 +1426,8 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         hand.transform.SetParent(parent, false);
 
         // One consistent anatomical frame for both hands:
-        // palm lies in XY, fingertips extend +Z, wrist exits -Z.
+        // palm lies in XY, fingers extend +Y, wrist enters at the -Y heel,
+        // and the gripping surface faces local +Z.
         // Compact, elongated palm with a subtle thumb web; avoid overlapping
         // spherical pads that made the silhouette look like a mechanical fist.
         CreateEllipsoid("Glove_Palm", hand.transform,
@@ -1583,21 +1584,23 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
     void UpdateOneArm(bool left, Transform upper, Transform elbow, Transform forearm, Transform glove)
     {
         Vector3 shoulder = new Vector3(left ? -.17f : .17f, -.12f, .015f);
-        // A straight shoulder-to-wrist segment cuts through the inspection
-        // bench whenever the operator reaches across its near edge. Use a
-        // raised, outward elbow so both arm segments pass above the worktop.
+        // The glove's fingers extend along local +Y, so the wrist enters the
+        // heel of the palm along local -Y. The former (0,0,-.016) anchor was
+        // on the palm's side face, making the forearm pierce the hand and
+        // creating the long, sideways rods visible in the user's captures.
         Vector3 shoulderWorld = workerCamera.transform.TransformPoint(shoulder);
-        Vector3 wristWorld = glove.TransformPoint(new Vector3(0f, 0f, -.016f));
+        Vector3 wristWorld = glove.TransformPoint(new Vector3(0f, -.057f, 0f));
         Vector3 midWorld = Vector3.Lerp(shoulderWorld, wristWorld, .54f);
-        float elbowHeight = Mathf.Max(midWorld.y + .16f, wristWorld.y + .13f);
-        Vector3 elbowWorld = new Vector3(
-            midWorld.x + (left ? -.055f : .055f),
-            elbowHeight,
-            midWorld.z - .025f);
+        // Keep the elbow slightly outside and above the direct shoulder-wrist
+        // line: a modest bend, not the exaggerated raised elbow that pushed
+        // the sleeves into the product/bench during a reach.
+        Vector3 elbowWorld = midWorld
+            + workerCamera.transform.up * .045f
+            + workerCamera.transform.right * (left ? -.035f : .035f);
         Vector3 elbowPoint = workerCamera.transform.InverseTransformPoint(elbowWorld);
         Vector3 wrist = workerCamera.transform.InverseTransformPoint(wristWorld);
-        PositionArm(upper, shoulder, elbowPoint, .034f);
-        PositionArm(forearm, elbowPoint, wrist, .029f);
+        PositionArm(upper, shoulder, elbowPoint, .032f);
+        PositionArm(forearm, elbowPoint, wrist, .030f);
         elbow.localPosition = elbowPoint;
     }
 
