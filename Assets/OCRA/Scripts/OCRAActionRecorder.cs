@@ -13,7 +13,8 @@ public class OCRAActionRecorder : MonoBehaviour {
  OCRABox active; float pickTime;
  void Start(){taskStartTime=Time.time;}
  public void BeginPick(OCRABox box){active=box;pickTime=Time.time;Log("GRIP_PICK",box);}
- public void EndPlace(OCRABox box){Log("RELEASE_PLACE",box);completedCycles++;active=null;}
+ public void RecordIntermediatePlace(OCRABox box,string phase){Log(phase,box);}
+ public void EndPlace(OCRABox box){Log("RELEASE_DISPOSITION",box);completedCycles++;active=null;}
  void Log(string name,OCRABox b){events.Add(new OCRAEvent{action=name,time=Time.time-taskStartTime,massKg=b.massKg,position=b.transform.position});}
  public float CyclesPerMinute { get {float t=Mathf.Max(1f,Time.time-taskStartTime);return completedCycles*60f/t;} }
  public string ExportJson(){return JsonUtility.ToJson(new Wrapper{items=events.ToArray()},true);}
