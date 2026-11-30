@@ -675,7 +675,7 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         Vector3 right = Vector3.ProjectOnPlane(workerCamera.transform.right, Vector3.up).normalized;
         foreach (OCRABox b in boxes)
         {
-            if (b == null || !b.gameObject.activeInHierarchy || b.held || b.processed ||
+            if (b == null || !b.gameObject.activeInHierarchy || b.held ||
                 !b.name.StartsWith("RETURNS_ITEM_0_65KG_")) continue;
 
             Bounds bounds = GetBoxBounds(b);
