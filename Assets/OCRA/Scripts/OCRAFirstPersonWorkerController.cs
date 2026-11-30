@@ -891,6 +891,72 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         segment.GetComponent<Renderer>().sharedMaterial = gloveMat;
     }
 
+    // Keep the desktop preview's complete shoulder-to-wrist chain in sync with
+    // the animated hands. These helpers were accidentally dropped during the
+    // finger-rig refactor, leaving ten unresolved method references.
+    void UpdateArms()
+    {
+        if (heldBox != null)
+        {
+            AnimateFingerCurl(.78f);
+            UpdateArmGeometry();
+            return;
+        }
+
+        AnimateFingerCurl(0f);
+        if (leftGlove != null) leftGlove.localRotation = leftHandRestRotation;
+        if (rightGlove != null) rightGlove.localRotation = rightHandRestRotation;
+        UpdateArmGeometry();
+    }
+
+    void UpdateArmGeometry()
+    {
+        if (workerCamera == null || leftArm == null || rightArm == null ||
+            leftGlove == null || rightGlove == null) return;
+        UpdateOneArm(true, leftUpperArm, leftElbow, leftArm, leftGlove);
+        UpdateOneArm(false, rightUpperArm, rightElbow, rightArm, rightGlove);
+    }
+
+    void UpdateOneArm(bool left, Transform upper, Transform elbow, Transform forearm, Transform glove)
+    {
+        if (upper == null || elbow == null || forearm == null || glove == null) return;
+        Vector3 shoulder = new Vector3(left ? -.19f : .19f, -.16f, .04f);
+        Vector3 wrist = workerCamera.transform.InverseTransformPoint(glove.position);
+        Vector3 elbowPoint = Vector3.Lerp(shoulder, wrist, .53f) +
+            new Vector3(left ? -.045f : .045f, -.025f, -.035f);
+        PositionArm(upper, shoulder, elbowPoint, .043f);
+        PositionArm(forearm, elbowPoint, wrist, .038f);
+        elbow.localPosition = elbowPoint;
+    }
+
+    static void PositionArm(Transform arm, Vector3 start, Vector3 end, float radius)
+    {
+        Vector3 delta = end - start;
+        arm.localPosition = (start + end) * .5f;
+        if (delta.sqrMagnitude > .000001f)
+            arm.localRotation = Quaternion.FromToRotation(Vector3.up, delta.normalized);
+        arm.localScale = new Vector3(radius, Mathf.Max(.045f, delta.magnitude * .55f), radius);
+    }
+
+    void SetXRProxyVisibility(bool visible)
+    {
+        if (leftTrackedHand != null) leftTrackedHand.gameObject.SetActive(visible);
+        if (rightTrackedHand != null) rightTrackedHand.gameObject.SetActive(visible);
+    }
+
+    void SetDesktopArmsVisible(bool visible)
+    {
+        if (leftUpperArm != null) leftUpperArm.gameObject.SetActive(visible);
+        if (rightUpperArm != null) rightUpperArm.gameObject.SetActive(visible);
+        if (leftArm != null) leftArm.gameObject.SetActive(visible);
+        if (rightArm != null) rightArm.gameObject.SetActive(visible);
+        if (leftElbow != null) leftElbow.gameObject.SetActive(visible);
+        if (rightElbow != null) rightElbow.gameObject.SetActive(visible);
+        if (leftGlove != null) leftGlove.gameObject.SetActive(visible);
+        if (rightGlove != null) rightGlove.gameObject.SetActive(visible);
+        if (visible) UpdateArmGeometry();
+    }
+
     void ResolveCurrentReturnsCell()
     {
         GameObject a = GameObject.Find("PACK_CELL_A");
