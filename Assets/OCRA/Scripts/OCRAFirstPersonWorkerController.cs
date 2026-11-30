@@ -541,8 +541,12 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
 
         // Bare-hand Quest mode has no controller grip axis. Use the actual
         // thumb-to-index fingertip distance from XR Hands for pinch-to-grab.
-        rightGripAxis = Mathf.Max(rightGripAxis, OCRAQuestTrackedHandVisual.GetPinchAmount(false));
-        leftGripAxis = Mathf.Max(leftGripAxis, OCRAQuestTrackedHandVisual.GetPinchAmount(true));
+        rightGripAxis = Mathf.Max(rightGripAxis,
+            OCRAQuestTrackedHandVisual.GetPinchAmount(false),
+            OCRAQuestTrackedHandVisual.GetPowerGripAmount(false));
+        leftGripAxis = Mathf.Max(leftGripAxis,
+            OCRAQuestTrackedHandVisual.GetPinchAmount(true),
+            OCRAQuestTrackedHandVisual.GetPowerGripAmount(true));
         bool rightGripButton = right.isValid &&
             right.TryGetFeatureValue(UnityEngine.XR.CommonUsages.gripButton, out gripValue) && gripValue;
         bool leftGripButton = left.isValid &&
@@ -722,11 +726,14 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         Quaternion contactRotation = hand.rotation;
         float contactReach = .12f;
         if (rightTrackedHandVisual != null &&
-            rightTrackedHandVisual.TryGetPinchContact(out Vector3 measuredContact, out Quaternion measuredPalmRotation))
+            rightTrackedHandVisual.TryGetPalmPose(out Vector3 measuredPalmPosition, out Quaternion measuredPalmRotation))
         {
-            contactPoint = measuredContact;
+            // The object is grasped against the real palm, while the tracked
+            // fingers flex independently around its sides. The wrist/palm is
+            // the stable anatomical carry frame, not the thumb-index pinch.
+            contactPoint = measuredPalmPosition;
             contactRotation = measuredPalmRotation;
-            contactReach = .055f;
+            contactReach = .12f;
         }
 
         OCRABox candidate = FindNearestReturnProduct(contactPoint, contactReach);
@@ -840,29 +847,19 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         Vector3 contactPoint = xrHoldingHand.position;
         Quaternion contactRotation = xrHoldingHand.rotation;
         if (rightTrackedHandVisual != null &&
-            rightTrackedHandVisual.TryGetPinchContact(out Vector3 measuredContact, out Quaternion measuredPalmRotation))
+            rightTrackedHandVisual.TryGetPalmPose(out Vector3 measuredPalmPosition, out Quaternion measuredPalmRotation))
         {
-            contactPoint = measuredContact;
+            contactPoint = measuredPalmPosition;
             contactRotation = measuredPalmRotation;
         }
         Quaternion rotation = contactRotation * xrHoldLocalRotation;
         Vector3 target = contactPoint - rotation * xrHoldLocalOffset;
         SetHeldPose(target, rotation);
 
-        // Maintain a genuine bilateral carry visual: the tracked right wrist
-        // drives the carton, while both articulated glove models stay seated
-        // on opposing side faces. This prevents a load moving independently
-        // of the second hand and gives the fingers a visible contact pose.
-        if (leftXRHandArticulation != null && rightXRHandArticulation != null)
-        {
-            GetSideGripPose(heldBox, true, out Vector3 leftPosition, out Quaternion leftRotation);
-            GetSideGripPose(heldBox, false, out Vector3 rightPosition, out Quaternion rightRotation);
-            leftXRHandArticulation.SetVisualPoseWorld(leftPosition, leftRotation);
-            rightXRHandArticulation.SetVisualPoseWorld(rightPosition, rightRotation);
-            leftXRHandArticulation.SetGrip(1f);
-            rightXRHandArticulation.SetGrip(1f);
-            UpdateXRArmGeometry();
-        }
+        // The skinned hand models stay driven by their own tracked finger and
+        // wrist joints. Never teleport the left or right hand onto the carton:
+        // the user's real finger closure and wrist movement must remain visible.
+        UpdateXRArmGeometry();
     }
 
     void CompleteXRInspectionRelease()
