@@ -81,6 +81,7 @@ public class OCRAProductionLineController : MonoBehaviour
         nextAutoSpawn = Time.time;
         EnsureDesktopWorkerController();
         ConfigureReturnsWorkcell();
+        RepairGreenPedestrianSpine();
         RepairWorkcellFixtures();
         RepairInspectionFixtures();
         RepairConveyorBufferTotes();
@@ -97,6 +98,31 @@ public class OCRAProductionLineController : MonoBehaviour
         SeatThinFloorMarkings();
         BuildPhysicalOperatorPanel();
         RefreshStatusLamps();
+    }
+
+    void RepairGreenPedestrianSpine()
+    {
+        // The saved pedestrian spine was centred at z=-12 m, exactly through
+        // the structural portal-column row (columns are on z=-12 at 6 m bays).
+        // Shift the full-width painted pedestrian strip and its two edge lines
+        // 2.5 m into the clear aisle; do not move or delete load-bearing columns.
+        GameObject spine = GameObject.Find("MAIN_GREEN_PEDESTRIAN_SPINE");
+        if (spine != null)
+        {
+            Vector3 p = spine.transform.position;
+            p.z = -9.5f;
+            spine.transform.position = p;
+        }
+        foreach (Transform item in FindObjectsByType<Transform>(FindObjectsSortMode.None))
+        {
+            if (item == null || item.name != "Walkway edge marking") continue;
+            Vector3 p = item.position;
+            if (p.z < -11.5f && p.z > -13.5f)
+            {
+                p.z += 2.5f;
+                item.position = p;
+            }
+        }
     }
 
     void EnsureDesktopWorkerController()
