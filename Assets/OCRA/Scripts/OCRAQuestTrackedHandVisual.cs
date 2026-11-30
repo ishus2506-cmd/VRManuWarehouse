@@ -114,6 +114,28 @@ public sealed class OCRAQuestTrackedHandVisual : MonoBehaviour
         if (r != null) r.sharedMaterial = material;
     }
 
+    /// <summary>
+    /// Returns a normalized pinch/grip signal from measured thumb-index distance.
+    /// 1 means the fingertips are touching; 0 means the hand is open.
+    /// </summary>
+    public static float GetPinchAmount(bool left)
+    {
+        var active = new List<XRHandSubsystem>();
+        SubsystemManager.GetSubsystems(active);
+        foreach (XRHandSubsystem subsystem in active)
+        {
+            if (subsystem == null || !subsystem.running) continue;
+            XRHand hand = left ? subsystem.leftHand : subsystem.rightHand;
+            if (!hand.isTracked) continue;
+            if (!hand.GetJoint(XRHandJointID.ThumbTip).TryGetPose(out Pose thumb) ||
+                !hand.GetJoint(XRHandJointID.IndexTip).TryGetPose(out Pose index))
+                continue;
+            float distance = Vector3.Distance(thumb.position, index.position);
+            return 1f - Mathf.InverseLerp(.025f, .085f, distance);
+        }
+        return 0f;
+    }
+
     void LateUpdate()
     {
         if (handMaterial == null) return;
