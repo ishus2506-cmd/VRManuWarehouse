@@ -698,6 +698,8 @@ public class OCRAProductionLineController : MonoBehaviour
         Material toteAmber = MakeMaterial("Rework tote amber", new Color(.88f,.42f,.04f));
         Material toteRed = MakeMaterial("Recycle tote red", new Color(.68f,.06f,.045f));
         Material workSteel = MakeMaterial("Returns inspection stainless", new Color(.58f,.62f,.64f));
+        Material darkSteel = MakeMaterial("Returns fixture dark steel", new Color(.12f,.15f,.18f));
+        Material stainless = workSteel;
         stainlessMaterialForReturns = workSteel;
         returnsProductMaterial = MakeMaterial("Returned product housing", new Color(.24f,.31f,.37f));
         Material indicatorGreen = MakeMaterial("Functional test pass lamp", new Color(.08f,.8f,.22f));
