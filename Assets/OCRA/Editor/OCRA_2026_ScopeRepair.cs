@@ -880,21 +880,25 @@ public static class OCRA_2026_ScopeRepair
                 Quaternion.Euler(0f,180f,0f), .045f, Color.white);
             CreateCellLabel(cell, fixtureRoot, "03 WEIGH", new Vector3(.48f,1.27f,-.465f),
                 Quaternion.Euler(0f,180f,0f), .045f, Color.white);
-            CreateCellLabel(cell, fixtureRoot, "04 GRADE", new Vector3(1.35f,1.42f,-.405f),
+            CreateCellBox(cell, "Disposition stage plaque support", new Vector3(1.02f,1.16f,0f),
+                new Vector3(.025f,.36f,.025f), dark, fixtureRoot);
+            CreateCellLabel(cell, fixtureRoot, "04 GRADE", new Vector3(1.02f,1.35f,-.018f),
                 Quaternion.Euler(0f,180f,0f), .045f, Color.white);
-            CreateCellLabel(cell, fixtureRoot, "05 SEAL", new Vector3(.82f,1.35f,-.38f),
+            CreateCellBox(cell, "Sealing stage plaque support", new Vector3(.82f,1.18f,-.42f),
+                new Vector3(.025f,.36f,.025f), dark, fixtureRoot);
+            CreateCellLabel(cell, fixtureRoot, "05 SEAL", new Vector3(.82f,1.38f,-.42f),
                 Quaternion.Euler(0f,180f,0f), .045f, Color.white);
 
             // Inlaid arrows on the clear front strip of the bench show the process
             // direction. They are flat, collider-free visual markings, not floating props.
-            CreateCellArrow(cell, fixtureRoot, "01 to 02", new Vector3(-.57f,1.045f,.34f),
-                new Vector3(-.20f,1.045f,.34f), processBlue);
-            CreateCellArrow(cell, fixtureRoot, "02 to 03", new Vector3(.18f,1.045f,.34f),
-                new Vector3(.34f,1.045f,.34f), processBlue);
-            CreateCellArrow(cell, fixtureRoot, "03 to 04", new Vector3(.72f,1.045f,.34f),
-                new Vector3(1.05f,1.045f,.34f), processBlue);
-            CreateCellArrow(cell, fixtureRoot, "04 to 05", new Vector3(1.08f,1.045f,.26f),
-                new Vector3(.90f,1.045f,-.08f), amberMat);
+            CreateCellArrow(cell, fixtureRoot, "01 to 02", new Vector3(-.57f,.983f,.34f),
+                new Vector3(-.20f,.983f,.34f), processBlue);
+            CreateCellArrow(cell, fixtureRoot, "02 to 03", new Vector3(.18f,.983f,.34f),
+                new Vector3(.34f,.983f,.34f), processBlue);
+            CreateCellArrow(cell, fixtureRoot, "03 to 04", new Vector3(.72f,.983f,.34f),
+                new Vector3(1.05f,.983f,.34f), processBlue);
+            CreateCellArrow(cell, fixtureRoot, "04 to 05", new Vector3(1.08f,.983f,.26f),
+                new Vector3(.90f,.983f,-.08f), amberMat);
 
             // Grade A is the existing order/outfeed tote. Keep its destination marker
             // compact enough to fit the physical plaque and distinguish it from B/C.
