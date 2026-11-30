@@ -79,6 +79,7 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         workCycleRecorder.taskId = "EcommerceReturns_InspectGradeRepack";
         workCycleRecorder.condition = "Manual_Returns_Inspection";
         ResolveCurrentReturnsCell();
+        NormalizeInfeedStockPositions();
         if (leftTrackedHand == null || rightTrackedHand == null)
         {
             var q = GetComponent<QuestTrackingRig>();
@@ -660,39 +661,61 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         return new Vector3(slot.x, floorTop + itemBounds.extents.y + .008f, slot.z);
     }
 
+    void NormalizeInfeedStockPositions()
+    {
+        if (currentCell == null) ResolveCurrentReturnsCell();
+        if (currentCell == null) return;
+        Transform tote = FindNamedChild(currentCell, "Infeed tote");
+        if (tote == null) return;
+
+        // Keep each light return unit visibly above the open tote rim at a
+        // reachable presentation height. This also repairs an already-saved
+        // scene when the worker starts, without requiring the editor menu again.
+        float presentationY = tote.position.y + tote.lossyScale.y * .5f + .13f;
+        foreach (OCRABox item in currentCell.GetComponentsInChildren<OCRABox>(true))
+        {
+            if (item == null || !item.name.StartsWith("RETURNS_ITEM_0_65KG")) continue;
+            if (!item.gameObject.activeInHierarchy) continue;
+            Vector3 p = item.transform.position;
+            p.y = presentationY;
+            item.transform.position = p;
+            Rigidbody body = item.GetComponent<Rigidbody>();
+            if (body != null)
+            {
+                body.linearVelocity = Vector3.zero;
+                body.angularVelocity = Vector3.zero;
+                body.isKinematic = true;
+            }
+        }
+    }
+
     OCRABox FindReachableBox()
     {
         if (workerCamera == null) return null;
+        if (currentCell == null) ResolveCurrentReturnsCell();
+        NormalizeInfeedStockPositions();
 
-        // Select the nearest unheld returns SKU within the operator's comfortable
-        // forward working envelope. Do not use a narrow camera cone: looking down
-        // into an open tote otherwise makes perfectly reachable items unselectable.
-        OCRABox[] boxes = FindObjectsByType<OCRABox>(FindObjectsSortMode.None);
+        // Only stock in this operator's assigned tote is selectable. Distance is
+        // measured to the actual collider, not a camera cone, so looking down into
+        // the tote cannot make a visible carton unselectable.
+        Transform tote = currentCell != null ? FindNamedChild(currentCell, "Infeed tote") : null;
+        if (tote == null) return null;
+
+        OCRABox[] items = currentCell.GetComponentsInChildren<OCRABox>(true);
         OCRABox best = null;
-        float bestScore = float.MaxValue;
-        Vector3 origin = workerCamera.transform.position;
-        Vector3 forward = Vector3.ProjectOnPlane(transform.forward, Vector3.up).normalized;
-
-        foreach (OCRABox item in boxes)
+        float bestDistance = float.MaxValue;
+        Vector3 handMidpoint = (leftGlove.position + rightGlove.position) * .5f;
+        foreach (OCRABox item in items)
         {
             if (item == null || !item.gameObject.activeInHierarchy || item.held ||
                 !item.name.StartsWith("RETURNS_ITEM_0_65KG")) continue;
-
             Bounds bounds = GetBoxBounds(item);
-            Vector3 toItem = bounds.center - origin;
-            float distance = Vector3.Distance(origin, bounds.ClosestPoint(origin));
-            float forwardDistance = Vector3.Dot(toItem, forward);
-            float verticalOffset = Mathf.Abs(toItem.y);
-
-            // 2.0 m reach is deliberately generous for this desktop test station;
-            // selection is limited to items in front of the operator and near hand height.
-            if (forwardDistance < -.15f || forwardDistance > 2.0f ||
-                verticalOffset > 1.35f || distance > 2.0f) continue;
-
-            float score = distance + verticalOffset * .2f;
-            if (score < bestScore)
+            float distanceToHands = Vector3.Distance(handMidpoint, bounds.ClosestPoint(handMidpoint));
+            float distanceToOperator = Vector3.Distance(transform.position, bounds.ClosestPoint(transform.position));
+            float score = Mathf.Min(distanceToHands, distanceToOperator + .15f);
+            if (score < bestDistance && score <= 2.25f)
             {
-                bestScore = score;
+                bestDistance = score;
                 best = item;
             }
         }
