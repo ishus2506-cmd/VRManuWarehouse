@@ -72,6 +72,19 @@ public sealed class OCRAQuestHandArticulation : MonoBehaviour
         targetGrip = Mathf.Clamp01(value);
     }
 
+    /// <summary>
+    /// The controller-driven glove is a fallback only. When OpenXR supplies
+    /// measured finger-joint poses, hide this procedural mesh so two hands are
+    /// never rendered on top of each other.
+    /// </summary>
+    public void SetProceduralVisualsVisible(bool visible)
+    {
+        if (visualRoot == null) return;
+        Renderer[] renderers = visualRoot.GetComponentsInChildren<Renderer>(true);
+        foreach (Renderer renderer in renderers)
+            if (renderer != null) renderer.enabled = visible;
+    }
+
     // The visible forearm sleeve is built in the scale-corrected visual frame.
     // Its proximal end lies 247 mm along the anatomical wrist (-Y) axis.
     public Vector3 GetForearmAttachPosition()
