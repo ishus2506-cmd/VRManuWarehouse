@@ -591,8 +591,6 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         else if (returnsStage == 4)
         {
             placed.availableForPicking = false;
-            placed.processed = true;
-            placed.consolidated = true;
             OCRAProductionLineController line = FindFirstObjectByType<OCRAProductionLineController>();
             line?.RegisterReturnDisposition(placed,selectedDisposition);
             workCycleRecorder?.RegisterPlaceComplete(placed);
