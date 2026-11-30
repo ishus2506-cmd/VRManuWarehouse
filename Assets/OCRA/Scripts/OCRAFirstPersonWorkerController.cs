@@ -28,7 +28,7 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
     public float bodyRadius = 0.24f;
 
     [Header("Manual handling")]
-    public float pickReach = 1.15f;
+    public float pickReach = 0.80f;
     public float pickConeDegrees = 65f;
     public Vector3 carryOffset = new Vector3(0f, -0.45f, 0.58f);
     public float reachDuration = 0.38f;
@@ -45,6 +45,7 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
     bool crouchHeld;
     bool xrWasActive;
     bool actionBusy;
+    bool mouseLookCaptured;
     bool rightMouseLookActive;
     bool suppressRightMouseLookUntilRelease;
     Transform leftArm, rightArm, leftUpperArm, rightUpperArm, leftElbow, rightElbow, leftGlove, rightGlove;
@@ -123,64 +124,73 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         Mouse mouse = Mouse.current;
         Keyboard keyboard = Keyboard.current;
 
+        // Desktop interaction: click once to capture the pointer, then move the
+        // mouse normally for both yaw and pitch. Escape releases it for UI use.
         if (keyboard != null && keyboard.escapeKey.wasPressedThisFrame)
         {
-            suppressRightMouseLookUntilRelease = mouse != null && mouse.rightButton.isPressed;
-            rightMouseLookActive = false;
-            Cursor.lockState = CursorLockMode.None;
-            Cursor.visible = true;
+            ReleaseMouseForControls();
+        }
+
+        if (!mouseLookCaptured && mouse != null && mouse.leftButton.wasPressedThisFrame)
+        {
+            CaptureMouseForLook();
         }
 
         float yawDelta = 0f;
+        if (mouseLookCaptured && mouse != null)
+        {
+            if (!Application.isFocused)
+            {
+                ReleaseMouseForControls();
+            }
+            else
+            {
+                if (Cursor.lockState != CursorLockMode.Locked)
+                    CaptureMouseForLook();
 
-        // Arrow-key yaw is available as a reliable fallback on desktop.
+                Vector2 delta = mouse.delta.ReadValue();
+                yawDelta += delta.x * mouseSensitivity;
+                pitch = Mathf.Clamp(pitch - delta.y * mouseSensitivity, -78f, 78f);
+                workerCamera.transform.localRotation = Quaternion.Euler(pitch, 0f, 0f);
+            }
+        }
+
         if (keyboard != null)
         {
             if (keyboard.leftArrowKey.isPressed) yawDelta -= 95f * Time.deltaTime;
             if (keyboard.rightArrowKey.isPressed) yawDelta += 95f * Time.deltaTime;
         }
 
-        if (mouse != null && !suppressRightMouseLookUntilRelease)
-        {
-            if (!mouse.rightButton.isPressed)
-            {
-                if (rightMouseLookActive)
-                {
-                    rightMouseLookActive = false;
-                    Cursor.lockState = CursorLockMode.None;
-                    Cursor.visible = true;
-                }
-            }
-            else
-            {
-                if (!rightMouseLookActive)
-                {
-                    rightMouseLookActive = true;
-                    Cursor.lockState = CursorLockMode.Locked;
-                    Cursor.visible = false;
-                }
-
-                if (Cursor.lockState == CursorLockMode.Locked)
-                {
-                    Vector2 delta = mouse.delta.ReadValue() * mouseSensitivity;
-                    yawDelta += delta.x;
-                    pitch = Mathf.Clamp(pitch - delta.y, -78f, 78f);
-                    workerCamera.transform.localRotation = Quaternion.Euler(pitch, 0f, 0f);
-                }
-            }
-        }
-
-        if (mouse != null && suppressRightMouseLookUntilRelease && !mouse.rightButton.isPressed)
-            suppressRightMouseLookUntilRelease = false;
-
         if (Mathf.Abs(yawDelta) > .0001f)
         {
             Quaternion yaw = Quaternion.Euler(0f, transform.eulerAngles.y + yawDelta, 0f);
-            // Assigning the kinematic body rotation directly avoids a one-frame
-            // queued MoveRotation that made mouse turning appear unresponsive.
             if (rigBody != null && rigBody.isKinematic) rigBody.rotation = yaw;
             else transform.rotation = yaw;
         }
+    }
+
+    void CaptureMouseForLook()
+    {
+        mouseLookCaptured = true;
+        Cursor.lockState = CursorLockMode.Locked;
+        Cursor.visible = false;
+    }
+
+    void ReleaseMouseForControls()
+    {
+        mouseLookCaptured = false;
+        Cursor.lockState = CursorLockMode.None;
+        Cursor.visible = true;
+    }
+
+    void OnDisable()
+    {
+        ReleaseMouseForControls();
+    }
+
+    void OnApplicationFocus(bool hasFocus)
+    {
+        if (!hasFocus) ReleaseMouseForControls();
     }
 
     void HandleMovement()
@@ -679,39 +689,46 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
 
     OCRABox FindReachableBox()
     {
-        OCRABox[] boxes = FindObjectsByType<OCRABox>(FindObjectsSortMode.None);
-        OCRABox best = null;
-        float bestScore = float.MaxValue;
-        Vector3 origin = workerCamera.transform.position;
-        Vector3 forward = Vector3.ProjectOnPlane(transform.forward, Vector3.up).normalized;
-        Vector3 right = Vector3.ProjectOnPlane(transform.right, Vector3.up).normalized;
+        if (workerCamera == null) return null;
 
-        foreach (OCRABox item in boxes)
+        // A pickup is only allowed for the carton actually under the screen
+        // reticle. Do not choose the nearest carton elsewhere in a broad radius.
+        // The ray must hit the carton first; tote walls, benches and other objects
+        // therefore remain real occluders.
+        Ray ray = new Ray(workerCamera.transform.position, workerCamera.transform.forward);
+        RaycastHit[] hits = Physics.RaycastAll(ray, pickReach, Physics.DefaultRaycastLayers,
+            QueryTriggerInteraction.Ignore);
+        System.Array.Sort(hits, (a, b) => a.distance.CompareTo(b.distance));
+
+        foreach (RaycastHit hit in hits)
         {
-            if (item == null || !item.gameObject.activeInHierarchy || item.held ||
-                !item.name.StartsWith("OCRA_PICK_UNIT_0_5KG_")) continue;
+            if (hit.collider == null || hit.collider.isTrigger) continue;
+            Transform hitTransform = hit.collider.transform;
+            if (hitTransform == transform || hitTransform.IsChildOf(transform)) continue;
+
+            OCRABox item = hit.collider.GetComponentInParent<OCRABox>();
+            if (item == null) return null; // Something else is in front of the carton.
+            if (!item.gameObject.activeInHierarchy || item.held ||
+                !item.name.StartsWith("OCRA_PICK_UNIT_0_5KG_")) return null;
+
             Transform cell = item.transform.parent;
-            if (cell == null || cell.Find("Infeed tote") == null) continue;
+            if (cell == null || cell.Find("Infeed tote") == null) return null;
 
             Bounds bounds = GetBoxBounds(item);
-            Vector3 toItem = bounds.center - origin;
-            float forwardDistance = Vector3.Dot(toItem, forward);
-            float lateralDistance = Mathf.Abs(Vector3.Dot(toItem, right));
-            float verticalDistance = Mathf.Abs(toItem.y);
-            float surfaceDistance = Vector3.Distance(origin, bounds.ClosestPoint(origin));
+            Vector3 leftShoulder = workerCamera.transform.TransformPoint(new Vector3(-.19f, -.16f, .04f));
+            Vector3 rightShoulder = workerCamera.transform.TransformPoint(new Vector3(.19f, -.16f, .04f));
+            Vector3 leftContact = bounds.ClosestPoint(leftShoulder);
+            Vector3 rightContact = bounds.ClosestPoint(rightShoulder);
 
-            if (forwardDistance < -.15f || forwardDistance > pickReach ||
-                lateralDistance > .85f || verticalDistance > 1.15f ||
-                surfaceDistance > pickReach) continue;
+            // Both hands must be able to reach the carton; a reticle hit alone is
+            // not enough to permit a remote or physically impossible pickup.
+            if (Vector3.Distance(leftShoulder, leftContact) > 1.05f ||
+                Vector3.Distance(rightShoulder, rightContact) > 1.05f)
+                return null;
 
-            float score = surfaceDistance + lateralDistance * .25f + verticalDistance * .15f;
-            if (score < bestScore)
-            {
-                bestScore = score;
-                best = item;
-            }
+            return item;
         }
-        return best;
+        return null;
     }
 
     void UpdateHeldBox()
@@ -964,8 +981,8 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
     {
         if (!enabled || XRSettings.isDeviceActive) return;
         GUI.Box(new Rect(12, Screen.height - 112, 360, 100), "GOODS-TO-PERSON SKU HANDLING");
-        GUI.Label(new Rect(24, Screen.height - 86, 336, 20), "WASD move   |   Hold RMB look   |   C crouch   |   Shift slow");
-        GUI.Label(new Rect(24, Screen.height - 64, 336, 20), "E pick / place   |   R turn 90°   |   F ring scan");
+        GUI.Label(new Rect(24, Screen.height - 86, 336, 20), "WASD move   |   Click to look (up/down + turn)   |   C crouch   |   Shift slow");
+        GUI.Label(new Rect(24, Screen.height - 64, 336, 20), "Aim at a SKU in the infeed tote + E   |   R turn   |   F scan");
         GUI.Label(new Rect(24, Screen.height - 42, 336, 28), taskPrompt);
     }
 
