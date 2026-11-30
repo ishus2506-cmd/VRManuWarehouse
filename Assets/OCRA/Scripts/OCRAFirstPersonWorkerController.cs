@@ -935,7 +935,9 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
             t += Time.deltaTime / Mathf.Max(.25f,liftDuration*.7f);
             float e = Mathf.SmoothStep(0f,1f,Mathf.Clamp01(t));
             SetHeldPose(Vector3.Lerp(lowerStart,target,e),endRot);
-            SetHandsForCarry();
+            // Maintain a closed grasp while lowering, then progressively
+            // extend the fingers as the carton makes contact with the surface.
+            SetHandsForCarry(1f - e);
             yield return null;
         }
 
@@ -1322,14 +1324,14 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         }
     }
 
-    void SetHandsForCarry()
+    void SetHandsForCarry(float curlAmount = 1f)
     {
         if (heldBox == null || leftGlove == null || rightGlove == null) return;
         GetSideGripPose(heldBox, true, out Vector3 leftPos, out Quaternion leftRot);
         GetSideGripPose(heldBox, false, out Vector3 rightPos, out Quaternion rightRot);
         leftGlove.SetPositionAndRotation(leftPos, leftRot);
         rightGlove.SetPositionAndRotation(rightPos, rightRot);
-        SetFingerCurl(true);
+        SetFingerCurl(curlAmount > .001f, curlAmount);
         UpdateArmGeometry();
     }
 
