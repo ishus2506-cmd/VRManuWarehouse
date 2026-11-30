@@ -16,7 +16,7 @@ public sealed class OCRAQuestHandArticulation : MonoBehaviour
     Transform[] fingerRoots = new Transform[5];
     Transform[][] fingerJoints = new Transform[5][];
     Transform[] fingerTips = new Transform[5];
-    static readonly float[] FingerBend = { 35f, 50f, 30f };
+    static readonly float[] FingerBend = { 20f, 30f, 20f };
     Transform visualRoot;
     bool visualPoseOverride;
     Vector3 visualPosePosition;
@@ -370,7 +370,7 @@ public sealed class OCRAQuestHandArticulation : MonoBehaviour
         if (thumb != null)
         {
             for (int j = 0; j < thumb.Length; j++)
-                thumb[j].localRotation = Quaternion.Euler((j == 0 ? 38f : 48f) * amount, 0f, 0f);
+                thumb[j].localRotation = Quaternion.Euler((j == 0 ? 28f : 38f) * amount, 0f, 0f);
         }
     }
 
