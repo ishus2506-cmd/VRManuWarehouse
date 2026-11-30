@@ -1421,12 +1421,12 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         roots[4].SetParent(hand.transform, false);
         roots[4].localPosition = new Vector3(isLeft ? -.035f : .035f, -.018f, 0f);
         CreateTaperedFinger(roots[4], "Thumb_Base", Vector3.zero,
-            new Vector3(isLeft ? .030f : -.030f, .030f, 0f), .013f, .011f, gloveMat);
+            Vector3.up * .043f, .013f, .011f, gloveMat);
         middle[4] = new GameObject("THUMB_JOINT").transform;
         middle[4].SetParent(roots[4], false);
-        middle[4].localPosition = new Vector3(isLeft ? .030f : -.030f, .030f, 0f);
+        middle[4].localPosition = Vector3.up * .043f;
         CreateTaperedFinger(middle[4], "Thumb_Tip", Vector3.zero,
-            new Vector3(isLeft ? .014f : -.014f, .025f, 0f), .011f, .008f, gloveMat);
+            Vector3.up * .030f, .011f, .008f, gloveMat);
         distal[4] = null;
 
         // Cuff overlaps the sleeve end at the heel of the palm; it is aligned
@@ -1524,7 +1524,7 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
     {
         Vector3 shoulder = new Vector3(left ? -.19f : .19f, -.16f, .04f);
         // The glove root is at the palm centre. Its wrist is behind the palm on
-        // local -Z; connecting the sleeve to the palm centre made the forearm
+        // local -Y; connecting the sleeve to the palm centre made the forearm
         // visibly stop short whenever the wrist turned toward a carton.
         Vector3 wristWorld = glove.TransformPoint(new Vector3(0f, -.078f, 0f));
         Vector3 wrist = workerCamera.transform.InverseTransformPoint(wristWorld);
