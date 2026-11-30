@@ -71,7 +71,7 @@ public class OCRAProductionLineController : MonoBehaviour
         lineRunning = false;
         nextAutoSpawn = Time.time;
         EnsureDesktopWorkerController();
-        ConfigurePackingWorkcells();
+        ConfigureReturnsWorkcell();
         RepairWorkcellFixtures();
         RepairInspectionFixtures();
         RepairConveyorBufferTotes();
@@ -86,7 +86,6 @@ public class OCRAProductionLineController : MonoBehaviour
         SuppressWarehouseText();
         SuppressCalibrationClutter();
         SeatThinFloorMarkings();
-        BuildOrderToteLabels();
         BuildPhysicalOperatorPanel();
         RefreshStatusLamps();
     }
@@ -654,6 +653,153 @@ public class OCRAProductionLineController : MonoBehaviour
             MeshRenderer textRenderer = label.GetComponent<MeshRenderer>();
             if (textRenderer != null) textRenderer.enabled = false;
         }
+    }
+
+    // Current manual task: inspect, function-test and disposition returned products.
+    // The legacy packing cells are disabled for this experiment; their geometry remains
+    // in the saved scene so the layout can be restored without destructive rebuilding.
+    void ConfigureReturnsWorkcell()
+    {
+        foreach (string legacyCell in new string[] { "PACK_CELL_A", "PACK_CELL_B" })
+        {
+            GameObject oldCell = GameObject.Find(legacyCell);
+            if (oldCell != null) oldCell.SetActive(false);
+        }
+
+        OCRAWorkCycleRecorder recorder = FindFirstObjectByType<OCRAWorkCycleRecorder>();
+        if (recorder != null)
+        {
+            recorder.taskId = "Manual_Returns_Inspection_Test_Disposition";
+            recorder.condition = "Fixed_Inspection_Workstation";
+            recorder.nominalBoxMassKg = 1.2f;
+        }
+
+        // Existing inspection bench: top surface is y=0.96 m, work area is kept
+        // inside its 3.2 x 1.25 m footprint.
+        Material toteBlue = MakeMaterial("Returns tote blue", new Color(.035f,.22f,.39f));
+        Material toteGreen = MakeMaterial("Restock tote green", new Color(.05f,.36f,.17f));
+        Material toteAmber = MakeMaterial("Rework tote amber", new Color(.88f,.42f,.04f));
+        Material toteRed = MakeMaterial("Recycle tote red", new Color(.68f,.06f,.045f));
+        Material workSteel = MakeMaterial("Returns inspection stainless", new Color(.58f,.62f,.64f));
+        Material productMat = MakeMaterial("Returned product housing", new Color(.24f,.31f,.37f));
+        Material indicatorGreen = MakeMaterial("Functional test pass lamp", new Color(.08f,.8f,.22f));
+        Material indicatorRed = MakeMaterial("Functional test fail lamp", new Color(.9f,.05f,.025f));
+
+        CreateReturnsTote("RETURNS_INCOMING_TOTE", new Vector3(-6.12f,1.10f,-7.0f), toteBlue);
+        CreateLinePart(transform, "RETURNS_INSPECTION_SURFACE",
+            new Vector3(-5.12f,1.005f,-7.0f), new Vector3(.78f,.09f,.58f), workSteel);
+        CreateLinePart(transform, "RETURNS_FUNCTION_TEST_BASE",
+            new Vector3(-4.45f,1.06f,-7.34f), new Vector3(.42f,.16f,.38f), darkSteel);
+        CreateLinePart(transform, "RETURNS_FUNCTION_TEST_CONNECTOR",
+            new Vector3(-4.45f,1.20f,-7.22f), new Vector3(.10f,.10f,.10f), stainless);
+        CreateLinePart(transform, "RETURNS_TEST_PASS_INDICATOR",
+            new Vector3(-4.32f,1.25f,-7.42f), new Vector3(.09f,.07f,.09f), indicatorGreen);
+        CreateLinePart(transform, "RETURNS_TEST_FAIL_INDICATOR",
+            new Vector3(-4.57f,1.25f,-7.42f), new Vector3(.09f,.07f,.09f), indicatorRed);
+
+        CreateReturnsTote("RETURNS_RESTOCK_TOTE", new Vector3(-3.98f,1.10f,-7.48f), toteGreen);
+        CreateReturnsTote("RETURNS_REWORK_TOTE", new Vector3(-3.98f,1.10f,-7.00f), toteAmber);
+        CreateReturnsTote("RETURNS_RECYCLE_TOTE", new Vector3(-3.98f,1.10f,-6.52f), toteRed);
+
+        // Four small electrical/electromechanical returned products. Mass and
+        // functional outcome are explicit experimental inputs, not inferred OCRA limits.
+        for (int i = 0; i < 4; i++)
+        {
+            GameObject product = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            product.name = "RETURN_PRODUCT_" + (i + 1).ToString("00");
+            product.transform.position = new Vector3(
+                -6.12f + (i % 2 == 0 ? -.15f : .15f),
+                1.205f + (i / 2) * .16f,
+                -7.0f + (i % 2 == 0 ? -.15f : .15f));
+            product.transform.localScale = new Vector3(.20f,.12f,.16f);
+            product.GetComponent<Renderer>().sharedMaterial = productMat;
+            Rigidbody body = product.AddComponent<Rigidbody>();
+            body.mass = 1.2f;
+            body.interpolation = RigidbodyInterpolation.Interpolate;
+            body.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
+            body.constraints = RigidbodyConstraints.FreezeRotationX | RigidbodyConstraints.FreezeRotationZ;
+            OCRABox item = product.AddComponent<OCRABox>();
+            item.massKg = 1.2f;
+            item.returnId = "RET-" + (1001 + i).ToString();
+            item.skuCode = "ELEC-" + (i + 1).ToString("00");
+            item.customerOrderId = item.returnId;
+            item.orderLineNumber = 1;
+            item.functionalTestPass = (i % 3 != 2);
+            item.severeDamage = (i == 3);
+            item.availableForPicking = true;
+            item.disposition = -1;
+        }
+    }
+
+    void CreateReturnsTote(string name, Vector3 floorCentre, Material material)
+    {
+        if (GameObject.Find(name) != null) return;
+        CreateLinePart(transform, name + "_FLOOR", floorCentre,
+            new Vector3(.48f,.06f,.40f), material);
+        CreateLinePart(transform, name + "_LEFT", floorCentre + new Vector3(-.22f,.12f,0),
+            new Vector3(.04f,.24f,.40f), material);
+        CreateLinePart(transform, name + "_RIGHT", floorCentre + new Vector3(.22f,.12f,0),
+            new Vector3(.04f,.24f,.40f), material);
+        CreateLinePart(transform, name + "_BACK", floorCentre + new Vector3(0,.12f,.18f),
+            new Vector3(.48f,.24f,.04f), material);
+    }
+
+    public void RegisterReturnDisposition(OCRABox item, int disposition)
+    {
+        if (item == null || item.processed) return;
+        item.disposition = disposition;
+        item.processed = true;
+        item.availableForPicking = false;
+        item.consolidated = true;
+
+        // The returned product is handed onto the real inbound conveyor trunk,
+        // then follows the existing inspection/sortation route. The disposition
+        // determines the final branch and is preserved in the product identity.
+        Vector3 entry = new Vector3(-3f, productCentreY, -2.5f);
+        Vector3 xray = xrayPoint;
+        Vector3 accepted = acceptedPoint;
+        Vector3 rejected = rejectPoint;
+        List<Vector3> route = new List<Vector3>
+        {
+            new Vector3(-3.98f, productCentreY, -6.52f + disposition * .48f),
+            new Vector3(-3f, productCentreY, -6.52f + disposition * .48f),
+            entry,
+            new Vector3(-3f, productCentreY, 3f),
+            new Vector3(9f, productCentreY, 3f),
+            new Vector3(9f, productCentreY, 6.1f),
+            xray,
+            new Vector3(14.5f, productCentreY, 6.1f)
+        };
+        if (disposition == 2)
+        {
+            route.Add(new Vector3(15.5f, productCentreY, 7.5f));
+            route.Add(rejected);
+        }
+        else
+        {
+            route.Add(accepted);
+        }
+
+        Rigidbody body = item.GetComponent<Rigidbody>();
+        if (body != null)
+        {
+            body.isKinematic = true;
+            body.detectCollisions = false;
+        }
+        Collider col = item.GetComponent<Collider>();
+        if (col != null) col.isTrigger = true;
+        cartons.Add(new Carton
+        {
+            go = item.gameObject,
+            route = route,
+            next = 0,
+            reject = disposition == 2,
+            inspected = false,
+            commissioningTest = false
+        });
+        Debug.Log("[Returns workflow] " + item.returnId + " disposition=" +
+            (disposition == 0 ? "RESTOCK" : disposition == 1 ? "REWORK" : "RECYCLE") +
+            " entered outbound conveyor.", this);
     }
 
     void RepairWorkcellFixtures()
