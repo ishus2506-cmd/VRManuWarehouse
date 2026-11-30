@@ -1,31 +1,30 @@
 using UnityEngine;
 
 /// <summary>
-/// One SKU handling unit participating in a customer-order consolidation cycle.
-/// Each item keeps its order identity while it is moved from the infeed tote
-/// into the matching order's outfeed tote.
+/// Individually tracked returned product used by the manual returns-inspection study.
+/// Mass, test outcome and damage class are controlled scenario parameters, not OCRA thresholds.
 /// </summary>
 [RequireComponent(typeof(Rigidbody), typeof(Collider))]
-public class OCRABox : MonoBehaviour
+public sealed class OCRABox : MonoBehaviour
 {
-    [Min(0.1f)] public float massKg = 5f;
-
-    [Header("Order consolidation identity")]
-    public string customerOrderId = "ORD-A-001";
-    public string skuCode = "SKU-A-01";
-    [Min(1)] public int orderLineNumber = 1;
-
-    // Only unprocessed items staged in an infeed tote may be picked.
-    // Consolidated items remain in the matching outfeed tote and cannot be picked again.
+    [Min(0.1f)] public float massKg = 1.2f;
+    public string returnId = "RET-0001";
+    public string skuCode = "ELEC-01";
     public bool availableForPicking = true;
-    public bool consolidated;
     public bool held;
+    public bool inspectionComplete;
+    public bool functionalTestComplete;
+    public bool functionalTestPass = true;
+    public bool severeDamage;
+    [Range(0, 2)] public int disposition = -1; // 0 restock, 1 rework, 2 recycle
+    public bool processed;
 
     void Awake()
     {
-        var rb = GetComponent<Rigidbody>();
-        rb.mass = massKg;
-        rb.interpolation = RigidbodyInterpolation.Interpolate;
-        rb.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
+        Rigidbody body = GetComponent<Rigidbody>();
+        body.mass = massKg;
+        body.interpolation = RigidbodyInterpolation.Interpolate;
+        body.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
+        body.maxDepenetrationVelocity = 2f;
     }
 }
