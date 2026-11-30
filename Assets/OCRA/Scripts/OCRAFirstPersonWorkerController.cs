@@ -1968,8 +1968,13 @@ returnsStage = 0;
         // whole workbench even before the operator touched a carton.
         leftGlove.localPosition = new Vector3(-.14f,-.22f,.40f);
         rightGlove.localPosition = new Vector3(.14f,-.22f,.40f);
-        leftGlove.localRotation = Quaternion.Euler(90f,0f,0f);
-        rightGlove.localRotation = Quaternion.Euler(90f,0f,0f);
+        // XR Hands sample rig uses the anatomical wrist frame: local +Z
+        // is the palm normal and local +Y follows the fingers. Face both palms
+        // forward at rest and let the fingers hang down into the lower view.
+        // Euler(90,0,0) tipped the palm downward and aimed fingers out of view.
+        Quaternion relaxedHandPose = Quaternion.LookRotation(Vector3.forward, Vector3.down);
+        leftGlove.localRotation = relaxedHandPose;
+        rightGlove.localRotation = relaxedHandPose;
         leftHandRestLocal = leftGlove.localPosition;
         rightHandRestLocal = rightGlove.localPosition;
         leftHandRestRotation = leftGlove.localRotation;
