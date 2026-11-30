@@ -41,6 +41,8 @@ public sealed class OCRAQuestTrackedHandVisual : MonoBehaviour
     static readonly List<XRHandSubsystem> pinchSubsystems = new List<XRHandSubsystem>();
     readonly Dictionary<XRHandJointID, Transform> jointVisuals = new Dictionary<XRHandJointID, Transform>();
     readonly List<Transform> boneVisuals = new List<Transform>();
+    readonly Collider[] overlapBuffer = new Collider[32];
+    Transform ignoredObjectRoot;
     Material handMaterial;
     Material jointMaterial;
     OCRAQuestHandArticulation procedural;
@@ -51,6 +53,11 @@ public sealed class OCRAQuestTrackedHandVisual : MonoBehaviour
         trackingOrigin = origin;
         leftHand = isLeft;
         if (Application.isPlaying) EnsureBuilt();
+    }
+
+    public void SetIgnoredObject(Transform objectRoot)
+    {
+        ignoredObjectRoot = objectRoot;
     }
 
     void Awake()
@@ -196,6 +203,8 @@ public sealed class OCRAQuestTrackedHandVisual : MonoBehaviour
                 trackingOrigin != null ? trackingOrigin.rotation * pose.rotation : pose.rotation);
         }
 
+        ResolveJointPenetration();
+
         int boneIndex = 0;
         foreach (XRHandJointID[] chain in Chains)
         {
@@ -224,6 +233,84 @@ public sealed class OCRAQuestTrackedHandVisual : MonoBehaviour
                 bone.localScale = new Vector3(fingerBoneRadius * 1.55f, length * .5f + fingerBoneRadius * .25f, fingerBoneRadius * 1.55f);
             }
         }
+    }
+
+    void ResolveJointPenetration()
+    {
+        // Keep measured fingers from rendering through solid benches, totes and
+        // equipment. A tiny whole-hand correction preserves joint spacing; the
+        // currently held product is ignored so the fingers can visibly wrap it.
+        Vector3 bestCorrection = Vector3.zero;
+        float bestMagnitude = 0f;
+        foreach (KeyValuePair<XRHandJointID, Transform> entry in jointVisuals)
+        {
+            Transform joint = entry.Value;
+            if (joint == null || !joint.gameObject.activeSelf) continue;
+            float radius = entry.Key == XRHandJointID.Palm ? .026f :
+                           entry.Key == XRHandJointID.Wrist ? .018f : .010f;
+            int count = Physics.OverlapSphereNonAlloc(joint.position, radius, overlapBuffer,
+                Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < count; i++)
+            {
+                Collider obstacle = overlapBuffer[i];
+                if (obstacle == null || obstacle.isTrigger) continue;
+                Transform t = obstacle.transform;
+                if (t == transform || t.IsChildOf(transform) ||
+                    (trackingOrigin != null && (t == trackingOrigin || t.IsChildOf(trackingOrigin))) ||
+                    (ignoredObjectRoot != null && (t == ignoredObjectRoot || t.IsChildOf(ignoredObjectRoot))))
+                    continue;
+
+                Vector3 closest = obstacle.ClosestPoint(joint.position);
+                Vector3 away = joint.position - closest;
+                float distance = away.magnitude;
+                Vector3 correction;
+                if (distance > .0001f)
+                    correction = away / distance * (radius - distance + .002f);
+                else
+                {
+                    Bounds b = obstacle.bounds;
+                    Vector3 p = joint.position;
+                    float dx = Mathf.Min(Mathf.Abs(p.x - b.min.x), Mathf.Abs(b.max.x - p.x));
+                    float dy = Mathf.Min(Mathf.Abs(p.y - b.min.y), Mathf.Abs(b.max.y - p.y));
+                    float dz = Mathf.Min(Mathf.Abs(p.z - b.min.z), Mathf.Abs(b.max.z - p.z));
+                    Vector3 normal;
+                    float faceDistance;
+                    if (dx <= dy && dx <= dz)
+                    {
+                        bool positive = Mathf.Abs(b.max.x - p.x) < Mathf.Abs(p.x - b.min.x);
+                        normal = positive ? Vector3.right : Vector3.left;
+                        faceDistance = dx;
+                    }
+                    else if (dy <= dz)
+                    {
+                        bool positive = Mathf.Abs(b.max.y - p.y) < Mathf.Abs(p.y - b.min.y);
+                        normal = positive ? Vector3.up : Vector3.down;
+                        faceDistance = dy;
+                    }
+                    else
+                    {
+                        bool positive = Mathf.Abs(b.max.z - p.z) < Mathf.Abs(p.z - b.min.z);
+                        normal = positive ? Vector3.forward : Vector3.back;
+                        faceDistance = dz;
+                    }
+                    correction = normal * (faceDistance + radius + .002f);
+                }
+
+                float magnitude = correction.magnitude;
+                if (magnitude > bestMagnitude)
+                {
+                    bestMagnitude = magnitude;
+                    bestCorrection = correction;
+                }
+            }
+        }
+
+        if (bestMagnitude < .0005f) return;
+        bestCorrection = Vector3.ClampMagnitude(bestCorrection, .045f);
+        foreach (Transform joint in jointVisuals.Values)
+            if (joint != null) joint.position += bestCorrection;
+        foreach (Transform bone in boneVisuals)
+            if (bone != null) bone.position += bestCorrection;
     }
 
     void OnDestroy()
