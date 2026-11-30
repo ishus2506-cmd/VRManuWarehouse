@@ -1118,12 +1118,12 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         Vector3 outward = sideAxis * (left ? -1f : 1f);
         float halfWidth = Mathf.Abs(sideAxis.x) * bounds.extents.x
                         + Mathf.Abs(sideAxis.z) * bounds.extents.z;
-        // Keep the whole hand on the OUTSIDE of the carton and above its
-        // lower edge. The palm is deliberately placed in the upper third:
-        // fingers can curl down the side face without their fingertips entering
-        // the tote floor or inspection bench.
-        const float palmClearance = .028f;
-        float palmHeight = Mathf.Max(0f, bounds.extents.y * .48f);
+        // Keep the palm outside the carton and raise the wrist/palm centre so the
+        // articulated fingers approach the side face from above the support
+        // plane. The previous low palm target sent the fingertips through the
+        // inspection bench and tote floor during the closing animation.
+        const float palmClearance = .038f;
+        float palmHeight = Mathf.Max(.035f, bounds.extents.y * .62f);
         position = bounds.center + outward * (halfWidth + palmClearance)
                  + Vector3.up * palmHeight;
 
@@ -1370,17 +1370,54 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
             return;
         }
 
-        // A product being carried is constrained by the operator's grasp, not
-        // by a second world collision solver. The previous BoxCast sweep could
-        // start inside the bench/tote at pickup and clamp every subsequent move
-        // to zero while the procedural arms kept reaching. Disable collisions
-        // only for the duration of the grasp; destination overlap is checked
-        // before release in TrySettleHeldBoxAtPlacement().
+        // Keep the carried product collision-aware. Sweep its real box volume
+        // from the previous pose to the requested pose; this prevents it passing
+        // through tote walls, benches and neighbouring cartons while held.
+        // A support surface touching the carton at the start of a lift is allowed.
+        Collider own = heldBox.GetComponentInChildren<Collider>();
+        Vector3 safePosition = position;
+        if (own is BoxCollider boxCollider)
+        {
+            Bounds b = boxCollider.bounds;
+            Vector3 localCentre = heldBox.transform.InverseTransformPoint(b.center);
+            Vector3 targetCentre = position + rotation * localCentre;
+            Vector3 delta = targetCentre - b.center;
+            float distance = delta.magnitude;
+            if (distance > .0005f)
+            {
+                Vector3 half = Vector3.Scale(boxCollider.size * .5f, boxCollider.transform.lossyScale);
+                Quaternion childToRoot = Quaternion.Inverse(heldBox.transform.rotation) * boxCollider.transform.rotation;
+                Vector3 ax = rotation * (childToRoot * Vector3.right) * half.x;
+                Vector3 ay = rotation * (childToRoot * Vector3.up) * half.y;
+                Vector3 az = rotation * (childToRoot * Vector3.forward) * half.z;
+                Vector3 ext = new Vector3(
+                    Mathf.Abs(ax.x)+Mathf.Abs(ay.x)+Mathf.Abs(az.x),
+                    Mathf.Abs(ax.y)+Mathf.Abs(ay.y)+Mathf.Abs(az.y),
+                    Mathf.Abs(ax.z)+Mathf.Abs(ay.z)+Mathf.Abs(az.z)) * .96f;
+                RaycastHit[] hits = Physics.BoxCastAll(b.center, ext, delta / distance,
+                    rotation, distance, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+                float allowed = distance;
+                foreach (RaycastHit hit in hits)
+                {
+                    Collider obstacle = hit.collider;
+                    if (obstacle == null || obstacle == own ||
+                        obstacle.transform == heldBox.transform ||
+                        obstacle.transform.IsChildOf(heldBox.transform) ||
+                        obstacle.transform.IsChildOf(transform)) continue;
+                    // Ignore only a support directly beneath the carton at the
+                    // beginning of the lift; walls and adjacent products block it.
+                    if (obstacle.bounds.max.y <= b.min.y + .018f && delta.y > 0f) continue;
+                    allowed = Mathf.Min(allowed, Mathf.Max(0f, hit.distance - .012f));
+                }
+                if (allowed < distance) safePosition = Vector3.Lerp(
+                    heldBox.transform.position, position, allowed / distance);
+            }
+        }
         if (!heldBody.isKinematic) heldBody.isKinematic = true;
-        heldBody.detectCollisions = false;
-        heldBody.position = position;
+        heldBody.detectCollisions = true;
+        heldBody.position = safePosition;
         heldBody.rotation = rotation;
-        heldBox.transform.SetPositionAndRotation(position, rotation);
+        heldBox.transform.SetPositionAndRotation(safePosition, rotation);
     }
 
     void SetFingerCurl(bool gripping, float amount = 1f)
@@ -1393,9 +1430,9 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
             // followed by middle and distal joints. Fingers run toward the
             // carton's front/back edges and flex inward around those edges;
             // the thumb opposes them across the vertical palm.
-            float proximal = i == 4 ? 34f : 32f;
-            float middle = i == 4 ? 28f : 52f;
-            float distal = i == 4 ? 16f : 34f;
+            float proximal = i == 4 ? 28f : 24f;
+            float middle = i == 4 ? 24f : 34f;
+            float distal = i == 4 ? 12f : 22f;
             float fingerSplay = i == 0 ? -9f : i == 1 ? -3f : i == 2 ? 3f : 9f;
             // The thumb starts abducted across the palm, then closes in
             // opposition; each of its two segments flexes independently.
