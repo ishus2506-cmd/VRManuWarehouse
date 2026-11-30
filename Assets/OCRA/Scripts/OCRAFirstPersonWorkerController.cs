@@ -1056,49 +1056,48 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
     {
         if (workerCamera == null) return null;
 
-        // Aim at the product with the centre of the view, but allow a small
-        // acquisition radius so a carton inside the open tote can be selected
-        // without forcing the operator to aim at a mathematically exact pixel.
-        Ray ray = workerCamera.ViewportPointToRay(new Vector3(.5f, .5f, 0f));
-        RaycastHit[] hits = Physics.SphereCastAll(ray, .14f, pickReach,
-            Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
-        System.Array.Sort(hits, (a, b) => a.distance.CompareTo(b.distance));
-
-        // These are the actual shoulder anchors used by UpdateOneArm: they are
-        // camera-relative, so crouching moves the shoulders with the torso.
+        // Do not use the first physics hit to decide whether a carton exists:
+        // tote lips, tray walls and bench colliders can be hit before the carton.
+        // Search the actual available cartons and select the nearest one inside
+        // the worker's reachable forward envelope.
+        Vector3 viewOrigin = workerCamera.transform.position;
+        Vector3 forward = transform.forward;
         Vector3 leftShoulder = workerCamera.transform.TransformPoint(new Vector3(-.19f, -.16f, .04f));
         Vector3 rightShoulder = workerCamera.transform.TransformPoint(new Vector3(.19f, -.16f, .04f));
 
-        foreach (RaycastHit hit in hits)
+        OCRABox best = null;
+        float bestScore = float.PositiveInfinity;
+        OCRABox[] candidates = FindObjectsByType<OCRABox>(FindObjectsSortMode.None);
+        foreach (OCRABox item in candidates)
         {
-            if (hit.collider == null) continue;
-            OCRABox item = hit.collider.GetComponentInParent<OCRABox>();
-            if (item == null) return null;
-            if (item.held || !item.availableForPicking || item.processed) return null;
-            if (returnsStage == 0 && item.transform.position.x > -5.7f) return null;
-            if (returnsStage == 4 && item != activeReturnItem) return null;
+            if (item == null || !item.gameObject.activeInHierarchy) continue;
+            if (item.held || !item.availableForPicking || item.processed) continue;
+            if (returnsStage == 4 && item != activeReturnItem) continue;
+            if (returnsStage != 0 && returnsStage != 4) continue;
 
             Bounds bounds = GetBoxBounds(item);
+            Vector3 toItem = bounds.center - viewOrigin;
+            float forwardDistance = Vector3.Dot(toItem, forward);
+            if (forwardDistance < .05f || forwardDistance > pickReach) continue;
+            Vector3 lateral = Vector3.ProjectOnPlane(toItem, forward);
+            if (lateral.magnitude > .95f || Mathf.Abs(toItem.y) > 1.10f) continue;
+
             Vector3 leftContact = bounds.ClosestPoint(leftShoulder);
             Vector3 rightContact = bounds.ClosestPoint(rightShoulder);
+            float leftReach = Vector3.Distance(leftShoulder, leftContact);
+            float rightReach = Vector3.Distance(rightShoulder, rightContact);
+            if (leftReach > 1.65f || rightReach > 1.65f) continue;
 
-            // A normal two-hand carton lift allows the elbows to extend forward.
-            // Measure from the same shoulder anchors used to render the arms;
-            // do not use a fixed world-height shoulder that breaks when crouching.
-            const float maximumArmReach = 1.30f;
-            if (Vector3.Distance(leftShoulder, leftContact) > maximumArmReach ||
-                Vector3.Distance(rightShoulder, rightContact) > maximumArmReach)
-                return null;
-
-            // The carton must be in the operator's forward working envelope,
-            // not below the floor or behind the torso. Crouch is accounted for
-            // by the camera-relative shoulder positions above.
-            Vector3 toProduct = bounds.center - workerCamera.transform.position;
-            if (Vector3.Dot(toProduct, transform.forward) < .05f) return null;
-            if (Mathf.Abs(toProduct.y) > .95f) return null;
-            return item;
+            // Prefer the carton nearest the view centre, but allow aiming at any
+            // visible face rather than requiring a perfect centre-screen hit.
+            float score = toItem.sqrMagnitude + lateral.sqrMagnitude * 2.0f;
+            if (score < bestScore)
+            {
+                bestScore = score;
+                best = item;
+            }
         }
-        return null;
+        return best;
     }
 
     void UpdateHeldBox()
