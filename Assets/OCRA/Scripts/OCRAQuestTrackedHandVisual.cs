@@ -83,8 +83,10 @@ public sealed class OCRAQuestTrackedHandVisual : MonoBehaviour
         };
         jointMaterial = new Material(shader)
         {
-            name = "Tracked hand joint pads",
-            color = new Color(.075f, .09f, .10f)
+            name = "Tracked glove continuous joint material",
+            // Match the finger and palm material so joint pads blend into a
+            // continuous industrial glove rather than reading as exposed robot joints.
+            color = new Color(.16f, .19f, .21f)
         };
 
         Transform root = new GameObject(leftHand ? "OCRA_TRACKED_LEFT_HAND" : "OCRA_TRACKED_RIGHT_HAND").transform;
