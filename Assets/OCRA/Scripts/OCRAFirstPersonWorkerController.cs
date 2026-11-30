@@ -1090,16 +1090,13 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         Vector3 outward = bodyRight * (left ? -1f : 1f);
         float halfWidth = Mathf.Abs(bodyRight.x) * bounds.extents.x
                         + Mathf.Abs(bodyRight.z) * bounds.extents.z;
-        // Anatomical hand frame: local +Y is the finger direction, local +Z
-        // is the back of the hand, and local -Z is the wrist/forearm direction.
-        // Aim the fingers horizontally into the carton and keep the back of the
-        // hand vertical. The former LookRotation mapped local +Z inward while
-        // the finger chains actually extended along +Y, so the fingers pointed
-        // straight up and the visible palm never reached the carton.
-        position = bounds.center + outward * (halfWidth + .012f);
+        // Hand model axes are consistent: fingers point along local +Z,
+        // palm spans local X/Y, and the wrist/forearm exits local -Z.
+        // The finger tips enter the carton side while the palm stays outside.
+        position = bounds.center + outward * (halfWidth + .006f);
         position.y = bounds.center.y;
         Vector3 fingersIntoLoad = left ? bodyRight : -bodyRight;
-        rotation = Quaternion.LookRotation(Vector3.up, fingersIntoLoad);
+        rotation = Quaternion.LookRotation(fingersIntoLoad, Vector3.up);
     }
 
     Bounds GetBoxBounds(OCRABox box)
@@ -1294,9 +1291,13 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
             float leftThumbSpread = i == 4 ? -42f : 0f;
             float rightThumbSpread = i == 4 ? 42f : 0f;
             if (leftDigitRoots[i] != null)
-                leftDigitRoots[i].localRotation = Quaternion.Euler(proximal * curl, 0f, leftThumbSpread);
+                leftDigitRoots[i].localRotation = i == 4
+                    ? Quaternion.Euler(0f, 0f, -proximal * curl)
+                    : Quaternion.Euler(proximal * curl, 0f, 0f);
             if (rightDigitRoots[i] != null)
-                rightDigitRoots[i].localRotation = Quaternion.Euler(proximal * curl, 0f, rightThumbSpread);
+                rightDigitRoots[i].localRotation = i == 4
+                    ? Quaternion.Euler(0f, 0f, proximal * curl)
+                    : Quaternion.Euler(proximal * curl, 0f, 0f);
             if (leftDigitMiddleJoints[i] != null)
                 leftDigitMiddleJoints[i].localRotation = Quaternion.Euler(middle * curl, 0f, 0f);
             if (rightDigitMiddleJoints[i] != null)
@@ -1351,8 +1352,8 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         // Fingers hang down at rest instead of pointing vertically out of frame.
         leftGlove.localPosition = new Vector3(-.205f,-.255f,.48f);
         rightGlove.localPosition = new Vector3(.205f,-.255f,.48f);
-        leftGlove.localRotation = Quaternion.Euler(0f,0f,180f);
-        rightGlove.localRotation = Quaternion.Euler(0f,0f,180f);
+        leftGlove.localRotation = Quaternion.Euler(90f,0f,0f);
+        rightGlove.localRotation = Quaternion.Euler(90f,0f,0f);
         leftHandRestLocal = leftGlove.localPosition;
         rightHandRestLocal = rightGlove.localPosition;
         leftHandRestRotation = leftGlove.localRotation;
@@ -1377,9 +1378,8 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         GameObject hand = new GameObject(name);
         hand.transform.SetParent(parent, false);
 
-        // Palm lies in the local XY plane. Fingers extend from the knuckles
-        // along +Y and curl around +Z, which GetSideGripPose aims at the carton.
-        // The wrist/cuff is at -Y so the sleeve connects to the actual wrist.
+        // One consistent anatomical frame for both hands:
+        // palm lies in XY, fingertips extend +Z, wrist exits -Z.
         CreateEllipsoid("Glove_Palm", hand.transform,
             Vector3.zero, new Vector3(.078f, .086f, .022f), gloveMat);
 
@@ -1392,27 +1392,27 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         {
             Transform root = new GameObject("Finger_" + i + "_ROOT").transform;
             root.SetParent(hand.transform, false);
-            root.localPosition = new Vector3(xOffsets[i], .037f, 0f);
+            root.localPosition = new Vector3(xOffsets[i], .037f, .010f);
             roots[i] = root;
 
             float proximalLength = lengths[i] * .42f;
             float middleLength = lengths[i] * .33f;
             float distalLength = lengths[i] * .25f;
             CreateTaperedFinger(root, "Proximal", Vector3.zero,
-                Vector3.up * proximalLength, .0105f, .0095f, gloveMat);
+                Vector3.forward * proximalLength, .0105f, .0095f, gloveMat);
 
             middle[i] = new GameObject("MIDDLE_JOINT").transform;
             middle[i].SetParent(root, false);
-            middle[i].localPosition = Vector3.up * proximalLength;
+            middle[i].localPosition = Vector3.forward * proximalLength;
             CreateTaperedFinger(middle[i], "Middle", Vector3.zero,
-                Vector3.up * middleLength, .0095f, .008f, gloveMat);
+                Vector3.forward * middleLength, .0095f, .008f, gloveMat);
 
             distal[i] = new GameObject("DISTAL_JOINT").transform;
             distal[i].SetParent(middle[i], false);
-            distal[i].localPosition = Vector3.up * middleLength;
+            distal[i].localPosition = Vector3.forward * middleLength;
             CreateTaperedFinger(distal[i], "Distal", Vector3.zero,
-                Vector3.up * distalLength, .008f, .0065f, gloveMat);
-            CreateEllipsoid("Grip_Pad", distal[i], Vector3.up * distalLength,
+                Vector3.forward * distalLength, .008f, .0065f, gloveMat);
+            CreateEllipsoid("Grip_Pad", distal[i], Vector3.forward * distalLength,
                 new Vector3(.009f, .009f, .004f), gloveDetailMat);
         }
 
@@ -1420,14 +1420,16 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         // preserved while the proximal and interphalangeal joints curl.
         roots[4] = new GameObject("Thumb_ROOT").transform;
         roots[4].SetParent(hand.transform, false);
-        roots[4].localPosition = new Vector3(isLeft ? -.035f : .035f, -.018f, 0f);
+        roots[4].localPosition = new Vector3(isLeft ? -.035f : .035f, -.010f, .004f);
+        Vector3 thumbBase = new Vector3(isLeft ? .030f : -.030f, 0f, .034f);
+        Vector3 thumbTip = new Vector3(isLeft ? .018f : -.018f, 0f, .026f);
         CreateTaperedFinger(roots[4], "Thumb_Base", Vector3.zero,
-            Vector3.up * .043f, .013f, .011f, gloveMat);
+            thumbBase, .013f, .011f, gloveMat);
         middle[4] = new GameObject("THUMB_JOINT").transform;
         middle[4].SetParent(roots[4], false);
-        middle[4].localPosition = Vector3.up * .043f;
+        middle[4].localPosition = thumbBase;
         CreateTaperedFinger(middle[4], "Thumb_Tip", Vector3.zero,
-            Vector3.up * .030f, .011f, .008f, gloveMat);
+            thumbTip, .011f, .008f, gloveMat);
         distal[4] = null;
 
         // The forearm sleeve terminates directly at the palm heel; no detached
@@ -1519,7 +1521,7 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         // The glove root is at the palm centre. Its wrist is behind the palm on
         // local -Y; connecting the sleeve to the palm centre made the forearm
         // visibly stop short whenever the wrist turned toward a carton.
-        Vector3 wristWorld = glove.TransformPoint(new Vector3(0f, -.043f, 0f));
+        Vector3 wristWorld = glove.TransformPoint(new Vector3(0f, 0f, -.043f));
         Vector3 wrist = workerCamera.transform.InverseTransformPoint(wristWorld);
         Vector3 elbowPoint = Vector3.Lerp(shoulder, wrist, .54f) +
             new Vector3(left ? -.035f : .035f, -.018f, -.025f);
