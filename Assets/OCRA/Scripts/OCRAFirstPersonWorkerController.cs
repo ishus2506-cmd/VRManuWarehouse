@@ -63,6 +63,7 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
     int completedOrdersThisSession;
     Transform leftArm, rightArm, leftUpperArm, rightUpperArm, leftElbow, rightElbow, leftGlove, rightGlove;
     OCRAQuestHandArticulation leftXRHandArticulation, rightXRHandArticulation;
+    OCRAFirstPersonSkinnedHand leftDesktopHandRig, rightDesktopHandRig;
     OCRAQuestTrackedHandVisual leftTrackedHandVisual, rightTrackedHandVisual;
     bool itemReorientedForTote;
     int returnsStage; // 0 incoming parcel; 1 condition inspection; 2 inspected; 3 clean/relabel; 4 disposition; 5 carry to output
@@ -1882,47 +1883,36 @@ returnsStage = 0;
     {
         handsGripping = gripping;
         float curl = gripping ? Mathf.Clamp01(amount) : 0f;
+        if (leftDesktopHandRig != null && rightDesktopHandRig != null)
+        {
+            leftDesktopHandRig.SetGrip(curl);
+            rightDesktopHandRig.SetGrip(curl);
+            return;
+        }
+
+        // Compatibility fallback only when the XR Hands sample rig is absent.
         for (int i = 0; i < 5; i++)
         {
-            // Progressive side-face power grasp: proximal joints close first,
-            // followed by middle and distal joints. Fingers run toward the
-            // carton's front/back edges and flex inward around those edges;
-            // the thumb opposes them across the vertical palm.
-            // The side-grip palm already faces the carton. Keep the combined
-            // flexion shallow enough that fingertips close onto the surface
-            // instead of travelling through the carton volume.
-            // Human power-grip flexion: MCP, PIP and DIP joints all contribute.
-            // The former 7/9/6 degree curl was visually almost an open hand.
-            // A bilateral carton grip is a cupped hand, not a clenched
-            // fist. Moderate joint flexion keeps distal pads visible at the
-            // side face instead of burying half the fingers inside the carton.
             float proximal = i == 4 ? 26f : 20f;
             float middle = i == 4 ? 36f : 30f;
             float distal = i == 4 ? 22f : 20f;
             float fingerSplay = i == 0 ? -9f : i == 1 ? -3f : i == 2 ? 3f : 9f;
-            // The thumb starts abducted across the palm, then closes in
-            // opposition; each of its two segments flexes independently.
-            // The palm normal is local +Z (toward the carton), while the
-            // The palm normal (+Z) faces the carton. Positive X flexion
-            // curls local +Y toward +Z, closing the fingertips onto the side
-            // wall. Negative X flexion opens the fingers away from contact.
-            const float flexSign = 1f;
             if (leftDigitRoots[i] != null)
                 leftDigitRoots[i].localRotation = i == 4
                     ? Quaternion.Euler(0f, 0f, -38f - proximal * curl)
-                    : Quaternion.Euler(flexSign * proximal * curl, 0f, fingerSplay);
+                    : Quaternion.Euler(proximal * curl, 0f, fingerSplay);
             if (rightDigitRoots[i] != null)
                 rightDigitRoots[i].localRotation = i == 4
                     ? Quaternion.Euler(0f, 0f, 38f + proximal * curl)
-                    : Quaternion.Euler(flexSign * proximal * curl, 0f, fingerSplay);
+                    : Quaternion.Euler(proximal * curl, 0f, fingerSplay);
             if (leftDigitMiddleJoints[i] != null)
-                leftDigitMiddleJoints[i].localRotation = Quaternion.Euler(flexSign * middle * curl, 0f, 0f);
+                leftDigitMiddleJoints[i].localRotation = Quaternion.Euler(middle * curl, 0f, 0f);
             if (rightDigitMiddleJoints[i] != null)
-                rightDigitMiddleJoints[i].localRotation = Quaternion.Euler(flexSign * middle * curl, 0f, 0f);
+                rightDigitMiddleJoints[i].localRotation = Quaternion.Euler(middle * curl, 0f, 0f);
             if (leftDigitDistalJoints[i] != null)
-                leftDigitDistalJoints[i].localRotation = Quaternion.Euler(flexSign * distal * curl, 0f, 0f);
+                leftDigitDistalJoints[i].localRotation = Quaternion.Euler(distal * curl, 0f, 0f);
             if (rightDigitDistalJoints[i] != null)
-                rightDigitDistalJoints[i].localRotation = Quaternion.Euler(flexSign * distal * curl, 0f, 0f);
+                rightDigitDistalJoints[i].localRotation = Quaternion.Euler(distal * curl, 0f, 0f);
         }
     }
 
@@ -2005,16 +1995,41 @@ returnsStage = 0;
 
     Transform CreateGlove(string name, Transform parent, bool isLeft)
     {
+        // Prefer Unity XR Hands' supplied skinned anatomical model. It is
+        // imported by OCRAImportRiggedXRHands into this Resources path.
+        string resourcePath = isLeft
+            ? "OCRA/Hands/Prefabs/Left Hand Tracking"
+            : "OCRA/Hands/Prefabs/Right Hand Tracking";
+        GameObject handPrefab = Resources.Load<GameObject>(resourcePath);
+        if (handPrefab != null)
+        {
+            GameObject riggedHand = Instantiate(handPrefab, parent, false);
+            riggedHand.name = name;
+            riggedHand.transform.localPosition = Vector3.zero;
+            riggedHand.transform.localRotation = Quaternion.identity;
+            riggedHand.transform.localScale = Vector3.one;
+            OCRAFirstPersonSkinnedHand handRig = riggedHand.GetComponent<OCRAFirstPersonSkinnedHand>();
+            if (handRig == null) handRig = riggedHand.AddComponent<OCRAFirstPersonSkinnedHand>();
+            if (handRig.Initialize(isLeft))
+            {
+                if (isLeft) leftDesktopHandRig = handRig;
+                else rightDesktopHandRig = handRig;
+                return riggedHand.transform;
+            }
+            Debug.LogWarning("[OCRA Hands] Skinned hand prefab was found but its joint map is incomplete; using the procedural fallback for this hand.", riggedHand);
+            Destroy(riggedHand);
+        }
+        else
+        {
+            Debug.LogWarning("[OCRA Hands] Rigged hand prefab is missing. Run OCRA > Repair > Import Rigged XR Hand Models; procedural fallback is active.");
+        }
+
+        // Procedural compatibility fallback. The normal desktop path uses the
+        // skinned model above rather than these disconnected primitive digits.
         GameObject hand = new GameObject(name);
         hand.transform.SetParent(parent, false);
-
-        // One consistent anatomical frame for both hands:
-        // palm lies in XY, fingers extend +Y, wrist enters at the -Y heel,
-        // and the gripping surface faces local +Z.
-        // Compact, elongated palm with a subtle thumb web; avoid overlapping
-        // spherical pads that made the silhouette look like a mechanical fist.
-        CreateEllipsoid("Glove_Palm", hand.transform,
-            Vector3.zero, new Vector3(.050f, .068f, .016f), gloveMat);
+        CreateEllipsoid("Glove_Palm", hand.transform, Vector3.zero,
+            new Vector3(.050f, .068f, .016f), gloveMat);
         CreateEllipsoid("Thenar_Thumb_Web", hand.transform,
             new Vector3(isLeft ? -.027f : .027f, -.006f, -.001f),
             new Vector3(.014f, .027f, .010f), gloveMat);
@@ -2023,8 +2038,6 @@ returnsStage = 0;
         Transform[] middle = isLeft ? leftDigitMiddleJoints : rightDigitMiddleJoints;
         Transform[] distal = isLeft ? leftDigitDistalJoints : rightDigitDistalJoints;
         float[] xOffsets = { -.027f, -.009f, .009f, .027f };
-        // Full adult-hand proportions in metres. The previous short digits
-        // looked like a tiny robotic claw at the end of the long forearms.
         float[] lengths = { .078f, .092f, .088f, .076f };
         float[] splay = { -9f, -3f, 3f, 9f };
         for (int i = 0; i < 4; i++)
@@ -2034,55 +2047,36 @@ returnsStage = 0;
             root.localPosition = new Vector3(xOffsets[i], .034f, 0f);
             root.localRotation = Quaternion.Euler(0f, 0f, splay[i]);
             roots[i] = root;
-
             float proximalLength = lengths[i] * .42f;
             float middleLength = lengths[i] * .33f;
             float distalLength = lengths[i] * .25f;
-            CreateTaperedFinger(root, "Proximal", Vector3.zero,
-                Vector3.up * proximalLength, .008f, .0072f, gloveMat);
-
+            CreateTaperedFinger(root, "Proximal", Vector3.zero, Vector3.up * proximalLength, .008f, .0072f, gloveMat);
             middle[i] = new GameObject("MIDDLE_JOINT").transform;
             middle[i].SetParent(root, false);
             middle[i].localPosition = Vector3.up * proximalLength;
-            CreateTaperedFinger(middle[i], "Middle", Vector3.zero,
-                Vector3.up * middleLength, .0072f, .0062f, gloveMat);
-
+            CreateTaperedFinger(middle[i], "Middle", Vector3.zero, Vector3.up * middleLength, .0072f, .0062f, gloveMat);
             distal[i] = new GameObject("DISTAL_JOINT").transform;
             distal[i].SetParent(middle[i], false);
             distal[i].localPosition = Vector3.up * middleLength;
-            CreateTaperedFinger(distal[i], "Distal", Vector3.zero,
-                Vector3.up * distalLength, .0062f, .0052f, gloveMat);
-            // Rounded distal end only: the joints remain narrow rather than
-            // becoming a row of oversized spherical knuckles.
+            CreateTaperedFinger(distal[i], "Distal", Vector3.zero, Vector3.up * distalLength, .0062f, .0052f, gloveMat);
             CreateEllipsoid("Rounded_Fingertip", distal[i], Vector3.up * distalLength,
                 new Vector3(.0052f, .0062f, .0048f), gloveMat);
         }
-
-        // Thumb opposes the four fingers across the palm edge. Its spread is
-        // preserved while the proximal and interphalangeal joints curl.
         roots[4] = new GameObject("Thumb_ROOT").transform;
         roots[4].SetParent(hand.transform, false);
         roots[4].localPosition = new Vector3(isLeft ? -.030f : .030f, -.012f, 0f);
         roots[4].localRotation = Quaternion.Euler(0f, 0f, isLeft ? -38f : 38f);
         Vector3 thumbBase = new Vector3(isLeft ? .020f : -.020f, .040f, 0f);
         Vector3 thumbTip = new Vector3(isLeft ? .015f : -.015f, .032f, 0f);
-        CreateEllipsoid("Thumb_CMC_Mound", roots[4], Vector3.zero,
-            new Vector3(.010f, .013f, .008f), gloveMat);
-        CreateTaperedFinger(roots[4], "Thumb_Base", Vector3.zero,
-            thumbBase, .009f, .0075f, gloveMat);
+        CreateEllipsoid("Thumb_CMC_Mound", roots[4], Vector3.zero, new Vector3(.010f, .013f, .008f), gloveMat);
+        CreateTaperedFinger(roots[4], "Thumb_Base", Vector3.zero, thumbBase, .009f, .0075f, gloveMat);
         middle[4] = new GameObject("THUMB_JOINT").transform;
         middle[4].SetParent(roots[4], false);
         middle[4].localPosition = thumbBase;
-        CreateEllipsoid("Thumb_IP_Knuckle", middle[4], Vector3.zero,
-            new Vector3(.0075f, .008f, .006f), gloveMat);
-        CreateTaperedFinger(middle[4], "Thumb_Tip", Vector3.zero,
-            thumbTip, .0075f, .0058f, gloveMat);
-        CreateEllipsoid("Thumb_Rounded_Tip", middle[4], thumbTip,
-            new Vector3(.0065f, .008f, .0055f), gloveMat);
+        CreateEllipsoid("Thumb_IP_Knuckle", middle[4], Vector3.zero, new Vector3(.0075f, .008f, .006f), gloveMat);
+        CreateTaperedFinger(middle[4], "Thumb_Tip", Vector3.zero, thumbTip, .0075f, .0058f, gloveMat);
+        CreateEllipsoid("Thumb_Rounded_Tip", middle[4], thumbTip, new Vector3(.0065f, .008f, .0055f), gloveMat);
         distal[4] = null;
-
-        // The forearm sleeve terminates directly at the palm heel; no detached
-        // wrist block is added between the sleeve and glove.
         return hand.transform;
     }
 
