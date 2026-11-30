@@ -36,8 +36,8 @@ public sealed class XRHandBoxGrab : MonoBehaviour
     bool wasRepackPressed;
     float inspectionRotationDegrees;
     Quaternion previousHandRotation;
-    int nextGradeIndex;
-    static readonly string[] Grades = { "A", "B", "C" };
+    bool tapePickupRecorded;
+    bool labelApplyRecorded;
 
     void Awake()
     {
@@ -76,15 +76,19 @@ public sealed class XRHandBoxGrab : MonoBehaviour
         if (gripPressed && !wasGripPressed && held == null)
             TryGrab();
 
-        if (held != null)
+        XRHandBoxGrab active = FindActiveGrab();
+        if (active != null)
         {
-            TrackInspectionRotation();
-            if (scanPressed && !wasScanPressed && !scanConfirmed)
-                ConfirmRingScan();
+            if (held != null) TrackInspectionRotation();
+
+            if (scanPressed && !wasScanPressed && IsNearStation("Barcode terminal", .34f))
+                active.ConfirmRingScan();
+
             if (gradePressed && !wasGradePressed)
-                SelectNextGrade();
+                active.TrySelectDispositionAtHand();
+
             if (repackPressed && !wasRepackPressed)
-                ConfirmRepackAndLabel();
+                active.TryRepackToolContact();
         }
 
         if (!gripPressed && wasGripPressed && held != null)
@@ -96,34 +100,90 @@ public sealed class XRHandBoxGrab : MonoBehaviour
         wasRepackPressed = repackPressed;
     }
 
-    void TrackInspectionRotation()
+    XRHandBoxGrab FindActiveGrab()
     {
-        if (handVisual == null || held == null) return;
-        inspectionRotationDegrees += Quaternion.Angle(previousHandRotation, handVisual.rotation);
-        previousHandRotation = handVisual.rotation;
-        while (inspectionRotationDegrees >= 75f)
+        if (held != null) return this;
+        XRHandBoxGrab[] hands = FindObjectsByType<XRHandBoxGrab>(FindObjectsSortMode.None);
+        foreach (XRHandBoxGrab hand in hands)
+            if (hand != null && hand.held != null) return hand;
+        return null;
+    }
+
+    bool IsNearStation(string stationName, float radius)
+    {
+        if (handVisual == null || held == null) return false;
+        Transform station = FindStationObject(held.transform.parent, stationName);
+        return station != null && Vector3.Distance(handVisual.position, station.position) <= radius;
+    }
+
+    void TrySelectDispositionAtHand()
+    {
+        if (cycleRecorder == null || held == null || handVisual == null ||
+            !scanConfirmed || cycleRecorder.InspectionTurns < 3) return;
+
+        Transform cell = held.transform.parent;
+        string[] bins = { "Outfeed tote", "REFURBISHMENT_BIN", "QUARANTINE_BIN" };
+        string[] grades = { "A", "B", "C" };
+        for (int i = 0; i < bins.Length; i++)
         {
-            inspectionRotationDegrees -= 75f;
-            cycleRecorder?.RegisterPhase("INSPECTION_TURN_90");
+            Transform target = FindStationObject(cell, bins[i]);
+            if (target == null || HorizontalDistance(handVisual.position, target.position) > .52f)
+                continue;
+            if (cycleRecorder.SelectGrade(grades[i]))
+                Debug.Log("[OCRA Returns XR] Grade " + grades[i] + " selected at its physical disposition bin.", this);
+            return;
         }
     }
 
-    void SelectNextGrade()
+    void TryRepackToolContact()
     {
-        if (cycleRecorder == null || !scanConfirmed || cycleRecorder.InspectionTurns < 3) return;
-        string grade = Grades[nextGradeIndex % Grades.Length];
-        if (cycleRecorder.SelectGrade(grade))
+        XRHandBoxGrab active = FindActiveGrab();
+        if (active == null || active.held == null || active.cycleRecorder == null || handVisual == null)
+            return;
+        Transform cell = active.held.transform.parent;
+        if (!active.cycleRecorder.SelectedGrade.Equals("A") &&
+            !active.cycleRecorder.SelectedGrade.Equals("B") &&
+            !active.cycleRecorder.SelectedGrade.Equals("C"))
+            return;
+
+        if (!active.tapePickupRecorded)
         {
-            nextGradeIndex++;
-            Debug.Log("[OCRA Returns XR] Selected disposition grade " + grade + ".", this);
+            Transform tape = FindStationObject(cell, "Tape dispenser");
+            if (tape != null && HorizontalDistance(handVisual.position, tape.position) <= .30f)
+            {
+                active.tapePickupRecorded = true;
+                active.cycleRecorder.RegisterPhase("TAPE_DISPENSER_CONTACT");
+                Debug.Log("[OCRA Returns XR] Tape dispenser contacted.", this);
+            }
+            return;
+        }
+
+        if (!active.labelApplyRecorded)
+        {
+            Transform label = FindStationObject(cell, "Label printer output slot");
+            if (label != null && HorizontalDistance(handVisual.position, label.position) <= .30f)
+            {
+                active.labelApplyRecorded = true;
+                active.cycleRecorder.RegisterPhase("LABEL_APPLY_CONTACT");
+                active.cycleRecorder.RegisterPhase("REPACK_AND_LABEL_COMPLETE");
+                Debug.Log("[OCRA Returns XR] Label applied after tape/repack tool contact.", this);
+            }
         }
     }
 
-    void ConfirmRepackAndLabel()
+    static Transform FindStationObject(Transform parent, string name)
     {
-        if (cycleRecorder == null || string.IsNullOrEmpty(cycleRecorder.SelectedGrade)) return;
-        cycleRecorder.RegisterPhase("REPACK_AND_LABEL_COMPLETE");
-        Debug.Log("[OCRA Returns XR] Repack and relabel confirmation recorded.", this);
+        if (parent == null) return null;
+        foreach (Transform child in parent.GetComponentsInChildren<Transform>(true))
+            if (child != null && child.name == name) return child;
+        return null;
+    }
+
+    static float HorizontalDistance(Vector3 a, Vector3 b)
+    {
+        a.y = 0f;
+        b.y = 0f;
+        return Vector3.Distance(a, b);
     }
 
     void FixedUpdate()
@@ -171,7 +231,8 @@ public sealed class XRHandBoxGrab : MonoBehaviour
         localHoldRotation = Quaternion.Inverse(handVisual.rotation) * held.transform.rotation;
 
         inspectionRotationDegrees = 0f;
-        nextGradeIndex = 0;
+        tapePickupRecorded = false;
+        labelApplyRecorded = false;
         previousHandRotation = handVisual.rotation;
         cycleRecorder?.RegisterPickStart(held);
         cycleRecorder?.RegisterPhase("BILATERAL_GRIP_ESTABLISHED");
@@ -215,7 +276,8 @@ public sealed class XRHandBoxGrab : MonoBehaviour
         heldBody = null;
         scanConfirmed = false;
         inspectionRotationDegrees = 0f;
-        nextGradeIndex = 0;
+        tapePickupRecorded = false;
+        labelApplyRecorded = false;
     }
 
     void PlaceIntoTote(Transform tote)
