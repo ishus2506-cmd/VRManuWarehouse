@@ -76,8 +76,8 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
             GameObject recorderObject = new GameObject("OCRA_WorkCycleRecorder");
             workCycleRecorder = recorderObject.AddComponent<OCRAWorkCycleRecorder>();
         }
-        workCycleRecorder.taskId = "HumanCentric_OrderConsolidation";
-        workCycleRecorder.condition = "TwoSourceTote_OrderConsolidation";
+        workCycleRecorder.taskId = "HumanCentric_OrderPacking";
+        workCycleRecorder.condition = "SingleSourceTwoItem_OrderPacking";
         if (leftTrackedHand == null || rightTrackedHand == null)
         {
             var q = GetComponent<QuestTrackingRig>();
@@ -873,25 +873,25 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
     {
         if (XRSettings.isDeviceActive && XRSettings.loadedDeviceName != "") return;
 
-        GUI.Box(new Rect(12f, 12f, 560f, 218f), "WAREHOUSE ORDER CONSOLIDATION");
+        GUI.Box(new Rect(12f, 12f, 560f, 218f), "MANUAL TWO-ITEM ORDER PACKING");
         GUI.Label(new Rect(26f, 42f, 530f, 22f),
-            "START: enter the open green gate. ZONE 1 and ZONE 2 supply one customer order.");
+            "Enter through the open green gate and approach the SOURCE TOTE.");
         GUI.Label(new Rect(26f, 66f, 530f, 22f),
             nextRequiredOrderLine == 1
-                ? "STEP 1 / PICK: take ORDER LINE 01 from the left source bin."
-                : "STEP 2 / PICK: take ORDER LINE 02 from the second source bin.");
+                ? "STEP 1: pick ITEM 01 from the source tote (press E)."
+                : "STEP 2: pick ITEM 02 from the SAME source tote (press E).");
         GUI.Label(new Rect(26f, 90f, 530f, 22f),
             heldBox == null
-                ? "Walk close to the required source tote, face its carton and press E."
-                : "CARRYING: " + heldBox.skuCode + " — WALK to the customer-order tote on the right.");
+                ? "Walk close to the required carton, face it and press E to grip."
+                : "CARRYING: " + heldBox.skuCode + " — WALK to the customer-order tote.");
         GUI.Label(new Rect(26f, 114f, 530f, 22f),
             heldBox != null
-                ? "Stand beside the order tote and press E to lower and release the carton."
-                : "After LINE 01, walk back to ZONE 2; after LINE 02, the order is complete.");
+                ? "Stand beside the customer-order tote and press E to lower and release."
+                : "After ITEM 01, return to the source tote for ITEM 02.");
         GUI.Label(new Rect(26f, 138f, 530f, 22f),
             nextRequiredOrderLine == 1
-                ? "ORDER STATUS: ready for line 01."
-                : "ORDER STATUS: line 01 placed — collect line 02.");
+                ? "ORDER STATUS: ready for item 01."
+                : "ORDER STATUS: item 01 packed — collect item 02.");
         GUI.Label(new Rect(26f, 162f, 530f, 22f),
             "COMPLETED ORDERS: " + completedOrdersThisSession +
             "   |   WASD move   Mouse look   E pick/place   Shift slow walk");
