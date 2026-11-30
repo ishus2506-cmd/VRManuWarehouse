@@ -1046,7 +1046,7 @@ public class OCRAProductionLineController : MonoBehaviour
         // so two hands can reach opposing carton faces without colliding.
         product.transform.position = new Vector3(
             -6.12f + (index % 2 == 0 ? -.15f : .15f),
-            1.095f,
+            1.08f, // tote floor top (1.02 m) + half product height (0.06 m)
             -7.0f + ((index / 2) % 2 == 0 ? -.13f : .13f));
         product.transform.localScale = new Vector3(.20f,.12f,.16f);
         product.GetComponent<Renderer>().sharedMaterial = returnsProductMaterial;
