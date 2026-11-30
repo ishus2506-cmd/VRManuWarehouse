@@ -9,6 +9,7 @@ using UnityEngine.InputSystem;
 /// WASD move, mouse look, E pick/place, Left Shift slow/precise walk, C crouch.
 /// Does not replace the XR rig: it yields control when an XR HMD is active.
 /// </summary>
+[DefaultExecutionOrder(1100)]
 [DisallowMultipleComponent]
 public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
 {
@@ -56,6 +57,7 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
     float cameraHeight;
     bool crouchHeld;
     bool xrWasActive;
+    QuestTrackingRig trackingRig;
     bool actionBusy;
     int nextRequiredOrderLine = 1;
     int completedOrdersThisSession;
@@ -106,10 +108,14 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         }
         workCycleRecorder.taskId = "Manual_Returns_Inspection_Test_Disposition";
         workCycleRecorder.condition = "Fixed_Inspection_Workstation";
+        trackingRig = GetComponent<QuestTrackingRig>();
         if (leftTrackedHand == null || rightTrackedHand == null)
         {
-            var q = GetComponent<QuestTrackingRig>();
-            if (q != null) { leftTrackedHand = q.leftHand; rightTrackedHand = q.rightHand; }
+            if (trackingRig != null)
+            {
+                leftTrackedHand = trackingRig.leftHand;
+                rightTrackedHand = trackingRig.rightHand;
+            }
         }
 
         // Quest controller models are not hands: their long controller bodies make
@@ -167,54 +173,90 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         if (exposure != null)
         {
             exposure.headOrUpperTrunkProxy = workerCamera.transform;
-            bool usingXRHands = UnityEngine.XR.XRSettings.isDeviceActive && UnityEngine.XR.XRSettings.loadedDeviceName != "";
-            exposure.leftHand = usingXRHands && leftTrackedHand != null ? leftTrackedHand : leftGlove;
-            exposure.rightHand = usingXRHands && rightTrackedHand != null ? rightTrackedHand : rightGlove;
+            // Start with the visible desktop hands. Update switches the
+            // assessment references only after both Quest hands are tracked.
+            exposure.leftHand = leftGlove;
+            exposure.rightHand = rightGlove;
         }
         if (actionRecorder != null)
         {
             actionRecorder.head = workerCamera.transform;
-            bool usingXRHands = UnityEngine.XR.XRSettings.isDeviceActive && UnityEngine.XR.XRSettings.loadedDeviceName != "";
-            actionRecorder.leftHand = usingXRHands && leftTrackedHand != null ? leftTrackedHand : leftGlove;
-            actionRecorder.rightHand = usingXRHands && rightTrackedHand != null ? rightTrackedHand : rightGlove;
+            actionRecorder.leftHand = leftGlove;
+            actionRecorder.rightHand = rightGlove;
         }
         CaptureMouseForLook();
-        xrWasActive = UnityEngine.XR.XRSettings.isDeviceActive;
-        SetXRProxyVisibility(xrWasActive);
+        // Do not hide the visible desktop hands just because an HMD is
+        // connected. Quest hand visuals become active only after both hand
+        // tracking poses have actually arrived.
+        xrWasActive = false;
+        SetXRProxyVisibility(false);
+        SetDesktopArmsVisible(true);
     }
 
     void Update()
     {
-        bool xrActive = UnityEngine.XR.XRSettings.isDeviceActive && UnityEngine.XR.XRSettings.loadedDeviceName != "";
-        if (xrActive != xrWasActive)
-        {
-            SetXRProxyVisibility(xrActive);
-            xrWasActive = xrActive;
-        }
-        // In the Unity Editor Game view, keep the desktop first-person arms
-        // visible even when Quest Link has activated XR. The editor Game view is
-        // the approval/debug preview; a standalone XR build uses tracked Quest hands.
-        // Without this editor override, XR activation hides the only hands visible
-        // in the Game view and leaves the operator looking at an empty conveyor.
-        SetDesktopArmsVisible(!xrActive || Application.isEditor);
-        HandleMouseLook();
-        HandleMovement();
-        UpdateWalkingMotion();
-        RefreshTaskHud(xrActive);
+        bool xrSession = UnityEngine.XR.XRSettings.isDeviceActive &&
+            UnityEngine.XR.XRSettings.loadedDeviceName != "";
+        bool xrHandsActive = xrSession && trackingRig != null &&
+            trackingRig.headTracked && trackingRig.leftHandTracked &&
+            trackingRig.rightHandTracked;
 
-        if (xrActive)
+        // A connected headset is not proof that both controllers/hands are
+        // tracked. Fall back to the camera-anchored hands until real poses are
+        // available, and restore them immediately if tracking is lost.
+        if (xrHandsActive != xrWasActive)
+        {
+            SetXRProxyVisibility(xrHandsActive);
+            SetDesktopArmsVisible(!xrHandsActive);
+            xrWasActive = xrHandsActive;
+            UpdateAssessmentHandReferences(xrHandsActive);
+        }
+
+        if (!xrSession)
+        {
+            HandleMouseLook();
+            HandleMovement();
+            UpdateWalkingMotion();
+        }
+        RefreshTaskHud(xrHandsActive);
+
+        if (xrHandsActive)
         {
             HandleXRTaskInput();
             UpdateXRHeldBox();
-            // The Editor preview hands remain visible during Quest Link. Keep
-            // their forearms following their wrists while the XR task runs.
-            if (Application.isEditor) UpdateArmGeometry();
+            UpdateXRArmGeometry();
         }
         else
         {
             HandleTaskInput();
             UpdateHeldBox();
             UpdateArms();
+        }
+    }
+
+    // Quest glove contact correction runs at execution order 1000. Rebuild
+    // the shared forearm segments after that correction so the visible sleeves
+    // terminate at the final collision-safe glove wrist, not last frame's pose.
+    void LateUpdate()
+    {
+        if (xrWasActive)
+            UpdateXRArmGeometry();
+    }
+
+    void UpdateAssessmentHandReferences(bool useTrackedHands)
+    {
+        Transform left = useTrackedHands && leftTrackedHand != null ? leftTrackedHand : leftGlove;
+        Transform right = useTrackedHands && rightTrackedHand != null ? rightTrackedHand : rightGlove;
+        if (actionRecorder != null)
+        {
+            actionRecorder.leftHand = left;
+            actionRecorder.rightHand = right;
+        }
+        OCRAExposureMonitor exposure = FindFirstObjectByType<OCRAExposureMonitor>();
+        if (exposure != null)
+        {
+            exposure.leftHand = left;
+            exposure.rightHand = right;
         }
     }
 
@@ -473,10 +515,15 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
             left.TryGetFeatureValue(UnityEngine.XR.CommonUsages.grip, out leftGripAxis);
             left.TryGetFeatureValue(UnityEngine.XR.CommonUsages.trigger, out leftTriggerAxis);
         }
-        bool grip = right.isValid &&
+        bool rightGripButton = right.isValid &&
             right.TryGetFeatureValue(UnityEngine.XR.CommonUsages.gripButton, out gripValue) && gripValue;
-        bool leftGrip = left.isValid &&
+        bool leftGripButton = left.isValid &&
             left.TryGetFeatureValue(UnityEngine.XR.CommonUsages.gripButton, out leftGripValue) && leftGripValue;
+        // Some Quest/OpenXR controller profiles expose only the analogue grip
+        // axis. Use the same press transition for either profile so the box
+        // cannot animate a fist without actually entering the grab state.
+        bool grip = right.isValid && (rightGripButton || rightGripAxis >= .72f);
+        bool leftGrip = left.isValid && (leftGripButton || leftGripAxis >= .72f);
 
         // Include the digital grip button as a fallback for controllers that do not
         // report a useful analogue axis. The thumb trigger contributes a lighter curl.
@@ -501,12 +548,25 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         bool leftSecondary = left.isValid &&
             left.TryGetFeatureValue(UnityEngine.XR.CommonUsages.secondaryButton, out leftSecondaryValue) && leftSecondaryValue;
 
-        if (grip && !xrRightGripWasPressed && !actionBusy)
+        if (grip && !xrRightGripWasPressed && !actionBusy &&
+            heldBox == null && (returnsStage == 0 || returnsStage == 4))
         {
-            if (heldBox == null && (returnsStage == 0 || returnsStage == 4))
-                TryXRGrab(rightTrackedHand);
-            else if (heldBox != null)
-                CompleteXRRelease();
+            TryXRGrab(rightTrackedHand);
+        }
+
+        // A real hand releases by opening the grip. The old code waited for
+        // another squeeze edge, so the fingers opened while the carton stayed
+        // attached to the wrist. Only commit the release at a valid destination.
+        if (!grip && xrRightGripWasPressed && !actionBusy && heldBox != null)
+        {
+            CompleteXRRelease();
+            if (heldBox != null)
+            {
+                // Keep a secure power grip if the destination check refuses
+                // the release; the carton remains supported instead of falling.
+                rightXRHandArticulation?.SetGrip(1f);
+                leftXRHandArticulation?.SetGrip(1f);
+            }
         }
         if (rightPrimary && !xrRightPrimaryWasPressed && !actionBusy &&
             activeReturnItem != null && (returnsStage == 1 || returnsStage == 2))
@@ -553,6 +613,8 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
             workCycleRecorder?.RegisterPhase("REACH_TO_DISPOSITION_TOTE_START");
 
         heldBox = candidate;
+        rightXRHandArticulation?.SetIgnoredObject(candidate.transform);
+        leftXRHandArticulation?.SetIgnoredObject(candidate.transform);
         heldBody = candidate.GetComponent<Rigidbody>();
         if (heldBody != null)
         {
@@ -573,7 +635,7 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         workCycleRecorder?.RegisterPhase("BILATERAL_GRIP_ESTABLISHED");
         xrHoldingHand = hand;
         xrHoldLocalOffset = hand.InverseTransformPoint(candidate.transform.position);
-        xrHoldLocalRotation = Quaternion.identity;
+        xrHoldLocalRotation = Quaternion.Inverse(hand.rotation) * candidate.transform.rotation;
         // Keep the carton upright and aligned to its original warehouse orientation;
         // controller twist is not allowed to spin the load in the operator's hand.
     }
@@ -591,8 +653,40 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
             if (item == null || item.held || !item.availableForPicking || item.processed) continue;
             if (returnsStage == 0 && item.transform.position.x > -5.7f) continue;
             if (returnsStage == 4 && item != activeReturnItem) continue;
-            float distance = Vector3.Distance(handPosition, GetBoxBounds(item).ClosestPoint(handPosition));
-            if (distance < bestDistance) { bestDistance = distance; best = item; }
+            Vector3 closestPoint = GetBoxBounds(item).ClosestPoint(handPosition);
+            float distance = Vector3.Distance(handPosition, closestPoint);
+            if (distance >= bestDistance) continue;
+
+            // Do not allow a nearby carton to be selected through a bench,
+            // tote wall or another solid part of the workstation. Ignore the
+            // worker rig itself, but inspect every other solid hit on the ray.
+            if (distance > .001f)
+            {
+                RaycastHit[] visibilityHits = Physics.RaycastAll(
+                    handPosition, (closestPoint - handPosition) / distance, distance + .015f,
+                    Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+                bool blockedByWorkstation = false;
+                foreach (RaycastHit visibilityHit in visibilityHits)
+                {
+                    Collider hitCollider = visibilityHit.collider;
+                    if (hitCollider == null) continue;
+                    Transform hitTransform = hitCollider.transform;
+                    if (hitTransform == transform || hitTransform.IsChildOf(transform))
+                        continue;
+                    bool hitIsCandidate = hitTransform == item.transform ||
+                        hitTransform.IsChildOf(item.transform) ||
+                        item.transform.IsChildOf(hitTransform);
+                    if (!hitIsCandidate)
+                    {
+                        blockedByWorkstation = true;
+                        break;
+                    }
+                }
+                if (blockedByWorkstation) continue;
+            }
+
+            bestDistance = distance;
+            best = item;
         }
         return best;
     }
@@ -602,16 +696,36 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         if (heldBox == null || xrHoldingHand == null || actionBusy) return;
         Vector3 target = xrHoldingHand.TransformPoint(xrHoldLocalOffset);
         Quaternion rotation = xrHoldingHand.rotation * xrHoldLocalRotation;
-        SetHeldPose(target,rotation);
+        SetHeldPose(target, rotation);
+
+        // Maintain a genuine bilateral carry visual: the tracked right wrist
+        // drives the carton, while both articulated glove models stay seated
+        // on opposing side faces. This prevents a load moving independently
+        // of the second hand and gives the fingers a visible contact pose.
+        if (leftXRHandArticulation != null && rightXRHandArticulation != null)
+        {
+            GetSideGripPose(heldBox, true, out Vector3 leftPosition, out Quaternion leftRotation);
+            GetSideGripPose(heldBox, false, out Vector3 rightPosition, out Quaternion rightRotation);
+            leftXRHandArticulation.SetVisualPoseWorld(leftPosition, leftRotation);
+            rightXRHandArticulation.SetVisualPoseWorld(rightPosition, rightRotation);
+            leftXRHandArticulation.SetGrip(1f);
+            rightXRHandArticulation.SetGrip(1f);
+            UpdateXRArmGeometry();
+        }
     }
 
     void CompleteXRRelease()
     {
         if (heldBox == null || xrHoldingHand == null) return;
         Vector3 target = FindPlacementCenter(heldBox);
-        if (Vector3.Distance(xrHoldingHand.position,target) > placeReach)
+        // Releasing anywhere within arm's reach used to teleport the carton
+        // into the centre of a bench/tote. Require the carried carton itself
+        // to be physically positioned at the destination before settling it.
+        float placementError = Vector3.Distance(heldBox.transform.position, target);
+        if (placementError > .12f)
         {
-            Debug.Log("[Returns XR] Move the product over the inspection surface or selected output tote before releasing.",this);
+            Debug.Log("[Returns XR] Move the carton fully onto the inspection surface or inside the selected output tote before releasing. Current placement error: " +
+                placementError.ToString("F2") + " m.", this);
             return;
         }
 
@@ -659,6 +773,13 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         heldBox = null;
         heldBody = null;
         xrHoldingHand = null;
+        rightXRHandArticulation?.SetIgnoredObject(null);
+        leftXRHandArticulation?.SetIgnoredObject(null);
+        rightXRHandArticulation?.ResetVisualPose();
+        leftXRHandArticulation?.ResetVisualPose();
+        rightXRHandArticulation?.SetGrip(0f);
+        leftXRHandArticulation?.SetGrip(0f);
+        UpdateXRArmGeometry();
     }
 
     void HandleTaskInput()
@@ -732,6 +853,8 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         if (activeReturnItem == null || actionBusy) yield break;
         actionBusy = true;
         OCRABox item = activeReturnItem;
+        rightXRHandArticulation?.SetIgnoredObject(item.transform);
+        leftXRHandArticulation?.SetIgnoredObject(item.transform);
         Rigidbody body = item.GetComponent<Rigidbody>();
         if (body != null)
         {
@@ -750,21 +873,42 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         // the carton's rotation as their own wrist rotation.
         GetSideGripPose(item, true, out Vector3 leftTarget, out Quaternion leftRotation);
         GetSideGripPose(item, false, out Vector3 rightTarget, out Quaternion rightRotation);
-        Vector3 leftStart = leftGlove.position;
-        Vector3 rightStart = rightGlove.position;
-        Quaternion leftStartRotation = leftGlove.rotation;
-        Quaternion rightStartRotation = rightGlove.rotation;
+        bool useXRHands = UnityEngine.XR.XRSettings.isDeviceActive &&
+            UnityEngine.XR.XRSettings.loadedDeviceName != "" &&
+            leftXRHandArticulation != null && rightXRHandArticulation != null;
+        Vector3 leftStart = useXRHands
+            ? leftXRHandArticulation.GetVisualWorldPosition() : leftGlove.position;
+        Vector3 rightStart = useXRHands
+            ? rightXRHandArticulation.GetVisualWorldPosition() : rightGlove.position;
+        Quaternion leftStartRotation = useXRHands
+            ? leftXRHandArticulation.GetVisualWorldRotation() : leftGlove.rotation;
+        Quaternion rightStartRotation = useXRHands
+            ? rightXRHandArticulation.GetVisualWorldRotation() : rightGlove.rotation;
         float reachT = 0f;
         while (reachT < 1f)
         {
             reachT += Time.deltaTime / .25f;
             float e = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(reachT));
-            leftGlove.SetPositionAndRotation(Vector3.Lerp(leftStart, leftTarget, e),
-                Quaternion.Slerp(leftStartRotation, leftRotation, e));
-            rightGlove.SetPositionAndRotation(Vector3.Lerp(rightStart, rightTarget, e),
-                Quaternion.Slerp(rightStartRotation, rightRotation, e));
-            SetFingerCurl(true, Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(.45f, 1f, e)));
-            UpdateArmGeometry();
+            Vector3 leftPose = Vector3.Lerp(leftStart, leftTarget, e);
+            Vector3 rightPose = Vector3.Lerp(rightStart, rightTarget, e);
+            Quaternion leftPoseRotation = Quaternion.Slerp(leftStartRotation, leftRotation, e);
+            Quaternion rightPoseRotation = Quaternion.Slerp(rightStartRotation, rightRotation, e);
+            float curl = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(.45f, 1f, e));
+            if (useXRHands)
+            {
+                leftXRHandArticulation.SetVisualPoseWorld(leftPose, leftPoseRotation);
+                rightXRHandArticulation.SetVisualPoseWorld(rightPose, rightPoseRotation);
+                leftXRHandArticulation.SetGrip(curl);
+                rightXRHandArticulation.SetGrip(curl);
+                UpdateXRArmGeometry();
+            }
+            else
+            {
+                leftGlove.SetPositionAndRotation(leftPose, leftPoseRotation);
+                rightGlove.SetPositionAndRotation(rightPose, rightPoseRotation);
+                SetFingerCurl(true, curl);
+                UpdateArmGeometry();
+            }
             yield return null;
         }
 
@@ -792,10 +936,21 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
             // Recompute the underhand cradle from the product's new orientation.
             GetSideGripPose(item, true, out Vector3 lp, out Quaternion lr);
             GetSideGripPose(item, false, out Vector3 rp, out Quaternion rr);
-            leftGlove.SetPositionAndRotation(lp, lr);
-            rightGlove.SetPositionAndRotation(rp, rr);
-            SetFingerCurl(true, 1f);
-            UpdateArmGeometry();
+            if (useXRHands)
+            {
+                leftXRHandArticulation.SetVisualPoseWorld(lp, lr);
+                rightXRHandArticulation.SetVisualPoseWorld(rp, rr);
+                leftXRHandArticulation.SetGrip(1f);
+                rightXRHandArticulation.SetGrip(1f);
+                UpdateXRArmGeometry();
+            }
+            else
+            {
+                leftGlove.SetPositionAndRotation(lp, lr);
+                rightGlove.SetPositionAndRotation(rp, rr);
+                SetFingerCurl(true, 1f);
+                UpdateArmGeometry();
+            }
             yield return null;
         }
 
@@ -812,6 +967,8 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         inspectionRotations++;
         workCycleRecorder?.RegisterPhase("MANUAL_PRODUCT_REORIENTATION");
         yield return ReturnHandsToRest(.20f);
+        rightXRHandArticulation?.SetIgnoredObject(null);
+        leftXRHandArticulation?.SetIgnoredObject(null);
         actionBusy = false;
     }
 
@@ -902,15 +1059,18 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         // that creates a second displacement on the first UpdateHeldBox frame.
         // The carton is the grasp reference throughout the lift; hand poses are
         // recomputed from its actual collider bounds every frame.
+        // Clear the tote/bench support by only 40 mm. The previous 120 mm
+        // forced lift made the product visibly rise away from the fingertips
+        // before it was established as a stable two-hand carry.
         Vector3 liftStart = candidate.transform.position;
-        Vector3 liftEnd = liftStart + Vector3.up * .12f;
+        Vector3 liftEnd = liftStart + Vector3.up * .04f;
         float liftT = 0f;
         while (liftT < 1f)
         {
-            liftT += Time.deltaTime / .45f;
+            liftT += Time.deltaTime / .28f;
             float blend = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(liftT));
             SetHeldPose(Vector3.Lerp(liftStart, liftEnd, blend), startRotation);
-            SetHandsForCarry(Mathf.Lerp(.85f, 1f, blend));
+            SetHandsForCarry(Mathf.Lerp(.9f, 1f, blend));
             yield return null;
         }
         SetHeldPose(liftEnd, startRotation);
@@ -942,7 +1102,8 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
             yield break;
         }
 
-        Vector3 aboveTarget = target + Vector3.up * .28f;
+        // Carry only a small clearance above the destination before lowering.
+        Vector3 aboveTarget = target + Vector3.up * .08f;
         Quaternion startRot = heldBox.transform.rotation;
         Quaternion endRot = Quaternion.Euler(0f, transform.eulerAngles.y, 0f) * heldBoxRotationOffset;
         float t = 0f;
@@ -1061,6 +1222,48 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
 
     IEnumerator ReturnHandsToRest(float duration)
     {
+        bool useXRHands = UnityEngine.XR.XRSettings.isDeviceActive &&
+            UnityEngine.XR.XRSettings.loadedDeviceName != "" &&
+            leftXRHandArticulation != null && rightXRHandArticulation != null;
+        if (useXRHands)
+        {
+            Vector3 leftStart = leftXRHandArticulation.GetVisualWorldPosition();
+            Vector3 rightStart = rightXRHandArticulation.GetVisualWorldPosition();
+            Quaternion leftStartRotation = leftXRHandArticulation.GetVisualWorldRotation();
+            Quaternion rightStartRotation = rightXRHandArticulation.GetVisualWorldRotation();
+            float xrT = 0f;
+            while (xrT < 1f)
+            {
+                xrT += Time.deltaTime / Mathf.Max(.05f, duration);
+                float e = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(xrT));
+                Vector3 leftTarget = leftTrackedHand != null ? leftTrackedHand.position : leftStart;
+                Vector3 rightTarget = rightTrackedHand != null ? rightTrackedHand.position : rightStart;
+                Quaternion wristToPalm = Quaternion.Euler(90f, 0f, 0f);
+                Quaternion leftTargetRotation = leftTrackedHand != null
+                    ? leftTrackedHand.rotation * wristToPalm : leftStartRotation;
+                Quaternion rightTargetRotation = rightTrackedHand != null
+                    ? rightTrackedHand.rotation * wristToPalm : rightStartRotation;
+                leftXRHandArticulation.SetVisualPoseWorld(
+                    Vector3.Lerp(leftStart, leftTarget, e),
+                    Quaternion.Slerp(leftStartRotation, leftTargetRotation, e));
+                rightXRHandArticulation.SetVisualPoseWorld(
+                    Vector3.Lerp(rightStart, rightTarget, e),
+                    Quaternion.Slerp(rightStartRotation, rightTargetRotation, e));
+                leftXRHandArticulation.SetGrip(1f - e);
+                rightXRHandArticulation.SetGrip(1f - e);
+                UpdateXRArmGeometry();
+                yield return null;
+            }
+            leftXRHandArticulation.ResetVisualPose();
+            rightXRHandArticulation.ResetVisualPose();
+            leftXRHandArticulation.SetGrip(0f);
+            rightXRHandArticulation.SetGrip(0f);
+            leftXRHandArticulation.SetIgnoredObject(null);
+            rightXRHandArticulation.SetIgnoredObject(null);
+            UpdateXRArmGeometry();
+            yield break;
+        }
+
         Vector3 l0 = leftGlove.localPosition, r0 = rightGlove.localPosition;
         Quaternion lr0 = leftGlove.localRotation, rr0 = rightGlove.localRotation;
         float t = 0f;
@@ -1087,14 +1290,10 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
 
         Quaternion startRotL = leftGlove.rotation;
         Quaternion startRotR = rightGlove.rotation;
-        Vector3 cameraStart = workerCamera.transform.localPosition;
-        Quaternion cameraStartRotation = workerCamera.transform.localRotation;
-        Vector3 cameraReach = cameraStart + new Vector3(0f, -0.105f, 0.055f);
-        Quaternion cameraReachRotation = Quaternion.Euler(Mathf.Clamp(pitch + 7f, -78f, 78f), 0f, 0f);
-        // A small forward lean and lowered viewpoint make the reach visible without
-        // forcing a full-body animation that this first-person rig does not contain.
-        // Keep the wrist roll continuous: target poses are derived from the operator
-        // frame above, not from the carton yaw. A longer reach blend prevents a snap.
+        // Keep the operator's viewpoint stable. The previous scripted camera
+        // lean moved the whole world while the hands were reaching, then restored
+        // only part of the view during later actions. Reach with the arms, not by
+        // translating the camera and making the carton appear to float.
         float t = 0f;
         while (t < 1f)
         {
@@ -1103,15 +1302,11 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
             leftGlove.SetPositionAndRotation(Vector3.Lerp(startL, targetL, e), Quaternion.Slerp(startRotL, rotL, e));
             rightGlove.SetPositionAndRotation(Vector3.Lerp(startR, targetR, e), Quaternion.Slerp(startRotR, rotR, e));
             SetFingerCurl(true, Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(.45f, 1f, e)));
-            workerCamera.transform.localPosition = Vector3.Lerp(cameraStart, cameraReach, e);
-            workerCamera.transform.localRotation = Quaternion.Slerp(cameraStartRotation, cameraReachRotation, e);
             UpdateArmGeometry();
             yield return null;
         }
         leftGlove.SetPositionAndRotation(targetL, rotL);
         rightGlove.SetPositionAndRotation(targetR, rotR);
-        workerCamera.transform.localPosition = cameraReach;
-        workerCamera.transform.localRotation = cameraReachRotation;
     }
 
     void GetSideGripPose(OCRABox box, bool left, out Vector3 position, out Quaternion rotation)
@@ -1130,16 +1325,14 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         // articulated fingers approach the side face from above the support
         // plane. The previous low palm target sent the fingertips through the
         // inspection bench and tote floor during the closing animation.
-        // Keep the palm just outside the side face. The curled fingertips
-        // bridge this small gap and contact the carton instead of being driven
-        // through its collider.
-        const float palmClearance = .056f;
-        // A 90 mm finger plus 30 mm clearance keeps the fingertip envelope
-        // above the tote/bench support while still placing the fingers against
-        // the lower half of the carton side, rather than above its top edge.
-        const float fingertipSupportClearance = .12f;
-        float palmHeight = Mathf.Max(bounds.extents.y * .62f,
-            -bounds.extents.y + fingertipSupportClearance);
+        // Put the padded palm against (not 56 mm away from) the carton.
+        // Fingers extend down the side face and curl inward; a large palm
+        // offset made the hand float beside the carton while fingertips crossed
+        // its volume.
+        const float palmClearance = .014f;
+        float palmHeight = Mathf.Clamp(0f,
+            -bounds.extents.y + .025f,
+            bounds.extents.y - .025f);
         position = bounds.center + outward * (halfWidth + palmClearance)
                  + Vector3.up * palmHeight;
 
@@ -1280,6 +1473,26 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
             float angle = Vector3.Angle(forward, toItem);
             if (angle > pickConeDegrees * .5f) continue;
 
+            // A carton must be visually and physically reachable. Reject a
+            // candidate hidden behind a tote wall, table edge or machine part.
+            if (distance > .01f)
+            {
+                RaycastHit[] hits = Physics.RaycastAll(origin, toItem / distance,
+                    distance + .02f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+                bool obstructed = false;
+                foreach (RaycastHit hit in hits)
+                {
+                    if (hit.collider == null) continue;
+                    Transform hitTransform = hit.collider.transform;
+                    if (hitTransform == transform || hitTransform.IsChildOf(transform)) continue;
+                    bool belongsToItem = hitTransform == item.transform ||
+                        hitTransform.IsChildOf(item.transform) ||
+                        item.transform.IsChildOf(hitTransform);
+                    if (!belongsToItem) { obstructed = true; break; }
+                }
+                if (obstructed) continue;
+            }
+
             // Prefer the item closest to the centre of view, while allowing
             // a little aiming tolerance so the carton is reliably selectable.
             float score = distance + angle * .0125f;
@@ -1330,27 +1543,21 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         Vector3 offset = bounds.center - heldBox.transform.position;
         Vector3 orientedOffset = rotation * (Quaternion.Inverse(heldBox.transform.rotation) * offset);
         Vector3 center = target + orientedOffset;
-        // Rebuild oriented half-extents from the collider's local dimensions.
-        // Using its current world AABB after a yaw change overestimates width
-        // and depth, causing false collision rejection at the work surface.
+        // OverlapBox expects half-extents in the box's own oriented frame,
+        // not world-AABB extents combined with a second rotation. The old
+        // mixed frame made cartons appear to collide with empty space or pass
+        // through tote walls after a yaw change.
         Vector3 extents = bounds.extents;
+        Quaternion queryRotation = rotation;
         if (ownCollider is BoxCollider ownBox)
         {
             Vector3 localHalf = ownBox.size * .5f;
-            // Convert the child collider's local basis into the product root's
-            // local frame first, then apply the intended final root rotation.
-            Quaternion childToRoot = Quaternion.Inverse(heldBox.transform.rotation) * ownBox.transform.rotation;
             Vector3 scale = ownBox.transform.lossyScale;
-            Vector3 axisX = rotation * (childToRoot * Vector3.right) * (localHalf.x * scale.x);
-            Vector3 axisY = rotation * (childToRoot * Vector3.up) * (localHalf.y * scale.y);
-            Vector3 axisZ = rotation * (childToRoot * Vector3.forward) * (localHalf.z * scale.z);
-            extents = new Vector3(
-                Mathf.Abs(axisX.x)+Mathf.Abs(axisY.x)+Mathf.Abs(axisZ.x),
-                Mathf.Abs(axisX.y)+Mathf.Abs(axisY.y)+Mathf.Abs(axisZ.y),
-                Mathf.Abs(axisX.z)+Mathf.Abs(axisY.z)+Mathf.Abs(axisZ.z));
+            extents = Vector3.Scale(localHalf, scale) * .985f;
+            Quaternion childToRoot = Quaternion.Inverse(heldBox.transform.rotation) * ownBox.transform.rotation;
+            queryRotation = rotation * childToRoot;
         }
-        extents *= .985f;
-        Collider[] overlaps = Physics.OverlapBox(center, extents, rotation,
+        Collider[] overlaps = Physics.OverlapBox(center, extents, queryRotation,
             Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
         foreach (Collider obstacle in overlaps)
         {
@@ -1402,17 +1609,11 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
             float distance = delta.magnitude;
             if (distance > .0005f)
             {
-                Vector3 half = Vector3.Scale(boxCollider.size * .5f, boxCollider.transform.lossyScale);
+                Vector3 half = Vector3.Scale(boxCollider.size * .5f, boxCollider.transform.lossyScale) * .96f;
                 Quaternion childToRoot = Quaternion.Inverse(heldBox.transform.rotation) * boxCollider.transform.rotation;
-                Vector3 ax = rotation * (childToRoot * Vector3.right) * half.x;
-                Vector3 ay = rotation * (childToRoot * Vector3.up) * half.y;
-                Vector3 az = rotation * (childToRoot * Vector3.forward) * half.z;
-                Vector3 ext = new Vector3(
-                    Mathf.Abs(ax.x)+Mathf.Abs(ay.x)+Mathf.Abs(az.x),
-                    Mathf.Abs(ax.y)+Mathf.Abs(ay.y)+Mathf.Abs(az.y),
-                    Mathf.Abs(ax.z)+Mathf.Abs(ay.z)+Mathf.Abs(az.z)) * .96f;
-                RaycastHit[] hits = Physics.BoxCastAll(b.center, ext, delta / distance,
-                    rotation, distance, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+                Quaternion castRotation = rotation * childToRoot;
+                RaycastHit[] hits = Physics.BoxCastAll(b.center, half, delta / distance,
+                    castRotation, distance, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
                 float allowed = distance;
                 foreach (RaycastHit hit in hits)
                 {
@@ -1453,9 +1654,12 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
             // instead of travelling through the carton volume.
             // Human power-grip flexion: MCP, PIP and DIP joints all contribute.
             // The former 7/9/6 degree curl was visually almost an open hand.
-            float proximal = i == 4 ? 25f : 18f;
-            float middle = i == 4 ? 32f : 24f;
-            float distal = i == 4 ? 22f : 18f;
+            // A bilateral carton grip is a cupped hand, not a clenched
+            // fist. Moderate joint flexion keeps distal pads visible at the
+            // side face instead of burying half the fingers inside the carton.
+            float proximal = i == 4 ? 26f : 20f;
+            float middle = i == 4 ? 36f : 30f;
+            float distal = i == 4 ? 22f : 20f;
             float fingerSplay = i == 0 ? -9f : i == 1 ? -3f : i == 2 ? 3f : 9f;
             // The thumb starts abducted across the palm, then closes in
             // opposition; each of its two segments flexes independently.
@@ -1501,8 +1705,8 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
     {
         // Restrained industrial PPE palette: charcoal nitrile gloves and navy work sleeves.
         sleeveMat = MakeMat("OCRA navy workwear", new Color(.20f, .25f, .30f));
-        gloveMat = MakeMat("OCRA blue-grey nitrile glove", new Color(.38f, .44f, .48f));
-        gloveDetailMat = MakeMat("OCRA glove grip coating", new Color(.23f, .29f, .32f));
+        gloveMat = MakeMat("OCRA matte blue-grey nitrile glove", new Color(.12f, .16f, .19f));
+        gloveDetailMat = MakeMat("OCRA matte glove grip coating", new Color(.045f, .060f, .070f));
         Transform root = workerCamera.transform;
 
         leftUpperArm = CreateArm("LEFT_UPPER_ARM", root, new Vector3(-.19f,-.16f,.04f));
@@ -1717,31 +1921,51 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
 
     void UpdateOneArm(bool left, Transform upper, Transform elbow, Transform forearm, Transform glove)
     {
-        // Shoulder anchors sit lower and slightly behind the camera so the
-        // first-person sleeves read as arms attached to the torso, not pipes
-        // emerging beside the eyes.
-        Vector3 shoulder = new Vector3(left ? -.155f : .155f, -.255f, -.055f);
-        // The mesh wrist is at the palm heel (local -Y). The old -Z anchor
-        // attached the forearm to the side of the palm, which made it visibly
-        // cut through the hand and carton as the hand rotated for a grip.
-        Vector3 shoulderWorld = workerCamera.transform.TransformPoint(shoulder);
+        if (glove == null) return;
+        // Desktop glove wrist is at the palm heel (local -Y).
         Vector3 wristWorld = glove.TransformPoint(new Vector3(0f, -.066f, 0f));
+        UpdateArmToTrackedWrist(left, upper, elbow, forearm, wristWorld);
+    }
+
+    void UpdateXRArmGeometry()
+    {
+        if (workerCamera == null) return;
+        // The XR hand visual root cancels the 0.09 controller-proxy scale.
+        // Its forearm sleeve runs from local Z -0.063 to -0.247 m, so the
+        // upper-arm/forearm chain terminates at the sleeve's proximal end.
+        if (leftTrackedHand != null)
+            UpdateArmToTrackedWrist(true, leftUpperArm, leftElbow, leftArm,
+                leftXRHandArticulation != null
+                    ? leftXRHandArticulation.GetForearmAttachPosition()
+                    : leftTrackedHand.position);
+        if (rightTrackedHand != null)
+            UpdateArmToTrackedWrist(false, rightUpperArm, rightElbow, rightArm,
+                rightXRHandArticulation != null
+                    ? rightXRHandArticulation.GetForearmAttachPosition()
+                    : rightTrackedHand.position);
+    }
+
+    void UpdateArmToTrackedWrist(bool left, Transform upper, Transform elbow,
+        Transform forearm, Vector3 wristWorld)
+    {
+        if (upper == null || elbow == null || forearm == null || workerCamera == null) return;
+        Vector3 shoulder = new Vector3(left ? -.175f : .175f, -.285f, -.075f);
+        Vector3 shoulderWorld = workerCamera.transform.TransformPoint(shoulder);
         Vector3 midWorld = Vector3.Lerp(shoulderWorld, wristWorld, .52f);
-        // The elbow must stay on the operator side of the work surface. The
-        // previous +forward offset pushed the elbow/forearm through the bench
-        // toward the carton, creating the long straight rods seen in Game view.
-        // Bend outward and slightly upward while pulling the elbow back toward
-        // the torso; this gives the forearm a clear, visible two-segment path.
+
+        // A visible elbow bend keeps the arm volume outside the operator's
+        // torso/work surface instead of drawing one straight rod to the wrist.
         Vector3 elbowWorld = midWorld
             + Vector3.up * .035f
-            + workerCamera.transform.right * (left ? -.055f : .055f)
-            - workerCamera.transform.forward * .105f;
+            + workerCamera.transform.right * (left ? -.085f : .085f)
+            - workerCamera.transform.forward * .085f;
+
         Vector3 elbowPoint = workerCamera.transform.InverseTransformPoint(elbowWorld);
         Vector3 wrist = workerCamera.transform.InverseTransformPoint(wristWorld);
-        PositionArm(upper, shoulder, elbowPoint, .024f);
-        PositionArm(forearm, elbowPoint, wrist, .021f);
+        PositionArm(upper, shoulder, elbowPoint, .034f);
+        PositionArm(forearm, elbowPoint, wrist, .030f);
         elbow.localPosition = elbowPoint;
-        elbow.localScale = new Vector3(.030f, .030f, .030f);
+        elbow.localScale = new Vector3(.032f, .032f, .032f);
     }
 
     static void PositionArm(Transform arm, Vector3 start, Vector3 end, float radius)
@@ -1754,9 +1978,10 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         // wrist instead of protruding through the palm or elbow joint.
         // Unity's capsule is two units high; half-distance makes its
         // rounded sleeve terminate at the shoulder/elbow/wrist anchors.
-        // Capsules have rounded caps that overlap the palm/elbow. Shorten the
-        // sleeve slightly so the joint transitions remain visible, not merged.
-        arm.localScale = new Vector3(radius, Mathf.Max(.01f, delta.magnitude * .43f), radius);
+        // Unity primitive capsules are 2 units tall. A Y scale of half the
+        // endpoint distance makes each sleeve meet its shoulder, elbow and
+        // palm anchors exactly; the previous 0.43 factor left visible gaps.
+        arm.localScale = new Vector3(radius, Mathf.Max(.01f, delta.magnitude * .5f), radius);
     }
 
     void OnGUI() { }
@@ -1769,24 +1994,31 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
 
     void SetDesktopArmsVisible(bool visible)
     {
-        // The forearms are the physical connection between the first-person
-        // worker and the gloves. Keep the segmented sleeve/elbow/wrist chain
-        // enabled; hiding it made the palms appear as detached floating props.
-        if (leftUpperArm != null) leftUpperArm.gameObject.SetActive(visible);
-        if (rightUpperArm != null) rightUpperArm.gameObject.SetActive(visible);
-        if (leftArm != null) leftArm.gameObject.SetActive(visible);
-        if (rightArm != null) rightArm.gameObject.SetActive(visible);
-        if (leftElbow != null) leftElbow.gameObject.SetActive(visible);
-        if (rightElbow != null) rightElbow.gameObject.SetActive(visible);
+        // Reuse the same sleeve/elbow meshes in both modes, but show exactly
+        // one pair of hands. Desktop mode uses camera-anchored gloves; XR mode
+        // uses the scaled-normalized tracked Quest hands and joins the same
+        // forearm chain to their real wrist positions.
+        if (leftUpperArm != null) leftUpperArm.gameObject.SetActive(true);
+        if (rightUpperArm != null) rightUpperArm.gameObject.SetActive(true);
+        if (leftArm != null) leftArm.gameObject.SetActive(true);
+        if (rightArm != null) rightArm.gameObject.SetActive(true);
+        if (leftElbow != null) leftElbow.gameObject.SetActive(true);
+        if (rightElbow != null) rightElbow.gameObject.SetActive(true);
         if (leftGlove != null) leftGlove.gameObject.SetActive(visible);
         if (rightGlove != null) rightGlove.gameObject.SetActive(visible);
         if (visible) UpdateArmGeometry();
+        else UpdateXRArmGeometry();
     }
 
     static Material MakeMat(string name, Color c)
     {
         Shader s = Shader.Find("Universal Render Pipeline/Lit"); if (s == null) s = Shader.Find("Standard");
-        var m = new Material(s); m.name=name; m.color=c; return m;
+        var m = new Material(s); m.name=name; m.color=c;
+        // Workwear and nitrile PPE are matte, not metallic or glossy plastic.
+        if (m.HasProperty("_Metallic")) m.SetFloat("_Metallic", 0f);
+        if (m.HasProperty("_Glossiness")) m.SetFloat("_Glossiness", .16f);
+        if (m.HasProperty("_Smoothness")) m.SetFloat("_Smoothness", .16f);
+        return m;
     }
     static void RemoveCollider(GameObject g) { var c=g.GetComponent<Collider>(); if(c!=null) Destroy(c); }
 }
