@@ -539,14 +539,6 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         {
             heldBody.position = target;
             heldBody.rotation = Quaternion.identity;
-            heldBody.linearVelocity = Vector3.zero;
-            heldBody.angularVelocity = Vector3.zero;
-        }
-        else
-            placed.transform.SetPositionAndRotation(target,Quaternion.identity);
-        placed.held = false;
-        if (heldBody != null)
-        {
             heldBody.isKinematic = false;
             heldBody.detectCollisions = true;
             heldBody.constraints |= RigidbodyConstraints.FreezeRotationX |
@@ -555,6 +547,9 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
             heldBody.linearVelocity = Vector3.zero;
             heldBody.angularVelocity = Vector3.zero;
         }
+        else
+            placed.transform.SetPositionAndRotation(target,Quaternion.identity);
+        placed.held = false;
         if (returnsStage == 0)
         {
             actionRecorder?.RecordIntermediatePlace(placed,"PLACE_ON_INSPECTION_SURFACE");
