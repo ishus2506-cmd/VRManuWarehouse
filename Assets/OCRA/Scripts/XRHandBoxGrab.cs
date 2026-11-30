@@ -33,6 +33,7 @@ public sealed class XRHandBoxGrab : MonoBehaviour
     bool scanConfirmed;
     XRHandFingerVisual fingerVisual;
     bool wasGradePressed;
+    bool wasWeighPressed;
     bool wasRepackPressed;
     float inspectionRotationDegrees;
     Quaternion previousHandRotation;
@@ -58,6 +59,7 @@ public sealed class XRHandBoxGrab : MonoBehaviour
         bool controllerGrip = false;
         bool scanPressed = false;
         bool gradePressed = false;
+        bool weighPressed = false;
         bool repackPressed = false;
         if (device.isValid)
         {
@@ -66,6 +68,7 @@ public sealed class XRHandBoxGrab : MonoBehaviour
                 controllerGrip |= gripValue >= .72f;
             device.TryGetFeatureValue(CommonUsages.triggerButton, out scanPressed);
             device.TryGetFeatureValue(CommonUsages.primaryButton, out gradePressed);
+            device.TryGetFeatureValue(CommonUsages.menuButton, out weighPressed);
             device.TryGetFeatureValue(CommonUsages.secondaryButton, out repackPressed);
         }
 
@@ -84,8 +87,11 @@ public sealed class XRHandBoxGrab : MonoBehaviour
             if (scanPressed && !wasScanPressed && IsNearStation(active, "Barcode terminal", .34f))
                 active.ConfirmRingScan();
 
+            if (weighPressed && !wasWeighPressed)
+                active.TryConfirmWeightAtHand();
+
             if (gradePressed && !wasGradePressed)
-                active.TrySelectDispositionAtHand(handVisual.position);
+                active.TrySelectDispositionAtHand(handVisual != null ? handVisual.position : active.handVisual.position);
 
             if (repackPressed && !wasRepackPressed)
                 active.TryRepackToolContact(handVisual != null ? handVisual.position : active.handVisual.position);
@@ -97,6 +103,7 @@ public sealed class XRHandBoxGrab : MonoBehaviour
         wasGripPressed = gripPressed;
         wasScanPressed = scanPressed;
         wasGradePressed = gradePressed;
+        wasWeighPressed = weighPressed;
         wasRepackPressed = repackPressed;
     }
 
@@ -131,21 +138,36 @@ public sealed class XRHandBoxGrab : MonoBehaviour
             if (target == null || HorizontalDistance(actingHandPosition, target.position) > .52f)
                 continue;
             if (active.cycleRecorder.SelectGrade(grades[i]))
+            {
                 active.cycleRecorder.RegisterPhase("DISPOSITION_BIN_CONTACT_" + grades[i]);
                 Debug.Log("[OCRA Returns XR] Grade " + grades[i] + " selected at its physical disposition bin.", this);
+            }
             return;
         }
+    }
+
+    void TryConfirmWeightAtHand()
+    {
+        XRHandBoxGrab active = FindActiveGrab();
+        if (active == null || active.held == null || active.cycleRecorder == null) return;
+        Transform scale = FindStationObject(active.held.transform.parent, "Returns digital scale weighing plate");
+        if (scale == null) return;
+
+        // Require the item to be physically held over the scale before confirming.
+        if (Vector3.Distance(active.held.transform.position, scale.position) > .28f)
+            return;
+
+        active.cycleRecorder.RegisterPhase("WEIGHT_CONFIRM");
+        Debug.Log("[OCRA Returns XR] Scale reading confirmation recorded at the weighing plate.", this);
     }
 
     void TryRepackToolContact(Vector3 actingHandPosition)
     {
         XRHandBoxGrab active = FindActiveGrab();
-        if (active == null || active.held == null || active.cycleRecorder == null || handVisual == null)
+        if (active == null || active.held == null || active.cycleRecorder == null)
             return;
         Transform cell = active.held.transform.parent;
-        if (!active.cycleRecorder.SelectedGrade.Equals("A") &&
-            !active.cycleRecorder.SelectedGrade.Equals("B") &&
-            !active.cycleRecorder.SelectedGrade.Equals("C"))
+        if (string.IsNullOrEmpty(active.cycleRecorder.SelectedGrade))
             return;
 
         if (!active.tapePickupRecorded)
@@ -224,6 +246,8 @@ public sealed class XRHandBoxGrab : MonoBehaviour
         held = candidate;
         held.held = true;
         scanConfirmed = false;
+        tapePickupRecorded = false;
+        labelApplyRecorded = false;
         heldBody.linearVelocity = Vector3.zero;
         heldBody.angularVelocity = Vector3.zero;
         heldBody.interpolation = RigidbodyInterpolation.Interpolate;
