@@ -190,10 +190,12 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
             SetXRProxyVisibility(xrActive);
             xrWasActive = xrActive;
         }
-        // Do not disable desktop locomotion merely because a Quest is connected.
-        // Root movement/yaw remain available from keyboard/mouse; XR still owns head
-        // and hand poses and the XR grab path when an HMD is active.
-        SetDesktopArmsVisible(!xrActive);
+        // In the Unity Editor Game view, keep the desktop first-person arms
+        // visible even when Quest Link has activated XR. The editor Game view is
+        // the approval/debug preview; a standalone XR build uses tracked Quest hands.
+        // Without this editor override, XR activation hides the only hands visible
+        // in the Game view and leaves the operator looking at an empty conveyor.
+        SetDesktopArmsVisible(!xrActive || Application.isEditor);
         HandleMouseLook();
         HandleMovement();
         UpdateWalkingMotion();
