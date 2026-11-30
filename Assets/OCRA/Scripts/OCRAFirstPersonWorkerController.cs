@@ -30,7 +30,6 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
     [Header("Manual handling")]
     public float pickReach = 1.15f;
     public float pickConeDegrees = 65f;
-    public Vector3 carryOffset = new Vector3(0f, -0.45f, 0.58f);
     public float reachDuration = 0.38f;
     public float liftDuration = 0.52f;
     public float placeForwardDistance = 0.82f;
@@ -50,6 +49,7 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
     Transform leftArm, rightArm, leftUpperArm, rightUpperArm, leftElbow, rightElbow, leftGlove, rightGlove;
     bool cartonOrientedForScan;
     bool barcodeScanConfirmed;
+    bool weightConfirmed;
     int inspectionTurnCount;
     string currentGrade = "";
     Transform currentCell;
@@ -252,14 +252,13 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         if (heldBox != null)
         {
             if (k.fKey.wasPressedThisFrame && !barcodeScanConfirmed)
-            {
-                barcodeScanConfirmed = true;
-                workCycleRecorder?.RegisterPhase("RETURN_ID_SCAN_CONFIRM");
-                Debug.Log("[OCRA Returns] Return ID scan recorded.", this);
-            }
+                StartCoroutine(ScanReturnIdSequence());
 
             if (k.rKey.wasPressedThisFrame)
                 StartCoroutine(InspectItemTurn());
+
+            if (k.wKey.wasPressedThisFrame && !weightConfirmed)
+                StartCoroutine(WeighItemSequence());
 
             if (k.digit1Key.wasPressedThisFrame) SelectDisposition("A");
             if (k.digit2Key.wasPressedThisFrame) SelectDisposition("B");
@@ -273,7 +272,7 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
                 if (workCycleRecorder != null && workCycleRecorder.IsReadyForPlacement)
                     StartCoroutine(PlaceSequence());
                 else
-                    Debug.Log("[OCRA Returns] Complete scan, three inspection turns, grade and repack/label before releasing to a route bin.", this);
+                    Debug.Log("[OCRA Returns] Complete scan, three inspection turns, weighing, grade and repack/label before placement.", this);
             }
             return;
         }
@@ -282,11 +281,69 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
             StartCoroutine(PickSequence());
     }
 
+    IEnumerator ScanReturnIdSequence()
+    {
+        if (heldBox == null || currentCell == null) yield break;
+        actionBusy = true;
+        Vector3 home = rightGlove.position;
+        Quaternion homeRotation = rightGlove.rotation;
+        Vector3 scannerContact = currentCell.TransformPoint(new Vector3(-.82f, 1.085f, -.30f));
+        Quaternion scannerRotation = Quaternion.LookRotation(workerCamera.transform.forward, Vector3.up);
+        yield return MoveOneHand(rightGlove, scannerContact, scannerRotation, .30f);
+        AnimateFingerCurl(.54f);
+        workCycleRecorder?.RegisterPhase("RETURN_ID_SCAN_CONFIRM");
+        barcodeScanConfirmed = true;
+        yield return MoveOneHand(rightGlove, heldBox.transform.position + Vector3.up * .07f, homeRotation, .28f);
+        rightGlove.SetPositionAndRotation(home, homeRotation);
+        SetHandsForCarry();
+        actionBusy = false;
+    }
+
+    IEnumerator WeighItemSequence()
+    {
+        if (heldBox == null || currentCell == null || !barcodeScanConfirmed || inspectionTurnCount < 3)
+            yield break;
+        actionBusy = true;
+
+        Vector3 inspectionPosition = heldWorkPosition;
+        Quaternion inspectionRotation = heldWorkRotation;
+        Vector3 scalePosition = currentCell.TransformPoint(new Vector3(.48f, 1.09f, -.27f));
+        Quaternion scaleRotation = currentCell.rotation;
+
+        yield return MoveHeldItemToWorkSurface(scalePosition, scaleRotation, .34f);
+        yield return new WaitForSeconds(.70f);
+        workCycleRecorder?.RegisterPhase("WEIGHT_CONFIRM");
+        weightConfirmed = true;
+        yield return MoveHeldItemToWorkSurface(inspectionPosition, inspectionRotation, .34f);
+        actionBusy = false;
+    }
+
+    IEnumerator MoveHeldItemToWorkSurface(Vector3 targetPosition, Quaternion targetRotation, float duration)
+    {
+        if (heldBox == null) yield break;
+        Vector3 startPosition = heldWorkPosition;
+        Quaternion startRotation = heldWorkRotation;
+        float elapsed = 0f;
+        while (elapsed < duration)
+        {
+            elapsed += Time.deltaTime;
+            float blend = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(elapsed / duration));
+            heldWorkPosition = Vector3.Lerp(startPosition, targetPosition, blend);
+            heldWorkRotation = Quaternion.Slerp(startRotation, targetRotation, blend);
+            heldBox.transform.SetPositionAndRotation(heldWorkPosition, heldWorkRotation);
+            SetHandsForCarry();
+            yield return null;
+        }
+        heldWorkPosition = targetPosition;
+        heldWorkRotation = targetRotation;
+        heldBox.transform.SetPositionAndRotation(heldWorkPosition, heldWorkRotation);
+    }
+
     void SelectDisposition(string grade)
     {
-        if (workCycleRecorder == null || !barcodeScanConfirmed || inspectionTurnCount < 3)
+        if (workCycleRecorder == null || !barcodeScanConfirmed || inspectionTurnCount < 3 || !weightConfirmed)
         {
-            Debug.Log("[OCRA Returns] Grading is available after scan and three inspection turns.", this);
+            Debug.Log("[OCRA Returns] Grading is available after scan, three inspection turns and scale confirmation.", this);
             return;
         }
         if (workCycleRecorder.SelectGrade(grade))
@@ -333,7 +390,7 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         Quaternion rightRotation = rightGlove.rotation;
         Vector3 tapePoint = tapeDispenser != null ? tapeDispenser.position + Vector3.up * .10f :
             workerCamera.transform.TransformPoint(new Vector3(.30f, -.30f, .42f));
-        Vector3 labelPoint = labelPrinter != null ? labelPrinter.position + Vector3.up * .08f :
+        Vector3 labelPoint = labelPrinter != null ? labelPrinter.position + Vector3.up * .03f :
             workerCamera.transform.TransformPoint(new Vector3(-.30f, -.28f, .42f));
         Vector3 productTop = heldBox.transform.position + Vector3.up * .07f;
 
@@ -378,6 +435,7 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         actionBusy = true;
         cartonOrientedForScan = false;
         barcodeScanConfirmed = false;
+        weightConfirmed = false;
         inspectionTurnCount = 0;
         currentGrade = "";
         hasWorkSurfaceAnchor = false;
@@ -476,6 +534,7 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         hasWorkSurfaceAnchor = false;
         cartonOrientedForScan = false;
         barcodeScanConfirmed = false;
+        weightConfirmed = false;
         inspectionTurnCount = 0;
         currentGrade = "";
         yield return ReturnHandsToRest(.24f);
@@ -834,7 +893,7 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         float db = b != null ? HorizontalDistance(transform.position, b.transform.position) : float.MaxValue;
         currentCell = da <= db ? a.transform : b.transform;
         tapeDispenser = FindNamedChild(currentCell, "Tape dispenser");
-        labelPrinter = FindNamedChild(currentCell, "Barcode terminal");
+        labelPrinter = FindNamedChild(currentCell, "Label printer output slot");
     }
 
     static Transform FindNamedChild(Transform parent, string name)
