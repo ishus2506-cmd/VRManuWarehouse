@@ -1731,8 +1731,11 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
 
         // Keep both relaxed hands inside the visible lower working field.
         // Fingers hang down at rest instead of pointing vertically out of frame.
-        leftGlove.localPosition = new Vector3(-.145f,-.235f,.56f);
-        rightGlove.localPosition = new Vector3(.145f,-.235f,.56f);
+        // Resting wrists sit within a natural first-person working envelope.
+        // The previous 0.56 m reach stretched both visible sleeves across the
+        // whole workbench even before the operator touched a carton.
+        leftGlove.localPosition = new Vector3(-.14f,-.22f,.40f);
+        rightGlove.localPosition = new Vector3(.14f,-.22f,.40f);
         leftGlove.localRotation = Quaternion.Euler(90f,0f,0f);
         rightGlove.localRotation = Quaternion.Euler(90f,0f,0f);
         leftHandRestLocal = leftGlove.localPosition;
@@ -1949,16 +1952,20 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         Transform forearm, Vector3 wristWorld)
     {
         if (upper == null || elbow == null || forearm == null || workerCamera == null) return;
-        Vector3 shoulder = new Vector3(left ? -.175f : .175f, -.285f, -.075f);
+        // The shoulder starts just below/outside the camera's torso line.
+        // Keep the idle wrist close enough that the first-person sleeves do not
+        // project across the whole bench before the operator begins a reach.
+        Vector3 shoulder = new Vector3(left ? -.16f : .16f, -.27f, -.05f);
         Vector3 shoulderWorld = workerCamera.transform.TransformPoint(shoulder);
-        Vector3 midWorld = Vector3.Lerp(shoulderWorld, wristWorld, .52f);
+        Vector3 midWorld = Vector3.Lerp(shoulderWorld, wristWorld, .50f);
 
-        // A visible elbow bend keeps the arm volume outside the operator's
-        // torso/work surface instead of drawing one straight rod to the wrist.
+        // A compact, anatomically placed elbow bend: move slightly outward,
+        // upward and behind the straight shoulder-to-wrist line. The old 85 mm
+        // lateral AND 85 mm rear offsets made long rigid-looking shoulder poles.
         Vector3 elbowWorld = midWorld
-            + Vector3.up * .035f
-            + workerCamera.transform.right * (left ? -.085f : .085f)
-            - workerCamera.transform.forward * .085f;
+            + Vector3.up * .025f
+            + workerCamera.transform.right * (left ? -.065f : .065f)
+            - workerCamera.transform.forward * .04f;
 
         Vector3 elbowPoint = workerCamera.transform.InverseTransformPoint(elbowWorld);
         Vector3 wrist = workerCamera.transform.InverseTransformPoint(wristWorld);
