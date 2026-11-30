@@ -697,6 +697,8 @@ public class OCRAProductionLineController : MonoBehaviour
         Material toteGreen = MakeMaterial("Restock tote green", new Color(.05f,.36f,.17f));
         Material toteAmber = MakeMaterial("Rework tote amber", new Color(.88f,.42f,.04f));
         Material toteRed = MakeMaterial("Recycle tote red", new Color(.68f,.06f,.045f));
+        // Keep these material references local to this runtime-built station.
+        // All fixture and conveyor calls below use these initialized materials.
         Material workSteel = MakeMaterial("Returns inspection stainless", new Color(.58f,.62f,.64f));
         Material darkSteel = MakeMaterial("Returns fixture dark steel", new Color(.12f,.15f,.18f));
         Material stainless = workSteel;
