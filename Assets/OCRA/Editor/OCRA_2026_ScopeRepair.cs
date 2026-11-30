@@ -7,9 +7,8 @@ using UnityEngine.SceneManagement;
 
 /// <summary>
 /// Scope-limited repair for the OCRA warehouse scene.
-/// The pass preserves the existing process equipment and worker/XR rig; it moves
-/// only the east-side end-cell family into the declared hall envelope, consolidates
-/// route markings, and introduces standard-shape process-wayfinding markers.
+/// Preserves the existing facility and worker/XR rig while replacing the old SKU task
+/// with a physical e-commerce returns inspection, grading and repackaging workcell.
 /// Run after opening OCRA_Manufacturing_Warehouse.unity.
 /// </summary>
 public static class OCRA_2026_ScopeRepair
@@ -34,7 +33,7 @@ public static class OCRA_2026_ScopeRepair
         }
 
         if (!EditorUtility.DisplayDialog("Apply OCRA scope repair",
-            "Repairs the warehouse layout, worker lane, collision setup and process boards. It also enables the commissioning conveyor: rollers animate while running, cartons travel on the line, and START/STOP remains available by mouse. Save a Git backup first.",
+            "Repairs the current warehouse in place: removes obsolete floating calibration/reach markers, adds supported returns-inspection equipment and three disposition bins, updates the desktop worker, and disables the unrelated conveyor carton spawner. It does not rebuild the warehouse. Save a Git backup first.",
             "Apply repair", "Cancel")) return;
 
         Undo.IncrementCurrentGroup();
@@ -495,8 +494,8 @@ public static class OCRA_2026_ScopeRepair
             }
         }
 
-        // Both 5 kg cartons are separate test targets, one per cell. Keep the load
-        // <= 5 kg and configure collision geometry independently of decorative label meshes.
+        // Configure each returns SKU as a separate collidable 0.65 kg study item.
+        // The 5 kg value remains only the user-defined maximum handling-unit constraint.
         foreach (Transform t in factory.GetComponentsInChildren<Transform>(true))
         {
             if (t == null || !t.name.StartsWith("RETURNS_ITEM_0_65KG")) continue;
@@ -520,7 +519,7 @@ public static class OCRA_2026_ScopeRepair
             OCRABox ocra = t.GetComponent<OCRABox>();
             if (ocra == null) ocra = Undo.AddComponent<OCRABox>(t.gameObject);
             Undo.RecordObject(ocra, "Set OCRA carton limit");
-            ocra.massKg = .5f;
+            ocra.massKg = .65f;
         }
     }
 
@@ -631,8 +630,7 @@ public static class OCRA_2026_ScopeRepair
             oldSequenceBoard.gameObject.SetActive(false);
         }
 
-        // The old process-name floor/wall TextMeshes are superseded by the physical
-        // pictogram board. Keep unrelated safety labels and the new rack-aisle ID.
+        // Disable only superseded process TextMeshes. Keep certified safety labels and equipment labels.
         string[] legacyExact = {
             "RECEIVING / INBOUND", "QUALITY INSPECTION", "PICK / COMPONENT FEED",
             "FINISHED GOODS / OUTBOUND", "MANUAL HANDLING CELL  /  5 kg TEST LOAD",
@@ -674,17 +672,25 @@ public static class OCRA_2026_ScopeRepair
                 Undo.DestroyObjectImmediate(t.gameObject);
                 continue;
             }
+            if (t.name == "Lift table scissor support")
+            {
+                Undo.DestroyObjectImmediate(t.gameObject);
+                continue;
+            }
 
             // Existing measurement boundaries and hazard strips were raised 3–6 cm
             // above the slab. Convert them into flush floor tape instead of hovering.
-            if (t.name.StartsWith("OCRA workcell observation boundary") ||
-                t.name == "Keep-clear floor boundary" ||
-                t.name == "Trip hazard floor marker" ||
-                t.name == "Conveyor pinch hazard yellow black floor marking" ||
-                t.name == "Conveyor pinch hazard black stripe" ||
-                t.name == "OCRA operator standing mat")
+            bool floorBoundary = t.name.IndexOf("floor boundary", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+                                 t.name.StartsWith("OCRA workcell observation boundary");
+            bool floorTape = floorBoundary || t.name == "Trip hazard floor marker" ||
+                             t.name == "Conveyor pinch hazard yellow black floor marking" ||
+                             t.name == "Zebra crossing stripe" || t.name == "Yellow hazard hatch" ||
+                             t.name == "Pack conveyor portal warning floor line" ||
+                             t.name == "OCRA operator standing mat" ||
+                             t.name == "Conveyor pinch hazard black stripe";
+            if (floorTape)
             {
-                Undo.RecordObject(t, "Set floor marking flush with slab");
+                Undo.RecordObject(t, "Seat floor marking flush with slab");
                 Vector3 p = t.position;
                 Vector3 scale = t.localScale;
                 if (t.name == "OCRA operator standing mat")
@@ -692,10 +698,16 @@ public static class OCRA_2026_ScopeRepair
                     p.y = .02f;
                     scale.y = .04f;
                 }
+                else if (t.name == "Conveyor pinch hazard black stripe")
+                {
+                    // Black stripe sits just above the yellow floor tape as a thin overlay.
+                    p.y = .018f;
+                    scale.y = .004f;
+                }
                 else
                 {
-                    p.y = .008f;
-                    scale.y = .016f;
+                    p.y = .012f;
+                    scale.y = Mathf.Min(scale.y, .016f);
                 }
                 t.position = p;
                 t.localScale = scale;
@@ -708,7 +720,6 @@ public static class OCRA_2026_ScopeRepair
         Material scanMat = Mat("Returns scanner pad blue", new Color(.035f,.20f,.43f));
         Material inspectMat = Mat("Returns inspection platform stainless", new Color(.50f,.55f,.58f));
         Material scaleMat = Mat("Returns scale platform", new Color(.20f,.23f,.25f));
-        Material greenMat = Mat("Disposition A restock green", new Color(.02f,.40f,.17f));
         Material amberMat = Mat("Disposition B refurbishment amber", new Color(.95f,.48f,.025f));
         Material redMat = Mat("Disposition C quarantine red", new Color(.66f,.035f,.025f));
         Material lightMat = Mat("Returns station white label", new Color(.94f,.94f,.90f));
@@ -721,6 +732,10 @@ public static class OCRA_2026_ScopeRepair
 
             Transform oldRoot = cell.Find("OCRA_RETURNS_FIXTURES");
             if (oldRoot != null) Undo.DestroyObjectImmediate(oldRoot.gameObject);
+            Transform oldRefurbishment = cell.Find("REFURBISHMENT_BIN");
+            if (oldRefurbishment != null) Undo.DestroyObjectImmediate(oldRefurbishment.gameObject);
+            Transform oldQuarantine = cell.Find("QUARANTINE_BIN");
+            if (oldQuarantine != null) Undo.DestroyObjectImmediate(oldQuarantine.gameObject);
             GameObject fixtureRootObject = new GameObject("OCRA_RETURNS_FIXTURES");
             Undo.RegisterCreatedObjectUndo(fixtureRootObject, "Create returns workcell fixtures");
             Transform fixtureRoot = fixtureRootObject.transform;
@@ -781,6 +796,23 @@ public static class OCRA_2026_ScopeRepair
                 new Vector3(-.82f,1.53f,-.30f), new Vector3(.065f,.055f,.065f), lightMat, fixtureRoot);
             CreateCellBox(cell, "Label printer output slot", new Vector3(-.82f,1.19f,-.22f),
                 new Vector3(.24f,.025f,.10f), dark, fixtureRoot);
+
+            // Raised source and A-restock stands are supported all the way to the slab.
+            // Remove the obsolete single scissor prop (handled in marker cleanup) and use
+            // four grounded legs per stand so there is no visible unsupported gap.
+            foreach (float standX in new float[] { -1.35f, 1.35f })
+            {
+                foreach (float dx in new float[] { -.34f, .34f })
+                foreach (float dz in new float[] { -.34f, .34f })
+                {
+                    CreateCellBox(cell, "Returns lift stand support leg",
+                        new Vector3(standX + dx, .355f, dz),
+                        new Vector3(.065f, .71f, .065f), inspectMat, fixtureRoot);
+                    CreateCellBox(cell, "Returns lift stand anchor foot",
+                        new Vector3(standX + dx, .025f, dz),
+                        new Vector3(.14f, .05f, .14f), dark, fixtureRoot);
+                }
+            }
 
             // Grade B/C trays stand on a raised side return rack. Their dimensions and
             // scale preserve the same 4 x 3 SKU slot grid as the restock tote (grade A).
@@ -956,7 +988,7 @@ public static class OCRA_2026_ScopeRepair
             else if (rb.mass > MaxManualLoadKg + .001f)
                 Debug.LogWarning("[OCRA 2026] Pick unit exceeds the 5 kg manual-load maximum.", t);
             else if (rb.mass > 0.65f + .001f)
-                Debug.LogWarning("[OCRA 2026] Light-SKU study item differs from its 0.5 kg target mass.", t);
+                Debug.LogWarning("[OCRA 2026] Light-SKU study item differs from its 0.65 kg modelling mass.", t);
         }
     }
 
