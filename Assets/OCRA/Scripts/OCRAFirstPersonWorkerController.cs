@@ -123,6 +123,11 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         var lp = workerCamera.transform.localPosition; lp.y = standingCameraHeight; workerCamera.transform.localPosition = lp;
         cameraBaseLocalPosition = workerCamera.transform.localPosition;
         CreateDesktopArms();
+        // The legacy per-hand grab scripts implement unrestricted pick-and-drop.
+        // Disable them so the shared returns task state machine owns Quest releases.
+        foreach (XRHandBoxGrab legacyGrab in FindObjectsByType<XRHandBoxGrab>(FindObjectsSortMode.None))
+            if (legacyGrab != null) legacyGrab.enabled = false;
+
         OCRAExposureMonitor exposure = FindFirstObjectByType<OCRAExposureMonitor>();
         if (exposure != null)
         {
