@@ -33,7 +33,7 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
     [Header("Manual handling")]
     public float pickReach = 1.8f;
     public float pickConeDegrees = 65f;
-    public Vector3 carryOffset = new Vector3(0f, -0.16f, 0.36f);
+    public Vector3 carryOffset = new Vector3(0f, -0.28f, 0.72f);
     public float reachDuration = 0.38f;
     public float liftDuration = 0.52f;
     public float placeForwardDistance = 0.82f;
@@ -107,8 +107,8 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         // The checked-in scene serializes the old 1.15 m reach and low carry pose,
         // so raise these legacy overrides to the current packing-cell setup.
         pickReach = Mathf.Max(pickReach, 1.8f);
-        if (carryOffset.y < -.32f || carryOffset.z > .62f || carryOffset.z < .30f)
-            carryOffset = new Vector3(0f, -.16f, .36f);
+        if (carryOffset.y < -.45f || carryOffset.z < .55f || carryOffset.z > .90f)
+            carryOffset = new Vector3(0f, -.28f, .72f);
 
         // The warehouse scene was saved with FreezeRotationX/Y/Z (112). That prevents
         // the worker root from yawing. Keep it upright, but explicitly allow Y rotation.
@@ -476,10 +476,15 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         heldBody = candidate.GetComponent<Rigidbody>();
         if (heldBody != null)
         {
-            heldBody.linearVelocity = Vector3.zero;
-            heldBody.angularVelocity = Vector3.zero;
+            if (!heldBody.isKinematic)
+            {
+                heldBody.linearVelocity = Vector3.zero;
+                heldBody.angularVelocity = Vector3.zero;
+            }
             heldBody.isKinematic = true;
-            heldBody.detectCollisions = true;
+            // A carried item is controlled by the hand anchor, not by collision
+            // resolution against the source tote, table edge or player capsule.
+            heldBody.detectCollisions = false;
         }
         candidate.held = true;
         candidate.availableForPicking = false;
@@ -542,13 +547,13 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         placed.held = false;
         if (heldBody != null)
         {
-            heldBody.linearVelocity = Vector3.zero;
-            heldBody.angularVelocity = Vector3.zero;
             heldBody.isKinematic = false;
+            heldBody.detectCollisions = true;
             heldBody.constraints |= RigidbodyConstraints.FreezeRotationX |
                                     RigidbodyConstraints.FreezeRotationY |
                                     RigidbodyConstraints.FreezeRotationZ;
-            heldBody.detectCollisions = true;
+            heldBody.linearVelocity = Vector3.zero;
+            heldBody.angularVelocity = Vector3.zero;
         }
         if (returnsStage == 0)
         {
@@ -732,10 +737,13 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         heldBody = heldBox.GetComponent<Rigidbody>();
         if (heldBody != null)
         {
-            heldBody.linearVelocity = Vector3.zero;
-            heldBody.angularVelocity = Vector3.zero;
+            if (!heldBody.isKinematic)
+            {
+                heldBody.linearVelocity = Vector3.zero;
+                heldBody.angularVelocity = Vector3.zero;
+            }
             heldBody.isKinematic = true;
-            heldBody.detectCollisions = true;
+            heldBody.detectCollisions = false;
         }
         heldBox.held = true;
         heldBox.availableForPicking = false;
@@ -804,6 +812,8 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         {
             heldBody.position = target;
             heldBody.rotation = endRot;
+            heldBody.isKinematic = false;
+            heldBody.detectCollisions = true;
             heldBody.linearVelocity = Vector3.zero;
             heldBody.angularVelocity = Vector3.zero;
         }
@@ -942,13 +952,10 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         Vector3 outward = productRight * (left ? -1f : 1f);
         float halfWidth = Mathf.Abs(productRight.x) * bounds.extents.x
                         + Mathf.Abs(productRight.z) * bounds.extents.z;
-        const float palmHalfThickness = .008f;
-        const float contactClearance = .002f;
-        position = bounds.center + outward * (halfWidth + palmHalfThickness + contactClearance);
+        // The mitten's local Y thickness is 70 mm; place its centre so the
+        // inner surface meets the carton side with a 3 mm visual clearance.
+        position = bounds.center + outward * (halfWidth + .038f);
         position.y = bounds.center.y;
-        // Fingers run along the product's long face; palm local -Y faces inward
-        // toward the carton. This keeps the thumb and fingers wrapped around the
-        // carton edge instead of pointing vertically or away from the grip.
         Vector3 fingerDirection = Vector3.ProjectOnPlane(box.transform.forward, Vector3.up).normalized;
         if (fingerDirection.sqrMagnitude < .001f) fingerDirection = Vector3.forward;
         rotation = Quaternion.LookRotation(fingerDirection, outward);
@@ -1014,40 +1021,12 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
     void SetHeldPose(Vector3 position, Quaternion rotation)
     {
         if (heldBox == null) return;
-        // A kinematic Rigidbody moved through MovePosition participates in the
-        // physics solver; keep its collider enabled so static fixtures block it.
-        if (heldBody != null && heldBody.isKinematic)
-        {
-            Vector3 current = heldBox.transform.position;
-            Vector3 delta = position - current;
-            float distance = delta.magnitude;
-            if (distance > .0001f)
-            {
-                BoxCollider boxCollider = heldBox.GetComponent<BoxCollider>();
-                Vector3 halfExtents = boxCollider != null
-                    ? Vector3.Scale(boxCollider.size * .5f, heldBox.transform.lossyScale) * .94f
-                    : GetBoxBounds(heldBox).extents * .94f;
-                RaycastHit[] hits = Physics.BoxCastAll(current, halfExtents, delta / distance,
-                    heldBox.transform.rotation, distance + .01f, Physics.DefaultRaycastLayers,
-                    QueryTriggerInteraction.Ignore);
-                float safeDistance = distance;
-                foreach (RaycastHit hit in hits)
-                {
-                    if (hit.collider == null) continue;
-                    Transform hitTransform = hit.collider.transform;
-                    if (hitTransform == heldBox.transform || hitTransform.IsChildOf(heldBox.transform) ||
-                        hitTransform == transform || hitTransform.IsChildOf(transform)) continue;
-                    if (hit.distance < safeDistance) safeDistance = Mathf.Max(0f, hit.distance - .012f);
-                }
-                position = current + (delta / distance) * safeDistance;
-            }
-            heldBody.MovePosition(position);
-            heldBody.MoveRotation(rotation);
-        }
-        else
-        {
-            heldBox.transform.SetPositionAndRotation(position,rotation);
-        }
+        // While held, the product is a hand-controlled object. Do not BoxCast it
+        // against the bench/tote: the cast used to stop halfway through obstacles,
+        // visually slicing the carton and pulling the hands away from it.
+        heldBox.transform.SetPositionAndRotation(position, rotation);
+        if (heldBody != null && !heldBody.isKinematic)
+            heldBody.isKinematic = true;
     }
 
     void SetHandsForCarry()
@@ -1112,45 +1091,17 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
 
     Transform CreateGlove(string name, Transform parent, bool isLeft)
     {
-        GameObject hand = new GameObject(name);
+        // One continuous mitten-shaped hand mesh. The previous procedural
+        // segmented fingers separated visually at this scale and looked like
+        // loose black rods instead of a worker's hands.
+        GameObject hand = GameObject.CreatePrimitive(PrimitiveType.Capsule);
+        hand.name = name;
         hand.transform.SetParent(parent, false);
-
-        // Palm plane is local X-Z; local -Y is the carton-contacting surface.
-        CreateEllipsoid("Glove_Palm", hand.transform,
-            new Vector3(0f,0f,.004f), new Vector3(.070f,.022f,.080f), gloveMat);
-
-        // Four fingers are curved around the carton-facing edge rather than straight rods.
-        float[] xOffsets = { -.030f, -.010f, .010f, .030f };
-        float[] lengths = { .072f, .082f, .080f, .068f };
-        for (int i=0;i<4;i++)
-        {
-            float x=xOffsets[i], len=lengths[i];
-            Vector3 p0=new Vector3(x,-.002f,.040f);
-            Vector3 p1=new Vector3(x*1.04f,-.004f,.040f+len*.38f);
-            Vector3 p2=new Vector3(x*1.08f,-.012f,.040f+len*.62f);
-            Vector3 p3=new Vector3(x*1.06f,-.024f,.040f+len*.68f);
-            CreateTaperedFinger(hand.transform,"Finger_"+i+"_proximal",p0,p1,.0105f,.0095f,gloveMat);
-            CreateTaperedFinger(hand.transform,"Finger_"+i+"_middle",p1,p2,.0095f,.0080f,gloveMat);
-            CreateTaperedFinger(hand.transform,"Finger_"+i+"_curl",p2,p3,.0080f,.0065f,gloveMat);
-            CreateEllipsoid("Finger_"+i+"_grip_pad",hand.transform,
-                new Vector3(x*1.06f,-.023f,.055f+len*.76f),
-                new Vector3(.008f,.003f,.009f),gloveDetailMat);
-        }
-
-        // Opposing thumb bends across the carton-facing edge to retain the grip.
-        float side = isLeft ? -1f : 1f;
-        Vector3 thumb0=new Vector3(side*.052f,-.001f,.012f);
-        Vector3 thumb1=new Vector3(side*.078f,-.006f,.043f);
-        Vector3 thumb2=new Vector3(side*.064f,-.019f,.067f);
-        CreateTaperedFinger(hand.transform,"Thumb_base",thumb0,thumb1,.014f,.011f,gloveMat);
-        CreateTaperedFinger(hand.transform,"Thumb_curl",thumb1,thumb2,.011f,.008f,gloveMat);
-
-        GameObject cuff = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-        cuff.name="Wrist_Cuff"; cuff.transform.SetParent(hand.transform,false);
-        cuff.transform.localPosition=new Vector3(0f,0f,-.070f);
-        cuff.transform.localRotation=Quaternion.Euler(90f,0f,0f);
-        cuff.transform.localScale=new Vector3(.070f,.020f,.070f);
-        RemoveCollider(cuff); cuff.GetComponent<Renderer>().sharedMaterial=gloveDetailMat;
+        hand.transform.localPosition = Vector3.zero;
+        hand.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+        hand.transform.localScale = new Vector3(.090f, .070f, .155f);
+        RemoveCollider(hand);
+        hand.GetComponent<Renderer>().sharedMaterial = gloveMat;
         return hand.transform;
     }
 
