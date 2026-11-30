@@ -25,6 +25,7 @@ public sealed class OCRAQuestHandArticulation : MonoBehaviour
     readonly Collider[] overlapBuffer = new Collider[24];
     [Range(.01f, .08f)] public float palmContactRadius = .034f;
     [Range(.004f, .02f)] public float fingertipContactRadius = .010f;
+    [Range(.004f, .02f)] public float fingerSegmentContactRadius = .008f;
     [Range(.04f, .24f)] public float maximumVisualContactCorrection = .16f;
     Transform palm;
     Transform forearm;
@@ -179,7 +180,24 @@ public sealed class OCRAQuestHandArticulation : MonoBehaviour
         for (int i = 0; i < fingerTips.Length; i++)
         {
             Transform tip = fingerTips[i];
-            if (tip == null) continue;
+            Transform[] joints = fingerJoints[i];
+            if (tip == null || joints == null) continue;
+
+            // Sample every phalanx midpoint as well as the fingertip. This
+            // approximates the swept volume of each articulated digit without
+            // adding rigidbodies or physical joints to tracked controller bones.
+            for (int j = 0; j < joints.Length; j++)
+            {
+                Vector3 segmentStart = joints[j].position;
+                Vector3 segmentEnd = j + 1 < joints.Length
+                    ? joints[j + 1].position : tip.position;
+                Vector3 midpoint = (segmentStart + segmentEnd) * .5f;
+                Vector3 localMidpoint = visualRoot.InverseTransformPoint(midpoint);
+                if (SphereBlocked(rootPosition + rootRotation * localMidpoint,
+                    fingerSegmentContactRadius))
+                    return true;
+            }
+
             Vector3 localTip = visualRoot.InverseTransformPoint(tip.position);
             if (SphereBlocked(rootPosition + rootRotation * localTip, fingertipContactRadius))
                 return true;
