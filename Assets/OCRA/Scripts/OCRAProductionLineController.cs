@@ -977,7 +977,9 @@ public class OCRAProductionLineController : MonoBehaviour
                 GameObject roller = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
                 roller.name = "Returns disposition spur steel roller";
                 roller.transform.position = new Vector3(x,.69f,z);
-                roller.transform.rotation = Quaternion.FromToRotation(Vector3.up,Vector3.right);
+                // Disposition spurs carry cartons along +X. Rollers must
+                // therefore have their axes across Z, perpendicular to travel.
+                roller.transform.rotation = Quaternion.FromToRotation(Vector3.up,Vector3.forward);
                 roller.transform.localScale = new Vector3(.075f,.23f,.075f);
                 roller.GetComponent<Renderer>().sharedMaterial = rollerMaterial;
             }
@@ -1059,8 +1061,12 @@ public class OCRAProductionLineController : MonoBehaviour
             new Vector3(width,.06f,depth), material);
         CreateLinePart(transform, name + "_LEFT", floorCentre + new Vector3(-sideX,wallY,0),
             new Vector3(.04f,wallHeight,depth), material);
-        CreateLinePart(transform, name + "_RIGHT", floorCentre + new Vector3(sideX,wallY,0),
-            new Vector3(.04f,wallHeight,depth), material);
+        // Output totes discharge onto the adjacent powered spur toward +X.
+        // Leaving the discharge face open prevents the scripted belt hand-off
+        // from trying to push a carton through a solid tote wall.
+        if (incoming)
+            CreateLinePart(transform, name + "_RIGHT", floorCentre + new Vector3(sideX,wallY,0),
+                new Vector3(.04f,wallHeight,depth), material);
         CreateLinePart(transform, name + "_BACK", floorCentre + new Vector3(0,wallY,backZ),
             new Vector3(width,wallHeight,.04f), material);
     }
