@@ -946,9 +946,12 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         const float contactClearance = .002f;
         position = bounds.center + outward * (halfWidth + palmHalfThickness + contactClearance);
         position.y = bounds.center.y;
-        // The palm's inward-facing side contacts the carton; fingers curl over
-        // the broad face. The wrist remains at the product, not at camera range.
-        rotation = Quaternion.LookRotation(Vector3.up, outward);
+        // Fingers run along the product's long face; palm local -Y faces inward
+        // toward the carton. This keeps the thumb and fingers wrapped around the
+        // carton edge instead of pointing vertically or away from the grip.
+        Vector3 fingerDirection = Vector3.ProjectOnPlane(box.transform.forward, Vector3.up).normalized;
+        if (fingerDirection.sqrMagnitude < .001f) fingerDirection = Vector3.forward;
+        rotation = Quaternion.LookRotation(fingerDirection, outward);
     }
 
     Bounds GetBoxBounds(OCRABox box)
