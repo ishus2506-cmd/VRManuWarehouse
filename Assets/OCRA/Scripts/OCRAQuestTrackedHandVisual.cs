@@ -19,6 +19,7 @@ public sealed class OCRAQuestTrackedHandVisual : MonoBehaviour
 
     static readonly XRHandJointID[][] Chains =
     {
+        new[] { XRHandJointID.Wrist, XRHandJointID.Palm },
         new[] { XRHandJointID.ThumbMetacarpal, XRHandJointID.ThumbProximal, XRHandJointID.ThumbDistal, XRHandJointID.ThumbTip },
         new[] { XRHandJointID.IndexMetacarpal, XRHandJointID.IndexProximal, XRHandJointID.IndexIntermediate, XRHandJointID.IndexDistal, XRHandJointID.IndexTip },
         new[] { XRHandJointID.MiddleMetacarpal, XRHandJointID.MiddleProximal, XRHandJointID.MiddleIntermediate, XRHandJointID.MiddleDistal, XRHandJointID.MiddleTip },
@@ -37,6 +38,7 @@ public sealed class OCRAQuestTrackedHandVisual : MonoBehaviour
     };
 
     readonly List<XRHandSubsystem> subsystems = new List<XRHandSubsystem>();
+    static readonly List<XRHandSubsystem> pinchSubsystems = new List<XRHandSubsystem>();
     readonly Dictionary<XRHandJointID, Transform> jointVisuals = new Dictionary<XRHandJointID, Transform>();
     readonly List<Transform> boneVisuals = new List<Transform>();
     Material handMaterial;
@@ -86,7 +88,9 @@ public sealed class OCRAQuestTrackedHandVisual : MonoBehaviour
             GameObject marker = GameObject.CreatePrimitive(PrimitiveType.Sphere);
             marker.name = id.ToString();
             marker.transform.SetParent(root, false);
-            marker.transform.localScale = Vector3.one * (id == XRHandJointID.Palm ? palmRadius * 2f : fingerBoneRadius * 1.65f);
+            marker.transform.localScale = id == XRHandJointID.Palm
+                ? new Vector3(.075f, .018f, .09f)
+                : Vector3.one * (id == XRHandJointID.Wrist ? palmRadius * 1.5f : fingerBoneRadius * 1.65f);
             MakeVisual(marker, jointMaterial);
             jointVisuals[id] = marker.transform;
         }
@@ -125,9 +129,9 @@ public sealed class OCRAQuestTrackedHandVisual : MonoBehaviour
 
     public static float GetPinchAmount(bool left, XRHandJointID fingerTip)
     {
-        var active = new List<XRHandSubsystem>();
-        SubsystemManager.GetSubsystems(active);
-        foreach (XRHandSubsystem subsystem in active)
+        pinchSubsystems.Clear();
+        SubsystemManager.GetSubsystems(pinchSubsystems);
+        foreach (XRHandSubsystem subsystem in pinchSubsystems)
         {
             if (subsystem == null || !subsystem.running) continue;
             XRHand hand = left ? subsystem.leftHand : subsystem.rightHand;
