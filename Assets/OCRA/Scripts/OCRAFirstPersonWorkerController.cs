@@ -1060,46 +1060,44 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
     {
         if (workerCamera == null) return null;
 
-        // Require the operator to aim directly at the carton. This prevents
-        // selecting a different carton elsewhere in the tote or through equipment.
-        Ray ray = new Ray(workerCamera.transform.position, workerCamera.transform.forward);
-        RaycastHit[] hits = Physics.RaycastAll(ray, pickReach, Physics.DefaultRaycastLayers,
-            QueryTriggerInteraction.Ignore);
-        System.Array.Sort(hits, (a, b) => a.distance.CompareTo(b.distance));
+        // Only actual OCRABox study cartons are pickable. The generated 5 kg
+        // cartons live in the two manual packing-cell infeed totes (x about
+        // 2.65 m and 8.65 m); they are NOT the pallet cartons at x < -5.7 m.
+        // Do not filter by receiving-area coordinates: that excluded every
+        // instrumented carton in the active workstation.
+        Vector3 origin = workerCamera.transform.position;
+        Vector3 forward = workerCamera.transform.forward;
+        OCRABox[] candidates = FindObjectsByType<OCRABox>(FindObjectsSortMode.None);
+        OCRABox best = null;
+        float bestScore = float.PositiveInfinity;
 
-        foreach (RaycastHit hit in hits)
+        foreach (OCRABox item in candidates)
         {
-            if (hit.collider == null || hit.collider.isTrigger) continue;
-            Transform hitTransform = hit.collider.transform;
-            if (hitTransform == transform || hitTransform.IsChildOf(transform)) continue;
-
-            OCRABox item = hit.collider.GetComponentInParent<OCRABox>();
-            // The first solid object is authoritative: a tote rim, bench or guard
-            // must occlude the carton rather than allowing a remote pickup.
-            if (item == null) return null;
-            if (!item.gameObject.activeInHierarchy || item.held ||
-                !item.availableForPicking || item.processed) return null;
-            if (returnsStage == 4 && item != activeReturnItem) return null;
-            if (returnsStage != 0 && returnsStage != 4) return null;
-
-            // Incoming returns are staged on the inbound pallet at the west
-            // receiving area. After inspection, the same identified item is
-            // carried to one of the disposition totes; it is no longer infeed stock.
-            if (returnsStage == 0 && item.transform.position.x > -5.7f) return null;
-            if (returnsStage == 4 && item != activeReturnItem) return null;
+            if (item == null || !item.gameObject.activeInHierarchy ||
+                item.held || !item.availableForPicking || item.processed)
+                continue;
+            if (returnsStage == 4 && item != activeReturnItem) continue;
+            if (returnsStage != 0 && returnsStage != 4) continue;
 
             Bounds bounds = GetBoxBounds(item);
-            Vector3 leftShoulder = workerCamera.transform.TransformPoint(new Vector3(-.19f, -.16f, .04f));
-            Vector3 rightShoulder = workerCamera.transform.TransformPoint(new Vector3(.19f, -.16f, .04f));
-            Vector3 leftContact = bounds.ClosestPoint(leftShoulder);
-            Vector3 rightContact = bounds.ClosestPoint(rightShoulder);
-            if (Vector3.Distance(leftShoulder, leftContact) > 1.05f ||
-                Vector3.Distance(rightShoulder, rightContact) > 1.05f)
-                return null;
+            Vector3 closest = bounds.ClosestPoint(origin);
+            Vector3 toItem = closest - origin;
+            float distance = toItem.magnitude;
+            if (distance < .12f || distance > pickReach) continue;
 
-            return item;
+            float angle = Vector3.Angle(forward, toItem);
+            if (angle > pickConeDegrees * .5f) continue;
+
+            // Prefer the item closest to the centre of view, while allowing
+            // a little aiming tolerance so the carton is reliably selectable.
+            float score = distance + angle * .0125f;
+            if (score < bestScore)
+            {
+                bestScore = score;
+                best = item;
+            }
         }
-        return null;
+        return best;
     }
 
     void UpdateHeldBox()
