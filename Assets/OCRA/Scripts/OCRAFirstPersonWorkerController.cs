@@ -397,6 +397,7 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         selectedDisposition = value;
         returnsStage = 4;
         activeReturnItem.disposition = value;
+        activeReturnItem.availableForPicking = true;
         workCycleRecorder?.RegisterPhase(value == 0 ? "DISPOSITION_RESTOCK" :
             value == 1 ? "DISPOSITION_REWORK" : "DISPOSITION_RECYCLE");
         Debug.Log("[Returns] Disposition selected: " +
@@ -769,6 +770,29 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         // physics solver; keep its collider enabled so static fixtures block it.
         if (heldBody != null && heldBody.isKinematic)
         {
+            Vector3 current = heldBox.transform.position;
+            Vector3 delta = position - current;
+            float distance = delta.magnitude;
+            if (distance > .0001f)
+            {
+                BoxCollider boxCollider = heldBox.GetComponent<BoxCollider>();
+                Vector3 halfExtents = boxCollider != null
+                    ? Vector3.Scale(boxCollider.size * .5f, heldBox.transform.lossyScale) * .94f
+                    : GetBoxBounds(heldBox).extents * .94f;
+                RaycastHit[] hits = Physics.BoxCastAll(current, halfExtents, delta / distance,
+                    heldBox.transform.rotation, distance + .01f, Physics.DefaultRaycastLayers,
+                    QueryTriggerInteraction.Ignore);
+                float safeDistance = distance;
+                foreach (RaycastHit hit in hits)
+                {
+                    if (hit.collider == null) continue;
+                    Transform hitTransform = hit.collider.transform;
+                    if (hitTransform == heldBox.transform || hitTransform.IsChildOf(heldBox.transform) ||
+                        hitTransform == transform || hitTransform.IsChildOf(transform)) continue;
+                    if (hit.distance < safeDistance) safeDistance = Mathf.Max(0f, hit.distance - .012f);
+                }
+                position = current + (delta / distance) * safeDistance;
+            }
             heldBody.MovePosition(position);
             heldBody.MoveRotation(rotation);
         }
