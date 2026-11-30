@@ -121,49 +121,38 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
 
     void HandleMouseLook()
     {
-        var mouse = Mouse.current;
+        Mouse mouse = Mouse.current;
         if (mouse == null) return;
 
-        var keyboard = Keyboard.current;
+        Keyboard keyboard = Keyboard.current;
         if (keyboard != null && keyboard.escapeKey.wasPressedThisFrame)
         {
-            suppressRightMouseLookUntilRelease = mouse.rightButton.isPressed;
             rightMouseLookActive = false;
+            suppressRightMouseLookUntilRelease = false;
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;
             return;
         }
 
-        // Right mouse is reserved for worker look; left click remains free for normal Unity use.
-        if (suppressRightMouseLookUntilRelease)
+        // Click once inside the Game view to capture the pointer. While captured,
+        // mouse motion continuously turns the worker; no right-button hold is needed.
+        // Escape releases the pointer so the Editor can be used normally.
+        if (Cursor.lockState != CursorLockMode.Locked)
         {
-            if (!mouse.rightButton.isPressed)
-                suppressRightMouseLookUntilRelease = false;
-            return;
-        }
-
-        if (!mouse.rightButton.isPressed)
-        {
-            if (rightMouseLookActive)
+            if (mouse.leftButton.wasPressedThisFrame || mouse.rightButton.wasPressedThisFrame)
             {
-                rightMouseLookActive = false;
-                Cursor.lockState = CursorLockMode.None;
-                Cursor.visible = true;
+                Cursor.lockState = CursorLockMode.Locked;
+                Cursor.visible = false;
+                rightMouseLookActive = true;
             }
             return;
         }
 
-        if (!rightMouseLookActive)
-        {
-            rightMouseLookActive = true;
-            Cursor.lockState = CursorLockMode.Locked;
-            Cursor.visible = false;
-        }
+        Vector2 delta = mouse.delta.ReadValue();
+        if (delta.sqrMagnitude < .000001f) return;
 
-        if (Cursor.lockState != CursorLockMode.Locked) return;
-        Vector2 d = mouse.delta.ReadValue() * mouseSensitivity;
-        transform.Rotate(0f, d.x, 0f, Space.World);
-        pitch = Mathf.Clamp(pitch - d.y, -78f, 78f);
+        transform.Rotate(0f, delta.x * mouseSensitivity, 0f, Space.World);
+        pitch = Mathf.Clamp(pitch - delta.y * mouseSensitivity, -78f, 78f);
         workerCamera.transform.localRotation = Quaternion.Euler(pitch, 0f, 0f);
     }
 
