@@ -203,8 +203,6 @@ public sealed class OCRAQuestTrackedHandVisual : MonoBehaviour
                 trackingOrigin != null ? trackingOrigin.rotation * pose.rotation : pose.rotation);
         }
 
-        ResolveJointPenetration();
-
         int boneIndex = 0;
         foreach (XRHandJointID[] chain in Chains)
         {
@@ -233,6 +231,7 @@ public sealed class OCRAQuestTrackedHandVisual : MonoBehaviour
                 bone.localScale = new Vector3(fingerBoneRadius * 1.55f, length * .5f + fingerBoneRadius * .25f, fingerBoneRadius * 1.55f);
             }
         }
+        ResolveJointPenetration();
     }
 
     void ResolveJointPenetration()
