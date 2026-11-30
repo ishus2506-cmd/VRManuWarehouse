@@ -33,6 +33,7 @@ public class OCRAProductionLineController : MonoBehaviour
     public bool emergencyStopped;
     public int acceptedCount;
     public int rejectedCount;
+    public int reworkCount;
     public int inTransitCount;
     public int commissioningTestCount;
 
@@ -44,6 +45,7 @@ public class OCRAProductionLineController : MonoBehaviour
         public bool reject;
         public bool inspected;
         public bool commissioningTest;
+        public int disposition = -1;
     }
 
     readonly List<Carton> cartons = new List<Carton>();
@@ -57,6 +59,7 @@ public class OCRAProductionLineController : MonoBehaviour
     int returnsProductsCreated;
     const int MaxReturnsProductsPerSession = 24;
     Material passMaterial;
+    Material reworkMaterial;
     Material rejectMaterial;
     float nextAutoSpawn;
     Transform controlsRoot;
@@ -68,6 +71,7 @@ public class OCRAProductionLineController : MonoBehaviour
     {
         cartonMaterial = MakeMaterial("Runtime corrugated carton", new Color(0.55f, 0.34f, 0.18f));
         passMaterial = MakeMaterial("Runtime accepted status", new Color(0.10f, 0.55f, 0.20f));
+        reworkMaterial = MakeMaterial("Runtime rework status", new Color(0.95f, 0.48f, 0.04f));
         rejectMaterial = MakeMaterial("Runtime rejected status", new Color(0.78f, 0.08f, 0.06f));
         // The operator starts each batch from the physical panel. Do not silently
         // begin a remote feed or leave a 3-second gap before the first carton.
@@ -179,16 +183,28 @@ public class OCRAProductionLineController : MonoBehaviour
                 c.next++;
                 // The X-ray point is an inspection decision checkpoint. The result is
                 // explicitly selected by the commissioning operator, never fabricated.
-                if (!c.inspected && Vector3.Distance(target, xrayPoint) < 0.05f)
+                Vector3 targetXZ = new Vector3(target.x,0f,target.z);
+                Vector3 xrayXZ = new Vector3(xrayPoint.x,0f,xrayPoint.z);
+                if (!c.inspected && Vector3.Distance(targetXZ,xrayXZ) < 0.05f)
                 {
                     c.inspected = true;
-                    c.go.GetComponent<Renderer>().material = c.reject ? rejectMaterial : passMaterial;
+                    Renderer productRenderer = c.go.GetComponent<Renderer>();
+                    if (productRenderer != null)
+                    {
+                        if (c.disposition == 0) productRenderer.material = passMaterial;
+                        else if (c.disposition == 1) productRenderer.material = reworkMaterial;
+                        else productRenderer.material = rejectMaterial;
+                    }
                 }
                 if (c.next >= c.route.Count)
                 {
                     if (c.commissioningTest)
                         commissioningTestCount++;
-                    else if (c.reject)
+                    else if (c.disposition == 0)
+                        acceptedCount++;
+                    else if (c.disposition == 1)
+                        reworkCount++;
+                    else if (c.disposition == 2 || c.reject)
                         rejectedCount++;
                     else
                         acceptedCount++;
@@ -867,7 +883,8 @@ public class OCRAProductionLineController : MonoBehaviour
             next = 0,
             reject = disposition == 2,
             inspected = false,
-            commissioningTest = false
+            commissioningTest = false,
+            disposition = disposition
         });
         SpawnNextReturnProduct();
         Debug.Log("[Returns workflow] " + item.returnId + " disposition=" +
