@@ -744,12 +744,61 @@ public class OCRAProductionLineController : MonoBehaviour
         CreateReturnsTote("RETURNS_RESTOCK_TOTE", new Vector3(-3.98f,.99f,-7.48f), toteGreen);
         CreateReturnsTote("RETURNS_REWORK_TOTE", new Vector3(-3.98f,.99f,-7.00f), toteAmber);
         CreateReturnsTote("RETURNS_RECYCLE_TOTE", new Vector3(-3.98f,.99f,-6.52f), toteRed);
+        BuildReturnsPhysicalSignage(darkSteel, workSteel, toteBlue, toteGreen, toteAmber, toteRed);
         BuildReturnsTransferConveyor(workSteel, darkSteel);
         BuildReworkDispositionBranch();
 
         // Four small electrical/electromechanical returned products. Mass and
         // functional outcome are explicit experimental inputs, not inferred OCRA limits.
         for (int i = 0; i < 4; i++) SpawnNextReturnProduct();
+    }
+
+    void BuildReturnsPhysicalSignage(Material darkSteel, Material stainless,
+        Material incomingBlue, Material restockGreen, Material reworkAmber, Material recycleRed)
+    {
+        // Fixed, readable signs are mounted to the bench fascia and tote fronts.
+        // No screen-space instructions or floating labels are used.
+        if (GameObject.Find("RETURNS_PHYSICAL_PROCESS_SIGN") == null)
+        {
+            CreateLinePart(transform, "RETURNS_PHYSICAL_PROCESS_SIGN",
+                new Vector3(-5.0f, 1.48f, -6.34f),
+                new Vector3(2.75f, .66f, .075f), darkSteel);
+            GameObject textObject = new GameObject("RETURNS_PHYSICAL_PROCESS_SIGN_TEXT");
+            textObject.transform.position = new Vector3(-5.0f, 1.48f, -6.295f);
+            textObject.transform.rotation = Quaternion.identity;
+            TextMesh text = textObject.AddComponent<TextMesh>();
+            text.text = "RETURNS INSPECTION\n1  WEIGH  /  VISUAL CHECK\n2  CONNECT TEST LEADS  /  RUN TEST\n3  PASS: RESTOCK     FAIL: REWORK     DAMAGE: RECYCLE";
+            text.fontSize = 34;
+            text.characterSize = .008f;
+            text.anchor = TextAnchor.MiddleCenter;
+            text.alignment = TextAlignment.Center;
+            text.color = Color.white;
+        }
+
+        CreateReturnsToteLabel("INCOMING", new Vector3(-6.12f, 1.16f, -6.795f), incomingBlue);
+        CreateReturnsToteLabel("RESTOCK", new Vector3(-3.98f, 1.16f, -7.275f), restockGreen);
+        CreateReturnsToteLabel("REWORK", new Vector3(-3.98f, 1.16f, -6.795f), reworkAmber);
+        CreateReturnsToteLabel("RECYCLE", new Vector3(-3.98f, 1.16f, -6.315f), recycleRed);
+    }
+
+    void CreateReturnsToteLabel(string label, Vector3 position, Material material)
+    {
+        string objectName = "RETURNS_TOTE_LABEL_" + label;
+        if (GameObject.Find(objectName) != null) return;
+        GameObject plate = CreateLinePart(transform, objectName,
+            position, new Vector3(.38f, .09f, .025f), material);
+        Collider col = plate.GetComponent<Collider>();
+        if (col != null) col.enabled = false;
+        GameObject labelObject = new GameObject(objectName + "_TEXT");
+        labelObject.transform.position = position + new Vector3(0f, 0f, .014f);
+        labelObject.transform.rotation = Quaternion.identity;
+        TextMesh text = labelObject.AddComponent<TextMesh>();
+        text.text = label;
+        text.fontSize = 30;
+        text.characterSize = .0045f;
+        text.anchor = TextAnchor.MiddleCenter;
+        text.alignment = TextAlignment.Center;
+        text.color = Color.white;
     }
 
     void BuildReworkDispositionBranch()
