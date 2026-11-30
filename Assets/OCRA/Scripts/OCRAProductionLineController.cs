@@ -47,6 +47,7 @@ public class OCRAProductionLineController : MonoBehaviour
         public bool inspected;
         public bool commissioningTest;
         public int disposition = -1;
+        public bool collisionWarningLogged;
     }
 
     readonly List<Carton> cartons = new List<Carton>();
@@ -200,11 +201,67 @@ public class OCRAProductionLineController : MonoBehaviour
             if (c.next >= c.route.Count) continue;
 
             Vector3 target = c.route[c.next];
-            c.go.transform.position = Vector3.MoveTowards(c.go.transform.position, target, step);
-            Vector3 flat = target - c.go.transform.position; flat.y = 0f;
-            if (flat.sqrMagnitude > 0.0001f)
-                c.go.transform.rotation = Quaternion.Slerp(c.go.transform.rotation,
-                    Quaternion.LookRotation(flat.normalized, Vector3.up), Time.deltaTime * 8f);
+            Vector3 current = c.go.transform.position;
+            Vector3 delta = target - current;
+            float remaining = delta.magnitude;
+            if (remaining > 0.0005f)
+            {
+                Vector3 direction = delta / remaining;
+                float requestedStep = Mathf.Min(step, remaining);
+                Rigidbody movingBody = c.go.GetComponent<Rigidbody>();
+                Collider movingCollider = c.go.GetComponent<Collider>();
+                float allowedStep = requestedStep;
+
+                // Conveyors may move a parcel, but must never move it through
+                // machinery, guards, frames or another parcel. Sweep the actual
+                // carton volume before every kinematic belt step.
+                if (movingCollider != null)
+                {
+                    Bounds bounds = movingCollider.bounds;
+                    Vector3 halfExtents = Vector3.Max(bounds.extents - Vector3.one * .012f,
+                        Vector3.one * .025f);
+                    RaycastHit[] hits = Physics.BoxCastAll(bounds.center, halfExtents,
+                        direction, c.go.transform.rotation, requestedStep + .002f,
+                        Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+                    foreach (RaycastHit hit in hits)
+                    {
+                        Collider obstacle = hit.collider;
+                        if (obstacle == null || obstacle.transform == c.go.transform ||
+                            obstacle.transform.IsChildOf(c.go.transform) || obstacle.isTrigger)
+                            continue;
+                        allowedStep = Mathf.Min(allowedStep, Mathf.Max(0f, hit.distance - .012f));
+                    }
+                }
+
+                if (allowedStep > .0005f)
+                {
+                    Vector3 nextPosition = current + direction * allowedStep;
+                    if (movingBody != null)
+                    {
+                        movingBody.isKinematic = true;
+                        movingBody.detectCollisions = true;
+                        movingBody.MovePosition(nextPosition);
+                    }
+                    else c.go.transform.position = nextPosition;
+                    c.collisionWarningLogged = false;
+                }
+                else if (!c.collisionWarningLogged)
+                {
+                    c.collisionWarningLogged = true;
+                    Debug.LogWarning("[Conveyor] " + c.go.name +
+                        " is blocked by a physical obstacle. The carton has stopped instead of passing through it.", c.go);
+                }
+
+                Vector3 flat = target - c.go.transform.position; flat.y = 0f;
+                if (flat.sqrMagnitude > 0.0001f)
+                {
+                    Quaternion desiredRotation = Quaternion.LookRotation(flat.normalized, Vector3.up);
+                    if (movingBody != null) movingBody.MoveRotation(
+                        Quaternion.Slerp(c.go.transform.rotation, desiredRotation, Time.deltaTime * 4f));
+                    else c.go.transform.rotation = Quaternion.Slerp(c.go.transform.rotation,
+                        desiredRotation, Time.deltaTime * 4f);
+                }
+            }
 
             if (Vector3.Distance(c.go.transform.position, target) < 0.025f)
             {
@@ -1053,11 +1110,14 @@ public class OCRAProductionLineController : MonoBehaviour
         Rigidbody body = item.GetComponent<Rigidbody>();
         if (body != null)
         {
+            body.linearVelocity = Vector3.zero;
+            body.angularVelocity = Vector3.zero;
             body.isKinematic = true;
-            body.detectCollisions = false;
+            body.detectCollisions = true;
+            body.collisionDetectionMode = CollisionDetectionMode.ContinuousSpeculative;
         }
         Collider col = item.GetComponent<Collider>();
-        if (col != null) col.isTrigger = true;
+        if (col != null) col.isTrigger = false;
         cartons.Add(new Carton
         {
             go = item.gameObject,
