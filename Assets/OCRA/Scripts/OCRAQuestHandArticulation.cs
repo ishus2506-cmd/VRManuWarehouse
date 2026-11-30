@@ -19,6 +19,7 @@ public sealed class OCRAQuestHandArticulation : MonoBehaviour
     static readonly float[] FingerBend = { 20f, 30f, 20f };
     Transform visualRoot;
     bool visualPoseOverride;
+    bool trackedSkeletonActive;
     Vector3 visualPosePosition;
     Quaternion visualPoseRotation = Quaternion.identity;
     Transform ignoredObjectRoot;
@@ -79,6 +80,7 @@ public sealed class OCRAQuestHandArticulation : MonoBehaviour
     /// </summary>
     public void SetProceduralVisualsVisible(bool visible)
     {
+        trackedSkeletonActive = !visible;
         if (visualRoot == null) return;
         Renderer[] renderers = visualRoot.GetComponentsInChildren<Renderer>(true);
         foreach (Renderer renderer in renderers)
@@ -116,7 +118,7 @@ public sealed class OCRAQuestHandArticulation : MonoBehaviour
     // blended onto the two physical support points and then returned to tracking.
     public void SetVisualPoseWorld(Vector3 position, Quaternion rotation)
     {
-        if (visualRoot == null) return;
+        if (visualRoot == null || trackedSkeletonActive) return;
         visualPoseOverride = true;
         visualPosePosition = position;
         visualPoseRotation = rotation;
@@ -125,6 +127,7 @@ public sealed class OCRAQuestHandArticulation : MonoBehaviour
 
     public void ResetVisualPose()
     {
+        if (trackedSkeletonActive) return;
         visualPoseOverride = false;
         if (visualRoot == null) return;
         visualRoot.localPosition = Vector3.zero;
@@ -148,6 +151,11 @@ public sealed class OCRAQuestHandArticulation : MonoBehaviour
             // +Z remains the palm normal. The wrist offset is visual-only.
             visualRoot.localRotation = Quaternion.Euler(90f, 0f, 0f);
         }
+
+        // When real XR joint poses drive the hand mesh, keep only the forearm
+        // sleeve/cuff attached to the tracked wrist. Do not apply controller
+        // proxy collision corrections or box-side pose overrides to the arm.
+        if (trackedSkeletonActive) return;
 
         // Tracked controllers can move through solid geometry. Keep the
         // rendered palm and fingertips on the accessible side of tables,
