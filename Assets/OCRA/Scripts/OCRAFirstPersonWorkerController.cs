@@ -1329,10 +1329,13 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
             float fingerSplay = i == 0 ? -9f : i == 1 ? -3f : i == 2 ? 3f : 9f;
             // The thumb starts abducted across the palm, then closes in
             // opposition; each of its two segments flexes independently.
-            // The palm normal is local +Z and fingers extend local +Y.
-            // Positive X rotation moves +Y toward +Z, curling the fingertips
-            // into the palm and around the carton. Negative X opens them away.
-            const float flexSign = 1f;
+            // The palm normal is local +Z (toward the carton), while the
+            // fingers extend local +Y. The carton is therefore on the -Z
+            // side of the finger roots. Negative X flexion moves +Y toward
+            // -Z, closing the fingertips onto the carton; positive X opened
+            // the fingers away from the contact surface and produced the
+            // splayed, non-gripping pose in the supplied captures.
+            const float flexSign = -1f;
             if (leftDigitRoots[i] != null)
                 leftDigitRoots[i].localRotation = i == 4
                     ? Quaternion.Euler(0f, 0f, -38f - proximal * curl)
