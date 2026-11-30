@@ -23,6 +23,8 @@ public sealed class QuestTrackingRig : MonoBehaviour
     InputDevice rightDevice;
     int subsystemRetryFrame;
     const float HandScale = 1f;
+    public bool leftPinching { get; private set; }
+    public bool rightPinching { get; private set; }
 
     static readonly XRHandJointID[][] FingerJointIds =
     {
@@ -85,8 +87,10 @@ public sealed class QuestTrackingRig : MonoBehaviour
     void LateUpdate()
     {
         UpdateNode(XRNode.Head, head);
-        UpdateNode(XRNode.LeftHand, leftHand, ref leftDevice);
-        UpdateNode(XRNode.RightHand, rightHand, ref rightDevice);
+        if (leftVisual == null || !leftVisual.tracked)
+            UpdateNode(XRNode.LeftHand, leftHand, ref leftDevice);
+        if (rightVisual == null || !rightVisual.tracked)
+            UpdateNode(XRNode.RightHand, rightHand, ref rightDevice);
         UpdateControllerFallback(leftVisual, leftDevice);
         UpdateControllerFallback(rightVisual, rightDevice);
     }
@@ -116,14 +120,15 @@ public sealed class QuestTrackingRig : MonoBehaviour
 
         bool leftUpdated = (updateSuccessFlags & XRHandSubsystem.UpdateSuccessFlags.LeftHandJoints) != 0;
         bool rightUpdated = (updateSuccessFlags & XRHandSubsystem.UpdateSuccessFlags.RightHandJoints) != 0;
-        UpdateTrackedHand(subsystem.leftHand, leftVisual, leftUpdated);
-        UpdateTrackedHand(subsystem.rightHand, rightVisual, rightUpdated);
+        UpdateTrackedHand(subsystem.leftHand, leftVisual, leftUpdated, true);
+        UpdateTrackedHand(subsystem.rightHand, rightVisual, rightUpdated, false);
     }
 
-    void UpdateTrackedHand(XRHand hand, HandVisual visual, bool jointsUpdated)
+    void UpdateTrackedHand(XRHand hand, HandVisual visual, bool jointsUpdated, bool isLeft)
     {
         if (visual == null || !hand.isTracked)
         {
+            if (isLeft) leftPinching = false; else rightPinching = false;
             if (visual != null)
             {
                 visual.tracked = false;
@@ -139,6 +144,11 @@ public sealed class QuestTrackingRig : MonoBehaviour
         visual.tracked = true;
         visual.anchor.localPosition = wristPose.position;
         visual.anchor.localRotation = wristPose.rotation;
+        Pose thumbTipPose, indexTipPose;
+        bool hasPinch = hand.GetJoint(XRHandJointID.ThumbTip).TryGetPose(out thumbTipPose) &&
+                        hand.GetJoint(XRHandJointID.IndexTip).TryGetPose(out indexTipPose);
+        bool pinching = hasPinch && Vector3.Distance(thumbTipPose.position, indexTipPose.position) <= 0.028f;
+        if (isLeft) leftPinching = pinching; else rightPinching = pinching;
         if (visual.trackedRoot != null) visual.trackedRoot.gameObject.SetActive(true);
         if (visual.fallbackRoot != null) visual.fallbackRoot.gameObject.SetActive(false);
         Quaternion inverseWrist = Quaternion.Inverse(wristPose.rotation);
