@@ -1094,7 +1094,7 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         hand.transform.SetParent(parent, false);
         hand.transform.localPosition = Vector3.zero;
         hand.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
-        hand.transform.localScale = new Vector3(.090f, .070f, .155f);
+        hand.transform.localScale = new Vector3(.090f, .035f, .155f);
         RemoveCollider(hand);
         hand.GetComponent<Renderer>().sharedMaterial = gloveMat;
         return hand.transform;
