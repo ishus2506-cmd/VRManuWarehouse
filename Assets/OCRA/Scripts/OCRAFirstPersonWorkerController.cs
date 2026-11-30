@@ -643,18 +643,24 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
 
     void TryRegisterBarcodeScan(Vector3 handPosition, float reach)
     {
-        GameObject scanner = GameObject.Find("RETURNS_BARCODE_SCAN_HEAD");
-        if (scanner == null || Vector3.Distance(handPosition, scanner.transform.position) > reach)
+        if (heldBox == null)
         {
-            Debug.Log("[Returns] Bring the parcel label to the barcode scanner before removing the product.", this);
+            Debug.Log("[Returns] Pick up an incoming parcel first, then bring its top barcode label to the scanner.", this);
+            return;
+        }
+        Transform label = heldBox.transform.Find("RETURN_BARCODE_LABEL");
+        GameObject scannerWindow = GameObject.Find("RETURNS_BARCODE_SCAN_WINDOW");
+        if (label == null || scannerWindow == null ||
+            Vector3.Distance(label.position, scannerWindow.transform.position) > .20f)
+        {
+            Debug.Log("[Returns] Turn the parcel barcode face-down onto the scanner window, then scan.", this);
             return;
         }
         incomingBarcodeScanned = true;
-        GameObject scanWindow = GameObject.Find("RETURNS_BARCODE_SCAN_WINDOW");
-        Renderer scanRenderer = scanWindow != null ? scanWindow.GetComponent<Renderer>() : null;
+        Renderer scanRenderer = scannerWindow.GetComponent<Renderer>();
         if (scanRenderer != null) scanRenderer.material.color = new Color(.08f,.9f,.22f);
         workCycleRecorder?.RegisterPhase("INCOMING_PARCEL_BARCODE_LABEL_SCANNED");
-        Debug.Log("[Returns] Barcode scanned. The parcel can now be decanted.", this);
+        Debug.Log("[Returns] Barcode scanned. Carry the parcel to the inspection scale.", this);
     }
 
     void TryReconditioningAction(Vector3 handPosition, float reach)
@@ -693,11 +699,6 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
     void TryXRGrab(Transform hand)
     {
         if (hand == null) return;
-        if (returnsStage == 0 && !incomingBarcodeScanned)
-        {
-            Debug.Log("[Returns] Scan the incoming parcel label before decanting.", this);
-            return;
-        }
         OCRABox candidate = FindNearestReturnProduct(hand.position);
         if (candidate == null) return;
         if (returnsStage == 5 && candidate != activeReturnItem) return;
@@ -1222,10 +1223,10 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         GameObject failLamp = GameObject.Find("RETURNS_TEST_FAIL_INDICATOR");
         if (passLamp != null) passLamp.SetActive(activeReturnItem.functionalTestPass);
         if (failLamp != null) failLamp.SetActive(!activeReturnItem.functionalTestPass);
-        GameObject testScreen = GameObject.Find("RETURNS_TEST_MONITOR_SCREEN");
-        Renderer testScreenRenderer = testScreen != null ? testScreen.GetComponent<Renderer>() : null;
-        if (testScreenRenderer != null)
-            testScreenRenderer.material.color = activeReturnItem.functionalTestPass
+        GameObject testStatus = GameObject.Find("RETURNS_TEST_STATUS_INDICATOR");
+        Renderer testStatusRenderer = testStatus != null ? testStatus.GetComponent<Renderer>() : null;
+        if (testStatusRenderer != null)
+            testStatusRenderer.material.color = activeReturnItem.functionalTestPass
                 ? new Color(.08f,.85f,.24f) : new Color(.9f,.06f,.025f);
         returnsStage = 3;
         workCycleRecorder?.RegisterPhase(activeReturnItem.functionalTestPass
@@ -1238,11 +1239,6 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
 
     IEnumerator PickSequence()
     {
-        if (returnsStage == 0 && !incomingBarcodeScanned)
-        {
-            Debug.Log("[Returns] Scan the incoming parcel label before decanting.", this);
-            yield break;
-        }
         OCRABox candidate = FindReachableBox();
         if (candidate == null || (returnsStage == 5 && candidate != activeReturnItem)) yield break;
         actionBusy = true;
