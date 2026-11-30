@@ -31,7 +31,26 @@ public sealed class OCRAQuestHandArticulation : MonoBehaviour
 
     public void SetHandedness(bool left)
     {
+        if (isLeftHand == left && palm != null) return;
         isLeftHand = left;
+        // Awake builds before the owning controller can assign handedness.
+        // Rebuild once with the correct radial thumb side instead of leaving
+        // both Quest hands with mirrored anatomy on the same side.
+        if (palm != null)
+        {
+            for (int i = transform.childCount - 1; i >= 0; --i)
+            {
+                Transform child = transform.GetChild(i);
+                if (child.name.StartsWith("OCRA_QUEST_"))
+                    Destroy(child.gameObject);
+            }
+            if (gloveMaterial != null) Destroy(gloveMaterial);
+            if (seamMaterial != null) Destroy(seamMaterial);
+            palm = forearm = wristCuff = null;
+            fingerRoots = new Transform[5];
+            fingerJoints = new Transform[5][];
+        }
+        BuildHand();
     }
 
     public void SetGrip(float value)
