@@ -1453,9 +1453,9 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
             // instead of travelling through the carton volume.
             // Human power-grip flexion: MCP, PIP and DIP joints all contribute.
             // The former 7/9/6 degree curl was visually almost an open hand.
-            float proximal = i == 4 ? 25f : 18f;
-            float middle = i == 4 ? 32f : 24f;
-            float distal = i == 4 ? 22f : 18f;
+            float proximal = i == 4 ? 38f : 42f;
+            float middle = i == 4 ? 48f : 58f;
+            float distal = i == 4 ? 30f : 35f;
             float fingerSplay = i == 0 ? -9f : i == 1 ? -3f : i == 2 ? 3f : 9f;
             // The thumb starts abducted across the palm, then closes in
             // opposition; each of its two segments flexes independently.
@@ -1754,9 +1754,10 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         // wrist instead of protruding through the palm or elbow joint.
         // Unity's capsule is two units high; half-distance makes its
         // rounded sleeve terminate at the shoulder/elbow/wrist anchors.
-        // Capsules have rounded caps that overlap the palm/elbow. Shorten the
-        // sleeve slightly so the joint transitions remain visible, not merged.
-        arm.localScale = new Vector3(radius, Mathf.Max(.01f, delta.magnitude * .43f), radius);
+        // Unity primitive capsules are 2 units tall. A Y scale of half the
+        // endpoint distance makes each sleeve meet its shoulder, elbow and
+        // palm anchors exactly; the previous 0.43 factor left visible gaps.
+        arm.localScale = new Vector3(radius, Mathf.Max(.01f, delta.magnitude * .5f), radius);
     }
 
     void OnGUI() { }
