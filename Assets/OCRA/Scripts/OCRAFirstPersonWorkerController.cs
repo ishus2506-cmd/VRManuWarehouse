@@ -1651,9 +1651,12 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
             // instead of travelling through the carton volume.
             // Human power-grip flexion: MCP, PIP and DIP joints all contribute.
             // The former 7/9/6 degree curl was visually almost an open hand.
-            float proximal = i == 4 ? 32f : 34f;
-            float middle = i == 4 ? 42f : 48f;
-            float distal = i == 4 ? 28f : 30f;
+            // A bilateral carton grip is a cupped hand, not a clenched
+            // fist. Moderate joint flexion keeps distal pads visible at the
+            // side face instead of burying half the fingers inside the carton.
+            float proximal = i == 4 ? 26f : 20f;
+            float middle = i == 4 ? 36f : 30f;
+            float distal = i == 4 ? 22f : 20f;
             float fingerSplay = i == 0 ? -9f : i == 1 ? -3f : i == 2 ? 3f : 9f;
             // The thumb starts abducted across the palm, then closes in
             // opposition; each of its two segments flexes independently.
