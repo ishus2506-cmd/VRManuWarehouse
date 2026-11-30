@@ -6,6 +6,7 @@ using UnityEngine;
 /// component animates visible phalanges from the analogue grip/trigger values.
 /// It deliberately adds no colliders and never changes the tracked hand pose.
 /// </summary>
+[DefaultExecutionOrder(1000)]
 [DisallowMultipleComponent]
 public sealed class OCRAQuestHandArticulation : MonoBehaviour
 {
@@ -14,11 +15,16 @@ public sealed class OCRAQuestHandArticulation : MonoBehaviour
 
     Transform[] fingerRoots = new Transform[5];
     Transform[][] fingerJoints = new Transform[5][];
+    Transform[] fingerTips = new Transform[5];
     static readonly float[] FingerBend = { 40f, 55f, 35f };
     Transform visualRoot;
     bool visualPoseOverride;
     Vector3 visualPosePosition;
     Quaternion visualPoseRotation = Quaternion.identity;
+    Transform ignoredObjectRoot;
+    [Range(.01f, .08f)] public float palmContactRadius = .034f;
+    [Range(.004f, .02f)] public float fingertipContactRadius = .010f;
+    [Range(.04f, .24f)] public float maximumVisualContactCorrection = .16f;
     Transform palm;
     Transform forearm;
     Transform wristCuff;
@@ -54,6 +60,7 @@ public sealed class OCRAQuestHandArticulation : MonoBehaviour
             palm = forearm = wristCuff = null;
             fingerRoots = new Transform[5];
             fingerJoints = new Transform[5][];
+            fingerTips = new Transform[5];
         }
         BuildHand();
     }
@@ -103,6 +110,11 @@ public sealed class OCRAQuestHandArticulation : MonoBehaviour
         visualRoot.localRotation = Quaternion.identity;
     }
 
+    public void SetIgnoredObject(Transform objectRoot)
+    {
+        ignoredObjectRoot = objectRoot;
+    }
+
     void LateUpdate()
     {
         if (visualRoot == null) return;
@@ -113,6 +125,87 @@ public sealed class OCRAQuestHandArticulation : MonoBehaviour
             visualRoot.localPosition = Vector3.zero;
             visualRoot.localRotation = Quaternion.identity;
         }
+
+        // Tracked controllers can move through solid geometry. Keep the
+        // rendered palm and fingertips on the accessible side of tables,
+        // shelves and tote walls while leaving the tracked input anchor intact.
+        ResolveVisualContact();
+    }
+
+    void ResolveVisualContact()
+    {
+        Vector3 origin = visualRoot.position;
+        Quaternion orientation = visualRoot.rotation;
+        if (!PoseBlocked(origin, orientation)) return;
+
+        Vector3[] directions =
+        {
+            -transform.forward,
+            transform.up,
+            -transform.up,
+            transform.right,
+            -transform.right,
+            transform.forward
+        };
+
+        int steps = Mathf.CeilToInt(maximumVisualContactCorrection / .02f);
+        for (int step = 1; step <= steps; step++)
+        {
+            float distance = step * .02f;
+            for (int d = 0; d < directions.Length; d++)
+            {
+                Vector3 candidate = origin + directions[d] * distance;
+                if (PoseBlocked(candidate, orientation)) continue;
+
+                visualRoot.SetPositionAndRotation(candidate, orientation);
+                if (visualPoseOverride) visualPosePosition = candidate;
+                return;
+            }
+        }
+        // If every small correction is blocked, pull the hand back toward
+        // the operator rather than rendering it buried in the obstacle.
+        Vector3 fallback = origin - transform.forward * maximumVisualContactCorrection;
+        visualRoot.SetPositionAndRotation(fallback, orientation);
+        if (visualPoseOverride) visualPosePosition = fallback;
+    }
+
+    bool PoseBlocked(Vector3 rootPosition, Quaternion rootRotation)
+    {
+        Vector3 palmCenterLocal = visualRoot.InverseTransformPoint(palm.position);
+        if (SphereBlocked(rootPosition + rootRotation * palmCenterLocal, palmContactRadius))
+            return true;
+
+        for (int i = 0; i < fingerTips.Length; i++)
+        {
+            Transform tip = fingerTips[i];
+            if (tip == null) continue;
+            Vector3 localTip = visualRoot.InverseTransformPoint(tip.position);
+            if (SphereBlocked(rootPosition + rootRotation * localTip, fingertipContactRadius))
+                return true;
+        }
+        return false;
+    }
+
+    bool SphereBlocked(Vector3 center, float radius)
+    {
+        Collider[] overlaps = Physics.OverlapSphere(center, radius,
+            Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+        Transform rigRoot = transform.parent;
+        foreach (Collider obstacle in overlaps)
+        {
+            if (obstacle == null || obstacle.isTrigger) continue;
+            Transform obstacleTransform = obstacle.transform;
+            if (obstacleTransform == transform || obstacleTransform.IsChildOf(transform))
+                continue;
+            if (rigRoot != null &&
+                (obstacleTransform == rigRoot || obstacleTransform.IsChildOf(rigRoot)))
+                continue;
+            if (ignoredObjectRoot != null &&
+                (obstacleTransform == ignoredObjectRoot || obstacleTransform.IsChildOf(ignoredObjectRoot)))
+                continue;
+            return true;
+        }
+        return false;
     }
 
     void Update()
@@ -187,7 +280,7 @@ public sealed class OCRAQuestHandArticulation : MonoBehaviour
             root.localPosition = new Vector3(x[i], 0f, .060f);
             root.localRotation = Quaternion.Euler(0f, splay[i], 0f);
             fingerRoots[i] = root;
-            fingerJoints[i] = BuildFingerChain(root, lengths[i], i == 0 ? .010f : .0085f, 3);
+            fingerJoints[i] = BuildFingerChain(root, lengths[i], i == 0 ? .010f : .0085f, 3, i);
         }
 
         // The thumb starts on the radial edge and crosses the palm toward
@@ -199,10 +292,10 @@ public sealed class OCRAQuestHandArticulation : MonoBehaviour
         thumb.localPosition = new Vector3(isLeftHand ? -.040f : .040f, 0f, -.006f);
         thumb.localRotation = Quaternion.Euler(0f, inward * 48f, inward * 28f);
         fingerRoots[4] = thumb;
-        fingerJoints[4] = BuildFingerChain(thumb, .060f, .011f, 2);
+        fingerJoints[4] = BuildFingerChain(thumb, .060f, .011f, 2, 4);
     }
 
-    Transform[] BuildFingerChain(Transform root, float totalLength, float radius, int segments)
+    Transform[] BuildFingerChain(Transform root, float totalLength, float radius, int segments, int digitIndex)
     {
         Transform[] joints = new Transform[segments];
         Transform parent = root;
@@ -234,6 +327,7 @@ public sealed class OCRAQuestHandArticulation : MonoBehaviour
                 pad.transform.localPosition = new Vector3(0f, 0f, length);
                 pad.transform.localScale = Vector3.one * radius * 1.35f;
                 SetVisual(pad, seamMaterial);
+                fingerTips[digitIndex] = pad.transform;
             }
 
             previousSegmentLength = length;
