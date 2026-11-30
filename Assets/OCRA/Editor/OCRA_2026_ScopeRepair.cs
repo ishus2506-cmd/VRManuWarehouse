@@ -874,10 +874,67 @@ public static class OCRA_2026_ScopeRepair
                     .10f, Color.white);
             }
 
-            // Grade A is the existing order/outfeed tote. Add a fixed visible A marker.
+            // Numbered physical station plaques and raised directional arrows make the
+            // manual workflow readable from the operator position without a tutorial panel.
+            CreateCellLabel(cell, fixtureRoot, "01 SCAN", new Vector3(-.82f,1.35f,-.366f),
+                Quaternion.Euler(0f,180f,0f), .045f, Color.white);
+            CreateCellLabel(cell, fixtureRoot, "02 INSPECT", new Vector3(0f,1.16f,.24f),
+                Quaternion.Euler(0f,180f,0f), .045f, Color.white);
+            CreateCellLabel(cell, fixtureRoot, "03 WEIGH", new Vector3(.48f,1.27f,-.465f),
+                Quaternion.Euler(0f,180f,0f), .045f, Color.white);
+            CreateCellLabel(cell, fixtureRoot, "04 GRADE", new Vector3(1.35f,1.42f,-.405f),
+                Quaternion.Euler(0f,180f,0f), .045f, Color.white);
+            CreateCellLabel(cell, fixtureRoot, "05 SEAL", new Vector3(.82f,1.35f,-.38f),
+                Quaternion.Euler(0f,180f,0f), .045f, Color.white);
+
+            // Inlaid arrows on the clear front strip of the bench show the process
+            // direction. They are flat, collider-free visual markings, not floating props.
+            CreateCellArrow(cell, fixtureRoot, "01 to 02", new Vector3(-.57f,1.045f,.34f),
+                new Vector3(-.20f,1.045f,.34f), processBlue);
+            CreateCellArrow(cell, fixtureRoot, "02 to 03", new Vector3(.18f,1.045f,.34f),
+                new Vector3(.34f,1.045f,.34f), processBlue);
+            CreateCellArrow(cell, fixtureRoot, "03 to 04", new Vector3(.72f,1.045f,.34f),
+                new Vector3(1.05f,1.045f,.34f), processBlue);
+            CreateCellArrow(cell, fixtureRoot, "04 to 05", new Vector3(1.08f,1.045f,.26f),
+                new Vector3(.90f,1.045f,-.08f), amberMat);
+
+            // Grade A is the existing order/outfeed tote. Keep its destination marker
+            // compact enough to fit the physical plaque and distinguish it from B/C.
             CreateCellLabel(cell, fixtureRoot, "GRADE A / RESTOCK",
                 new Vector3(1.35f,1.16f,-.405f), Quaternion.Euler(0f,180f,0f),
-                .10f, Color.green);
+                .045f, Color.green);
+        }
+    }
+
+    static void CreateCellArrow(Transform cell, Transform fixtureRoot, string label,
+        Vector3 localStart, Vector3 localEnd, Material material)
+    {
+        Vector3 delta = localEnd - localStart;
+        delta.y = 0f;
+        if (delta.sqrMagnitude < .0001f) return;
+        Vector3 direction = delta.normalized;
+        Vector3 side = Vector3.Cross(Vector3.up, direction).normalized;
+        Vector3 tip = localEnd;
+        Vector3 basePoint = localEnd - direction * .075f;
+        Quaternion rotation = cell.rotation * Quaternion.LookRotation(direction, Vector3.up);
+
+        GameObject shaft = CreateCellBox(cell, "Process arrow " + label + " shaft",
+            (localStart + basePoint) * .5f, new Vector3(.025f,.006f,Vector3.Distance(localStart,basePoint)),
+            material, fixtureRoot);
+        shaft.transform.rotation = rotation;
+        GameObject wingA = CreateCellBox(cell, "Process arrow " + label + " left wing",
+            (basePoint + tip) * .5f - side * .035f, new Vector3(.025f,.006f,.085f),
+            material, fixtureRoot);
+        wingA.transform.rotation = cell.rotation * Quaternion.LookRotation(tip - (basePoint - side * .035f), Vector3.up);
+        GameObject wingB = CreateCellBox(cell, "Process arrow " + label + " right wing",
+            (basePoint + tip) * .5f + side * .035f, new Vector3(.025f,.006f,.085f),
+            material, fixtureRoot);
+        wingB.transform.rotation = cell.rotation * Quaternion.LookRotation(tip - (basePoint + side * .035f), Vector3.up);
+
+        foreach (GameObject part in new[] { shaft, wingA, wingB })
+        {
+            Collider c = part.GetComponent<Collider>();
+            if (c != null) Object.DestroyImmediate(c);
         }
     }
 
