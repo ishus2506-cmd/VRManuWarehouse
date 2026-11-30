@@ -27,7 +27,7 @@ public class OCRAProductionLineController : MonoBehaviour
     public Vector3 xrayPoint = new Vector3(11f, 1.02f, 6.1f);
     public Vector3 rejectPoint = new Vector3(15.55f, 1.02f, 7.55f);
     public Vector3 acceptedPoint = new Vector3(15.55f, 1.02f, 6.1f);
-    public Vector3 reworkPoint = new Vector3(15.55f, .905f, 4.65f);
+    public Vector3 reworkPoint = new Vector3(15.55f, .905f, 4.85f);
 
     [Header("Runtime status")]
     public bool lineRunning;
@@ -757,13 +757,13 @@ public class OCRAProductionLineController : MonoBehaviour
             roller.GetComponent<Renderer>().sharedMaterial = stainlessMaterialForReturns;
         }
         CreateLinePart(transform,"Rework staging tote support deck",
-            new Vector3(15.55f,.73f,4.35f),new Vector3(.72f,.10f,.62f),frame);
+            new Vector3(15.55f,.73f,4.85f),new Vector3(.72f,.10f,.62f),frame);
         foreach (int sx in new int[] {-1,1})
         foreach (int sz in new int[] {-1,1})
             CreateLinePart(transform,"Rework staging tote support leg",
-                new Vector3(15.55f+sx*.28f,.365f,4.35f+sz*.23f),new Vector3(.07f,.73f,.07f),frame);
+                new Vector3(15.55f+sx*.28f,.365f,4.85f+sz*.23f),new Vector3(.07f,.73f,.07f),frame);
         CreateReturnsTote("REWORK_DOWNSTREAM_STAGING_TOTE",
-            new Vector3(15.55f,.815f,4.35f),
+            new Vector3(15.55f,.815f,4.85f),
             MakeMaterial("Downstream rework tote amber",new Color(.88f,.42f,.04f)));
     }
 
