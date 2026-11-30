@@ -664,35 +664,37 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
     {
         if (workerCamera == null) return null;
 
-        // Search all active study items rather than relying on a cached cell
-        // hierarchy. The previous cell-only lookup could silently return no item
-        // after the worker spawn/cell assignment changed.
+        // Select the nearest unheld returns SKU within the operator's comfortable
+        // forward working envelope. Do not use a narrow camera cone: looking down
+        // into an open tote otherwise makes perfectly reachable items unselectable.
         OCRABox[] boxes = FindObjectsByType<OCRABox>(FindObjectsSortMode.None);
         OCRABox best = null;
         float bestScore = float.MaxValue;
         Vector3 origin = workerCamera.transform.position;
-        Vector3 forward = Vector3.ProjectOnPlane(workerCamera.transform.forward, Vector3.up).normalized;
-        Vector3 right = Vector3.ProjectOnPlane(workerCamera.transform.right, Vector3.up).normalized;
-        foreach (OCRABox b in boxes)
+        Vector3 forward = Vector3.ProjectOnPlane(transform.forward, Vector3.up).normalized;
+
+        foreach (OCRABox item in boxes)
         {
-            if (b == null || !b.gameObject.activeInHierarchy || b.held ||
-                !b.name.StartsWith("RETURNS_ITEM_0_65KG_")) continue;
+            if (item == null || !item.gameObject.activeInHierarchy || item.held ||
+                !item.name.StartsWith("RETURNS_ITEM_0_65KG")) continue;
 
-            Bounds bounds = GetBoxBounds(b);
+            Bounds bounds = GetBoxBounds(item);
             Vector3 toItem = bounds.center - origin;
-            float forwardDistance = Vector3.Dot(toItem, forward);
-            float lateralDistance = Mathf.Abs(Vector3.Dot(toItem, right));
-            float verticalDistance = Mathf.Abs(toItem.y);
             float distance = Vector3.Distance(origin, bounds.ClosestPoint(origin));
+            float forwardDistance = Vector3.Dot(toItem, forward);
+            float verticalOffset = Mathf.Abs(toItem.y);
 
-            // Broad, human-scale envelope: a box directly in front at waist/hand
-            // height remains selectable without pixel-perfect centre aiming.
-            if (forwardDistance < -0.10f || forwardDistance > Mathf.Max(1.25f, pickReach + .35f) ||
-                lateralDistance > .85f || verticalDistance > 1.05f || distance > Mathf.Max(1.35f, pickReach + .35f))
-                continue;
+            // 2.0 m reach is deliberately generous for this desktop test station;
+            // selection is limited to items in front of the operator and near hand height.
+            if (forwardDistance < -.15f || forwardDistance > 2.0f ||
+                verticalOffset > 1.35f || distance > 2.0f) continue;
 
-            float score = distance + lateralDistance * .8f + verticalDistance * .35f;
-            if (score < bestScore) { bestScore = score; best = b; }
+            float score = distance + verticalOffset * .2f;
+            if (score < bestScore)
+            {
+                bestScore = score;
+                best = item;
+            }
         }
         return best;
     }
