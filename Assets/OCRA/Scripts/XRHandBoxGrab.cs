@@ -349,7 +349,9 @@ public sealed class XRHandBoxGrab : MonoBehaviour
         Bounds bounds = GetHeldBounds();
         Vector3 slot = tote.name == "Outfeed tote" ? tote.TransformPoint(held.outputToteLocalOffset) : tote.position;
         Collider floorCollider = tote.GetComponent<Collider>();
-        float topOfToteFloor = floorCollider != null ? floorCollider.bounds.max.y : tote.position.y - tote.lossyScale.y * .5f + .04f;
+        float topOfToteFloor = floorCollider != null && floorCollider.enabled
+            ? floorCollider.bounds.max.y
+            : tote.position.y - tote.lossyScale.y * .5f + .04f;
         Vector3 target = new Vector3(slot.x,
             topOfToteFloor + bounds.extents.y + .008f, slot.z);
 
