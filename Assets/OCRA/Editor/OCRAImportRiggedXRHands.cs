@@ -1,6 +1,5 @@
 using System.IO;
 using UnityEditor;
-using UnityEditor.PackageManager;
 using UnityEngine;
 
 /// <summary>
@@ -21,9 +20,9 @@ public static class OCRAImportRiggedXRHands
     [MenuItem("OCRA/Repair/Import Rigged XR Hand Models")]
     public static void EnsureRiggedHandsImported()
     {
-        PackageInfo[] packages = PackageInfo.GetAllRegisteredPackages();
-        PackageInfo handsPackage = null;
-        foreach (PackageInfo package in packages)
+        UnityEditor.PackageManager.PackageInfo[] packages = UnityEditor.PackageManager.PackageInfo.GetAllRegisteredPackages();
+        UnityEditor.PackageManager.PackageInfo handsPackage = null;
+        foreach (UnityEditor.PackageManager.PackageInfo package in packages)
         {
             if (package != null && package.name == "com.unity.xr.hands")
             {
