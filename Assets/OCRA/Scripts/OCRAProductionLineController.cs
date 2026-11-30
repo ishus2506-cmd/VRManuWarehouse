@@ -666,7 +666,9 @@ public class OCRAProductionLineController : MonoBehaviour
         // Hide all remaining world-space wording (e.g. dock and safety captions).
         foreach (TextMesh label in FindObjectsByType<TextMesh>(FindObjectsSortMode.None))
         {
-            if (label == null || label.name == "RETURNS_TASK_HUD") continue;
+            if (label == null || label.name == "RETURNS_TASK_HUD" ||
+                label.name == "RETURNS_PHYSICAL_PROCESS_SIGN_TEXT" ||
+                label.name.StartsWith("RETURNS_TOTE_LABEL_")) continue;
             MeshRenderer textRenderer = label.GetComponent<MeshRenderer>();
             if (textRenderer != null) textRenderer.enabled = false;
         }
