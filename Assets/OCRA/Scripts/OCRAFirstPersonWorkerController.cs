@@ -73,6 +73,7 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
     Transform xrHoldingHand;
     Vector3 xrHoldLocalOffset;
     Quaternion xrHoldLocalRotation;
+    TextMesh taskHudText;
     Transform leftFinger1, leftFinger2, leftFinger3, rightFinger1, rightFinger2, rightFinger3;
     Material sleeveMat, gloveMat, gloveDetailMat;
     Vector3 leftHandRestLocal, rightHandRestLocal;
@@ -123,6 +124,7 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         var lp = workerCamera.transform.localPosition; lp.y = standingCameraHeight; workerCamera.transform.localPosition = lp;
         cameraBaseLocalPosition = workerCamera.transform.localPosition;
         CreateDesktopArms();
+        CreateTaskHud();
         // The legacy per-hand grab scripts implement unrestricted pick-and-drop.
         // Disable them so the shared returns task state machine owns Quest releases.
         foreach (XRHandBoxGrab legacyGrab in FindObjectsByType<XRHandBoxGrab>(FindObjectsSortMode.None))
@@ -163,6 +165,7 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         HandleMouseLook();
         HandleMovement();
         UpdateWalkingMotion();
+        RefreshTaskHud(xrActive);
 
         if (xrActive)
         {
@@ -383,6 +386,39 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
             leftGlove.localPosition = leftHandRestLocal + new Vector3(handSwingOffset, 0f, 0f);
             rightGlove.localPosition = rightHandRestLocal - new Vector3(handSwingOffset, 0f, 0f);
         }
+    }
+
+    void CreateTaskHud()
+    {
+        GameObject hud = new GameObject("RETURNS_TASK_HUD");
+        hud.transform.SetParent(workerCamera.transform,false);
+        hud.transform.localPosition = new Vector3(-.34f,-.22f,.72f);
+        hud.transform.localRotation = Quaternion.identity;
+        taskHudText = hud.AddComponent<TextMesh>();
+        taskHudText.anchor = TextAnchor.UpperLeft;
+        taskHudText.alignment = TextAlignment.Left;
+        taskHudText.characterSize = .0045f;
+        taskHudText.fontSize = 32;
+        taskHudText.color = Color.white;
+        taskHudText.text = "RETURNS INSPECTION";
+    }
+
+    void RefreshTaskHud(bool xrActive)
+    {
+        if (taskHudText == null) return;
+        taskHudText.gameObject.SetActive(xrActive);
+        if (!xrActive) return;
+        string step = returnsStage == 0 ? "1 RECEIVE: grip a returned product" :
+            returnsStage == 1 ? "2 INSPECT: rotate (A), confirm (B)" :
+            returnsStage == 2 ? "3 TEST: left A" :
+            returnsStage == 3 ? "4 DISPOSITION: left trigger=restock\nleft B=rework | left A=recycle" :
+            "5 SORT: grip and place in selected tote";
+        string item = activeReturnItem == null ? "No active return" :
+            activeReturnItem.returnId + "  " + activeReturnItem.skuCode +
+            "  TEST: " + (activeReturnItem.functionalTestComplete ?
+                (activeReturnItem.functionalTestPass ? "PASS" : "FAIL") : "PENDING");
+        taskHudText.text = "MANUAL RETURNS WORKFLOW\n" + step + "\n" + item +
+            "\nRight grip: pick / place\nConveyor: physical START / STOP";
     }
 
     void HandleXRTaskInput()
