@@ -31,6 +31,7 @@ public sealed class XRHandBoxGrab : MonoBehaviour
     bool wasGripPressed;
     bool wasScanPressed;
     bool scanConfirmed;
+    bool weightConfirmed;
     XRHandFingerVisual fingerVisual;
     bool wasGradePressed;
     bool wasWeighPressed;
@@ -149,7 +150,7 @@ public sealed class XRHandBoxGrab : MonoBehaviour
     void TryConfirmWeightAtHand()
     {
         XRHandBoxGrab active = FindActiveGrab();
-        if (active == null || active.held == null || active.cycleRecorder == null) return;
+        if (active == null || active.held == null || active.cycleRecorder == null || active.weightConfirmed) return;
         Transform scale = FindStationObject(active.held.transform.parent, "Returns digital scale weighing plate");
         if (scale == null) return;
 
@@ -158,6 +159,7 @@ public sealed class XRHandBoxGrab : MonoBehaviour
             return;
 
         active.cycleRecorder.RegisterPhase("WEIGHT_CONFIRM");
+        active.weightConfirmed = true;
         Debug.Log("[OCRA Returns XR] Scale reading confirmation recorded at the weighing plate.", this);
     }
 
@@ -260,6 +262,7 @@ public sealed class XRHandBoxGrab : MonoBehaviour
         held = candidate;
         held.held = true;
         scanConfirmed = false;
+        weightConfirmed = false;
         tapePickupRecorded = false;
         labelApplyRecorded = false;
         heldBody.linearVelocity = Vector3.zero;
@@ -335,6 +338,7 @@ public sealed class XRHandBoxGrab : MonoBehaviour
         held = null;
         heldBody = null;
         scanConfirmed = false;
+        weightConfirmed = false;
         inspectionRotationDegrees = 0f;
         tapePickupRecorded = false;
         labelApplyRecorded = false;
