@@ -1002,7 +1002,7 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         {
             float z = selectedDisposition == 0 ? -7.48f :
                       selectedDisposition == 1 ? -7.00f : -6.52f;
-            return new Vector3(-3.98f, 1.032f + halfY + .012f, z);
+            return new Vector3(-3.98f, 1.02f + halfY + .012f, z);
         }
         Debug.LogError("[Returns] Invalid placement state.",this);
         return box.transform.position;
