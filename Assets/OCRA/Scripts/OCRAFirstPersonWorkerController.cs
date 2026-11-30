@@ -65,8 +65,7 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
     OCRAQuestHandArticulation leftXRHandArticulation, rightXRHandArticulation;
     OCRAQuestTrackedHandVisual leftTrackedHandVisual, rightTrackedHandVisual;
     bool itemReorientedForTote;
-    int returnsStage; // 0 scan/incoming; 1 condition inspection; 2 inspected; 3 clean/relabel; 4 disposition; 5 carry to output
-    bool incomingBarcodeScanned;
+    int returnsStage; // 0 incoming parcel; 1 condition inspection; 2 inspected; 3 clean/relabel; 4 disposition; 5 carry to output
     OCRABox activeReturnItem;
     int selectedDisposition = -1;
     int inspectionRotations;
@@ -617,9 +616,7 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
 
         if (rightPrimary && !xrRightPrimaryWasPressed && !actionBusy)
         {
-            if (returnsStage == 0 && !incomingBarcodeScanned && rightTrackedHand != null)
-                TryRegisterBarcodeScan(rightTrackedHand.position, .70f);
-            else if (returnsStage == 3 && rightTrackedHand != null)
+else if (returnsStage == 3 && rightTrackedHand != null)
                 TryReconditioningAction(rightTrackedHand.position, .70f);
         }
         if (rightSecondary && !xrRightSecondaryWasPressed && !actionBusy && returnsStage == 1)
@@ -646,39 +643,6 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         xrLeftTriggerWasPressed = leftTrigger;
         xrLeftPrimaryWasPressed = leftPrimary;
         xrLeftSecondaryWasPressed = leftSecondary;
-    }
-
-    void TryRegisterBarcodeScan(Vector3 handPosition, float reach)
-    {
-        if (returnsStage != 0 || incomingBarcodeScanned) return;
-        if (heldBox == null)
-        {
-            Debug.Log("[Returns] Pick up one parcel from the blue INCOMING tote first. Keep holding it while scanning.", this);
-            return;
-        }
-
-        Transform label = heldBox.transform.Find("RETURN_BARCODE_LABEL");
-        GameObject scannerWindow = GameObject.Find("RETURNS_BARCODE_SCAN_WINDOW");
-        if (label == null || scannerWindow == null)
-        {
-            Debug.LogWarning("[Returns] The parcel barcode label or scanner window is missing from the workcell.", this);
-            return;
-        }
-
-        float labelDistance = Vector3.Distance(label.position, scannerWindow.transform.position);
-        float handDistance = Vector3.Distance(handPosition, scannerWindow.transform.position);
-        float labelFacing = Vector3.Dot(label.up.normalized, scannerWindow.transform.up.normalized);
-        if (labelDistance > .28f || handDistance > reach || labelFacing < .65f)
-        {
-            Debug.Log("[Returns] Hold the parcel with its top barcode facing upward, directly over the blue scanner window, then scan.", this);
-            return;
-        }
-
-        incomingBarcodeScanned = true;
-        Renderer scanRenderer = scannerWindow.GetComponent<Renderer>();
-        if (scanRenderer != null) scanRenderer.material.color = new Color(.08f,.9f,.22f);
-        workCycleRecorder?.RegisterPhase("INCOMING_PARCEL_BARCODE_LABEL_SCANNED");
-        Debug.Log("[Returns] Barcode scanned. Carry the parcel to the inspection scale and lower it onto the marked surface.", this);
     }
 
     void TryReconditioningAction(Vector3 handPosition, float reach)
@@ -865,13 +829,7 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
     void CompleteXRInspectionRelease()
     {
         if (heldBox == null || xrHoldingHand == null) return;
-        if (returnsStage == 0 && !incomingBarcodeScanned)
-        {
-            Debug.Log("[Returns XR] Scan the held parcel first: bring its top barcode over the blue scanner window and use the scan gesture.", this);
-            return;
-        }
-
-        OCRABox inspected = heldBox;
+OCRABox inspected = heldBox;
         float rotationDegrees = Quaternion.Angle(inspectionGrabStartRotation, inspected.transform.rotation);
         // Keep the item where the worker physically leaves it. No snapping to a
         // scripted pivot and no animated rotation; gravity settles it onto the
@@ -1066,10 +1024,7 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
             }
         }
 
-        if (k.bKey.wasPressedThisFrame && returnsStage == 0 && !incomingBarcodeScanned)
-            TryRegisterBarcodeScan(workerCamera.transform.position, 1.35f);
-
-        if (k.eKey.wasPressedThisFrame)
+if (k.eKey.wasPressedThisFrame)
         {
             if (heldBox == null && (returnsStage == 0 || returnsStage == 5))
                 StartCoroutine(PickSequence());
@@ -1292,11 +1247,11 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         Quaternion startRotation = candidate.transform.rotation;
         yield return MoveHandsToWorldBox(candidate, reachDuration);
 
-        // Close the fingers only after the palms have reached the carton.
-        // The previous three discrete curl jumps (.25/.65/1) looked like a
-        // mechanical clamp and began closing before contact. Animate a single
-        // continuous, staggered power-grip instead.
-        yield return CloseDesktopGrip(.34f);
+        SetFingerCurl(true, .25f);
+        yield return new WaitForSeconds(.08f);
+        SetFingerCurl(true, .65f);
+        yield return new WaitForSeconds(.08f);
+        SetFingerCurl(true, 1f);
 
         heldBox = candidate;
         heldBody = candidate.GetComponent<Rigidbody>();
@@ -1354,12 +1309,7 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
 
     IEnumerator PlaceSequence()
     {
-        if (returnsStage == 0 && !incomingBarcodeScanned)
-        {
-            Debug.Log("[Returns] Scan the held parcel first: keep its top barcode over the blue scanner window and press B. Then place it on the inspection scale.", this);
-            yield break;
-        }
-        actionBusy = true;
+actionBusy = true;
         Vector3 start = heldBox.transform.position;
         Vector3 target = FindPlacementCenter(heldBox);
         if (Vector3.Distance(workerCamera.transform.position,target) > placeReach)
@@ -1456,8 +1406,7 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
             completedOrdersThisSession++;
             activeReturnItem = null;
             selectedDisposition = -1;
-            incomingBarcodeScanned = false;
-            returnsStage = 0;
+returnsStage = 0;
         }
 
         heldBox = null;
@@ -1569,31 +1518,12 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
             float e = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(t));
             leftGlove.SetPositionAndRotation(Vector3.Lerp(startL, targetL, e), Quaternion.Slerp(startRotL, rotL, e));
             rightGlove.SetPositionAndRotation(Vector3.Lerp(startR, targetR, e), Quaternion.Slerp(startRotR, rotR, e));
-            // Keep the fingers relaxed during most of the reach. Begin
-            // closing only in the final few centimetres, as the palms arrive.
-            float contactCurl = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(.86f, 1f, e));
-            SetFingerCurl(true, contactCurl * .18f);
+            SetFingerCurl(true, Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(.45f, 1f, e)));
             UpdateArmGeometry();
             yield return null;
         }
         leftGlove.SetPositionAndRotation(targetL, rotL);
         rightGlove.SetPositionAndRotation(targetR, rotR);
-    }
-
-    IEnumerator CloseDesktopGrip(float duration)
-    {
-        float elapsed = 0f;
-        while (elapsed < duration)
-        {
-            elapsed += Time.deltaTime;
-            float t = Mathf.Clamp01(elapsed / Mathf.Max(.05f, duration));
-            // Ease into contact instead of snapping from an open hand to a fist.
-            SetFingerCurl(true, Mathf.SmoothStep(0f, 1f, t));
-            UpdateArmGeometry();
-            yield return null;
-        }
-        SetFingerCurl(true, 1f);
-        UpdateArmGeometry();
     }
 
     void GetSideGripPose(OCRABox box, bool left, out Vector3 position, out Quaternion rotation)
@@ -1954,39 +1884,45 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         float curl = gripping ? Mathf.Clamp01(amount) : 0f;
         for (int i = 0; i < 5; i++)
         {
-            // The four fingers do not close as one rigid unit: the middle and
-            // ring fingers lead, index follows, and little finger finishes the
-            // wrap. The thumb moves later into opposition. This makes the
-            // carton grasp read as a human power grip rather than a clamp.
-            float digitCurl = i == 0 ? Mathf.Lerp(.78f, 1f, curl) :
-                              i == 1 ? Mathf.Lerp(.90f, 1f, curl) :
-                              i == 2 ? Mathf.Lerp(1f, .94f, curl) :
-                              i == 3 ? Mathf.Lerp(.72f, 1f, curl) :
-                                       Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(.22f, .82f, curl));
-            digitCurl = Mathf.Clamp01(digitCurl) * curl;
+            // Progressive side-face power grasp: proximal joints close first,
+            // followed by middle and distal joints. Fingers run toward the
+            // carton's front/back edges and flex inward around those edges;
+            // the thumb opposes them across the vertical palm.
+            // The side-grip palm already faces the carton. Keep the combined
+            // flexion shallow enough that fingertips close onto the surface
+            // instead of travelling through the carton volume.
+            // Human power-grip flexion: MCP, PIP and DIP joints all contribute.
+            // The former 7/9/6 degree curl was visually almost an open hand.
+            // A bilateral carton grip is a cupped hand, not a clenched
+            // fist. Moderate joint flexion keeps distal pads visible at the
+            // side face instead of burying half the fingers inside the carton.
             float proximal = i == 4 ? 26f : 20f;
             float middle = i == 4 ? 36f : 30f;
             float distal = i == 4 ? 22f : 20f;
             float fingerSplay = i == 0 ? -9f : i == 1 ? -3f : i == 2 ? 3f : 9f;
-            // Local +Z faces the carton. Positive X flexion curls the fingers
-            // from the MCP, PIP and DIP joints onto its side face.
+            // The thumb starts abducted across the palm, then closes in
+            // opposition; each of its two segments flexes independently.
+            // The palm normal is local +Z (toward the carton), while the
+            // The palm normal (+Z) faces the carton. Positive X flexion
+            // curls local +Y toward +Z, closing the fingertips onto the side
+            // wall. Negative X flexion opens the fingers away from contact.
             const float flexSign = 1f;
             if (leftDigitRoots[i] != null)
                 leftDigitRoots[i].localRotation = i == 4
-                    ? Quaternion.Euler(0f, 0f, -38f - proximal * digitCurl)
-                    : Quaternion.Euler(flexSign * proximal * digitCurl, 0f, fingerSplay);
+                    ? Quaternion.Euler(0f, 0f, -38f - proximal * curl)
+                    : Quaternion.Euler(flexSign * proximal * curl, 0f, fingerSplay);
             if (rightDigitRoots[i] != null)
                 rightDigitRoots[i].localRotation = i == 4
-                    ? Quaternion.Euler(0f, 0f, 38f + proximal * digitCurl)
-                    : Quaternion.Euler(flexSign * proximal * digitCurl, 0f, fingerSplay);
+                    ? Quaternion.Euler(0f, 0f, 38f + proximal * curl)
+                    : Quaternion.Euler(flexSign * proximal * curl, 0f, fingerSplay);
             if (leftDigitMiddleJoints[i] != null)
-                leftDigitMiddleJoints[i].localRotation = Quaternion.Euler(flexSign * middle * digitCurl, 0f, 0f);
+                leftDigitMiddleJoints[i].localRotation = Quaternion.Euler(flexSign * middle * curl, 0f, 0f);
             if (rightDigitMiddleJoints[i] != null)
-                rightDigitMiddleJoints[i].localRotation = Quaternion.Euler(flexSign * middle * digitCurl, 0f, 0f);
+                rightDigitMiddleJoints[i].localRotation = Quaternion.Euler(flexSign * middle * curl, 0f, 0f);
             if (leftDigitDistalJoints[i] != null)
-                leftDigitDistalJoints[i].localRotation = Quaternion.Euler(flexSign * distal * digitCurl, 0f, 0f);
+                leftDigitDistalJoints[i].localRotation = Quaternion.Euler(flexSign * distal * curl, 0f, 0f);
             if (rightDigitDistalJoints[i] != null)
-                rightDigitDistalJoints[i].localRotation = Quaternion.Euler(flexSign * distal * digitCurl, 0f, 0f);
+                rightDigitDistalJoints[i].localRotation = Quaternion.Euler(flexSign * distal * curl, 0f, 0f);
         }
     }
 
