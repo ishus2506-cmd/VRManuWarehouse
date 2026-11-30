@@ -12,6 +12,10 @@ using System.Collections.Generic;
 [DefaultExecutionOrder(-100)]
 public sealed class QuestTrackingRig : MonoBehaviour
 {
+    // Cached XR Hands subsystem used when Quest is running without controllers.
+    readonly List<XRHandSubsystem> handSubsystems = new List<XRHandSubsystem>();
+    XRHandSubsystem cachedHandSubsystem;
+
     public Transform head;
     public Transform leftHand;
     public Transform rightHand;
