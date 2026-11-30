@@ -1367,8 +1367,8 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
 
         // Keep both relaxed hands inside the visible lower working field.
         // Fingers hang down at rest instead of pointing vertically out of frame.
-        leftGlove.localPosition = new Vector3(-.155f,-.205f,.62f);
-        rightGlove.localPosition = new Vector3(.155f,-.205f,.62f);
+        leftGlove.localPosition = new Vector3(-.145f,-.155f,.34f);
+        rightGlove.localPosition = new Vector3(.145f,-.155f,.34f);
         leftGlove.localRotation = Quaternion.Euler(90f,0f,0f);
         rightGlove.localRotation = Quaternion.Euler(90f,0f,0f);
         leftHandRestLocal = leftGlove.localPosition;
@@ -1550,16 +1550,16 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
 
     void UpdateOneArm(bool left, Transform upper, Transform elbow, Transform forearm, Transform glove)
     {
-        Vector3 shoulder = new Vector3(left ? -.19f : .19f, -.16f, .04f);
+        Vector3 shoulder = new Vector3(left ? -.17f : .17f, -.12f, .015f);
         // The glove root is at the palm centre. Its wrist is behind the palm on
         // local -Y; connecting the sleeve to the palm centre made the forearm
         // visibly stop short whenever the wrist turned toward a carton.
         Vector3 wristWorld = glove.TransformPoint(new Vector3(0f, -.043f, 0f));
         Vector3 wrist = workerCamera.transform.InverseTransformPoint(wristWorld);
         Vector3 elbowPoint = Vector3.Lerp(shoulder, wrist, .54f) +
-            new Vector3(left ? -.035f : .035f, -.018f, -.025f);
-        PositionArm(upper, shoulder, elbowPoint, .024f);
-        PositionArm(forearm, elbowPoint, wrist, .021f);
+            new Vector3(left ? -.018f : .018f, -.012f, -.008f);
+        PositionArm(upper, shoulder, elbowPoint, .032f);
+        PositionArm(forearm, elbowPoint, wrist, .027f);
         elbow.localPosition = elbowPoint;
     }
 
