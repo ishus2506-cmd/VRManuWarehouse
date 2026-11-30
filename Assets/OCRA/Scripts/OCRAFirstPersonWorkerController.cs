@@ -1125,7 +1125,10 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         // curl upward around its lower edge. This replaces the side-face pinch.
         float halfWidth = Mathf.Abs(productRight.x) * bounds.extents.x
                         + Mathf.Abs(productRight.z) * bounds.extents.z;
-        float supportOffset = Mathf.Clamp(halfWidth * .66f, .045f, .14f);
+        // Keep the palms beneath the lower quarter of the carton rather
+        // than out at the corners: the fingers then have enough reach to
+        // wrap inward under the base while the thumbs oppose the side edges.
+        float supportOffset = Mathf.Clamp(halfWidth * .42f, .035f, .105f);
         Vector3 outward = productRight * (left ? -1f : 1f);
         position = bounds.center + outward * supportOffset;
         position.y = bounds.min.y - .012f;
@@ -1316,9 +1319,9 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
             // Long, progressive finger wrap: proximal joints travel first,
             // then middle/distal joints close around the underside. The thumb
             // stays opposed and closes across the side face.
-            float proximal = i == 4 ? 42f : 38f;
-            float middle = i == 4 ? 34f : 62f;
-            float distal = i == 4 ? 18f : 42f;
+            float proximal = i == 4 ? 34f : 32f;
+            float middle = i == 4 ? 28f : 52f;
+            float distal = i == 4 ? 16f : 34f;
             float fingerSplay = i == 0 ? -9f : i == 1 ? -3f : i == 2 ? 3f : 9f;
             // The thumb starts abducted across the palm, then closes in
             // opposition; each of its two segments flexes independently.
@@ -1419,7 +1422,7 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         // Compact, elongated palm with a subtle thumb web; avoid overlapping
         // spherical pads that made the silhouette look like a mechanical fist.
         CreateEllipsoid("Glove_Palm", hand.transform,
-            Vector3.zero, new Vector3(.043f, .061f, .012f), gloveMat);
+            Vector3.zero, new Vector3(.050f, .068f, .016f), gloveMat);
         CreateEllipsoid("Thenar_Thumb_Web", hand.transform,
             new Vector3(isLeft ? -.027f : .027f, -.006f, -.001f),
             new Vector3(.014f, .027f, .010f), gloveMat);
@@ -1427,8 +1430,10 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         Transform[] roots = isLeft ? leftDigitRoots : rightDigitRoots;
         Transform[] middle = isLeft ? leftDigitMiddleJoints : rightDigitMiddleJoints;
         Transform[] distal = isLeft ? leftDigitDistalJoints : rightDigitDistalJoints;
-        float[] xOffsets = { -.024f, -.008f, .008f, .023f };
-        float[] lengths = { .064f, .078f, .074f, .063f };
+        float[] xOffsets = { -.027f, -.009f, .009f, .027f };
+        // Full adult-hand proportions in metres. The previous short digits
+        // looked like a tiny robotic claw at the end of the long forearms.
+        float[] lengths = { .078f, .092f, .088f, .076f };
         float[] splay = { -9f, -3f, 3f, 9f };
         for (int i = 0; i < 4; i++)
         {
