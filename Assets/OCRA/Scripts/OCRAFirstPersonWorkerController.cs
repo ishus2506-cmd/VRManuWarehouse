@@ -740,11 +740,12 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
                 body.linearVelocity = Vector3.zero;
                 body.angularVelocity = Vector3.zero;
             }
+            body.constraints = RigidbodyConstraints.None;
             body.isKinematic = true;
             body.detectCollisions = true;
         }
 
-        // Reach to the two side faces first. The wrists remain body-oriented;
+        // Reach to the two support points first. The wrists remain body-oriented;
         // the hands move around the carton as it is turned, rather than inheriting
         // the carton's rotation as their own wrist rotation.
         GetSideGripPose(item, true, out Vector3 leftTarget, out Quaternion leftRotation);
@@ -776,11 +777,19 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
             turnT += Time.deltaTime / .65f;
             float e = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(turnT));
             Quaternion current = Quaternion.Slerp(from, to, e);
-            if (body != null) body.MoveRotation(current);
-            else item.transform.rotation = current;
+            // Apply the kinematic pose immediately. MoveRotation is deferred
+            // to the next physics step and the original OCRABox constraints
+            // froze all three rotation axes, so the hands previously animated
+            // around a product that never actually turned.
+            item.transform.SetPositionAndRotation(pivot, current);
+            if (body != null)
+            {
+                body.position = pivot;
+                body.rotation = current;
+            }
+            Physics.SyncTransforms();
 
-            // Hands stay at the side-contact points and retain the worker's
-            // wrist orientation throughout the turn.
+            // Recompute the underhand cradle from the product's new orientation.
             GetSideGripPose(item, true, out Vector3 lp, out Quaternion lr);
             GetSideGripPose(item, false, out Vector3 rp, out Quaternion rr);
             leftGlove.SetPositionAndRotation(lp, lr);
