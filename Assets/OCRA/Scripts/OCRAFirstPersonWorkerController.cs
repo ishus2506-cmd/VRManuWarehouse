@@ -1128,12 +1128,11 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         // Keep the palm just outside the side face. The curled fingertips
         // bridge this small gap and contact the carton instead of being driven
         // through its collider.
-        const float palmClearance = .052f;
-        // The finger roots are on the distal palm edge and the fingers extend
-        // down the carton. Keep the fingertip envelope above the support plane;
-        // the earlier 140 mm allowance was shorter than the full palm+finger
-        // reach and visibly drove the hands through the inspection table.
-        const float fingertipSupportClearance = .205f;
+        const float palmClearance = .038f;
+        // A 90 mm finger plus 30 mm clearance keeps the fingertip envelope
+        // above the tote/bench support while still placing the fingers against
+        // the lower half of the carton side, rather than above its top edge.
+        const float fingertipSupportClearance = .12f;
         float palmHeight = Mathf.Max(bounds.extents.y * .62f,
             -bounds.extents.y + fingertipSupportClearance);
         position = bounds.center + outward * (halfWidth + palmClearance)
@@ -1449,9 +1448,9 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
             // instead of travelling through the carton volume.
             // Human power-grip flexion: MCP, PIP and DIP joints all contribute.
             // The former 7/9/6 degree curl was visually almost an open hand.
-            float proximal = i == 4 ? 24f : 22f;
-            float middle = i == 4 ? 34f : 30f;
-            float distal = i == 4 ? 20f : 22f;
+            float proximal = i == 4 ? 25f : 18f;
+            float middle = i == 4 ? 32f : 24f;
+            float distal = i == 4 ? 22f : 18f;
             float fingerSplay = i == 0 ? -9f : i == 1 ? -3f : i == 2 ? 3f : 9f;
             // The thumb starts abducted across the palm, then closes in
             // opposition; each of its two segments flexes independently.
