@@ -257,7 +257,7 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
             if (k.rKey.wasPressedThisFrame)
                 StartCoroutine(InspectItemTurn());
 
-            if (k.wKey.wasPressedThisFrame && !weightConfirmed)
+            if (k.qKey.wasPressedThisFrame && !weightConfirmed)
                 StartCoroutine(WeighItemSequence());
 
             if (k.digit1Key.wasPressedThisFrame) SelectDisposition("A");
