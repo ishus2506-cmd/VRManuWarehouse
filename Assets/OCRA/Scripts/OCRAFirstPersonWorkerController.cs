@@ -921,7 +921,7 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         Bounds itemBounds = GetBoxBounds(box);
         float halfY = itemBounds.extents.y;
         if (returnsStage == 0)
-            return new Vector3(-5.12f, 1.05f + halfY + .012f, -7.0f);
+            return new Vector3(-5.45f, 1.06f + halfY + .012f, -7.0f);
         if (returnsStage == 4)
         {
             float z = selectedDisposition == 0 ? -7.48f :
