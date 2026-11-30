@@ -22,6 +22,7 @@ public sealed class OCRAQuestHandArticulation : MonoBehaviour
     Vector3 visualPosePosition;
     Quaternion visualPoseRotation = Quaternion.identity;
     Transform ignoredObjectRoot;
+    readonly Collider[] overlapBuffer = new Collider[24];
     [Range(.01f, .08f)] public float palmContactRadius = .034f;
     [Range(.004f, .02f)] public float fingertipContactRadius = .010f;
     [Range(.04f, .24f)] public float maximumVisualContactCorrection = .16f;
@@ -188,11 +189,12 @@ public sealed class OCRAQuestHandArticulation : MonoBehaviour
 
     bool SphereBlocked(Vector3 center, float radius)
     {
-        Collider[] overlaps = Physics.OverlapSphere(center, radius,
+        int overlapCount = Physics.OverlapSphereNonAlloc(center, radius, overlapBuffer,
             Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
         Transform rigRoot = transform.parent;
-        foreach (Collider obstacle in overlaps)
+        for (int i = 0; i < overlapCount; i++)
         {
+            Collider obstacle = overlapBuffer[i];
             if (obstacle == null || obstacle.isTrigger) continue;
             Transform obstacleTransform = obstacle.transform;
             if (obstacleTransform == transform || obstacleTransform.IsChildOf(transform))
