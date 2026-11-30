@@ -903,17 +903,19 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         }
 
         OCRABox placed = heldBox;
-        // Do not teleport the carton through the tote rim or bench at release.
-        // If the swept path could not reach the support point, keep holding it.
-        if (Vector3.Distance(placed.transform.position, target) > .045f)
+        // The carried kinematic body's swept path can stop against a tote rim or
+        // bench even though the designated support point is clear. Validate the
+        // destination volume, then settle the box directly at the support point.
+        // Do not use the old 45 mm swept-path test as a release gate.
+        if (!TrySettleHeldBoxAtPlacement(target, endRot))
         {
             actionBusy = false;
-            Debug.LogWarning("[Returns] Placement is obstructed. Reposition the carton above the clear tote opening before releasing.", this);
+            Debug.LogWarning("[Returns] Target tote/bench is occupied; move the existing carton before placing another.", this);
             yield break;
         }
         if (heldBody != null)
         {
-            heldBody.position = placed.transform.position;
+            heldBody.position = target;
             heldBody.rotation = endRot;
             heldBody.isKinematic = false;
             heldBody.detectCollisions = true;
@@ -1152,6 +1154,52 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         Vector3 boxPosition = midpoint + frame.TransformVector(heldBoxFromGripOffsetCameraLocal);
         Quaternion boxRotation = Quaternion.Euler(0f, transform.eulerAngles.y, 0f) * heldBoxRotationOffset;
         SetHeldPose(boxPosition, boxRotation);
+    }
+
+    bool TrySettleHeldBoxAtPlacement(Vector3 target, Quaternion rotation)
+    {
+        if (heldBox == null) return false;
+
+        Collider ownCollider = heldBox.GetComponentInChildren<Collider>();
+        if (ownCollider == null)
+        {
+            heldBox.transform.SetPositionAndRotation(target, rotation);
+            return true;
+        }
+
+        // Calculate the actual box volume in the requested orientation. The
+        // destination check ignores the carried item, triggers and the worker,
+        // but not other cartons, tote walls or equipment.
+        Bounds bounds = ownCollider.bounds;
+        Vector3 offset = bounds.center - heldBox.transform.position;
+        Vector3 orientedOffset = rotation * (Quaternion.Inverse(heldBox.transform.rotation) * offset);
+        Vector3 center = target + orientedOffset;
+        Vector3 extents = bounds.extents * .94f;
+        Collider[] overlaps = Physics.OverlapBox(center, extents, rotation,
+            Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+        foreach (Collider obstacle in overlaps)
+        {
+            if (obstacle == null || obstacle == ownCollider ||
+                obstacle.transform == heldBox.transform ||
+                obstacle.transform.IsChildOf(heldBox.transform) ||
+                obstacle.transform.IsChildOf(transform))
+                continue;
+            // A support surface is allowed to touch the box bottom. Only
+            // reject objects occupying the box's interior.
+            Bounds obstacleBounds = obstacle.bounds;
+            if (obstacleBounds.max.y <= center.y - extents.y + .025f)
+                continue;
+            return false;
+        }
+
+        if (heldBody != null)
+        {
+            heldBody.position = target;
+            heldBody.rotation = rotation;
+        }
+        else heldBox.transform.SetPositionAndRotation(target, rotation);
+        Physics.SyncTransforms();
+        return true;
     }
 
     void SetHeldPose(Vector3 position, Quaternion rotation)
