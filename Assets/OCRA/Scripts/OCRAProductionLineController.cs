@@ -704,9 +704,18 @@ public class OCRAProductionLineController : MonoBehaviour
         Material indicatorGreen = MakeMaterial("Functional test pass lamp", new Color(.08f,.8f,.22f));
         Material indicatorRed = MakeMaterial("Functional test fail lamp", new Color(.9f,.05f,.025f));
 
+        // Reuse the existing weighing scale as the inspection surface. Remove
+        // legacy scanner and reject-bin props that would overlap the new workflow.
+        foreach (string obsoletePart in new string[] {
+            "Barcode scanner pedestal","Barcode scanner head",
+            "Reject tote bottom","Reject tote front wall","Reject tote rear wall",
+            "Reject tote left wall","Reject tote right wall"
+        })
+        {
+            GameObject oldPart = GameObject.Find(obsoletePart);
+            if (oldPart != null) oldPart.SetActive(false);
+        }
         CreateReturnsTote("RETURNS_INCOMING_TOTE", new Vector3(-6.12f,1.10f,-7.0f), toteBlue);
-        CreateLinePart(transform, "RETURNS_INSPECTION_SURFACE",
-            new Vector3(-5.12f,1.005f,-7.0f), new Vector3(.78f,.09f,.58f), workSteel);
         CreateLinePart(transform, "RETURNS_FUNCTION_TEST_BASE",
             new Vector3(-4.45f,1.06f,-7.34f), new Vector3(.42f,.16f,.38f), darkSteel);
         CreateLinePart(transform, "RETURNS_FUNCTION_TEST_CONNECTOR",
