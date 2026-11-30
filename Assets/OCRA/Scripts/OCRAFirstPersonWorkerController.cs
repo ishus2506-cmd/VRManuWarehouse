@@ -774,7 +774,7 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
 
         Vector3 aboveTarget = target + Vector3.up * .28f;
         Quaternion startRot = heldBox.transform.rotation;
-        Quaternion endRot = Quaternion.Euler(0f, transform.eulerAngles.y, 0f);
+        Quaternion endRot = Quaternion.Euler(0f, transform.eulerAngles.y, 0f) * heldBoxRotationOffset;
         float t = 0f;
         while (t < 1f)
         {
