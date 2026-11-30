@@ -113,6 +113,7 @@ public class OCRAProductionLineController : MonoBehaviour
 
     void Update()
     {
+        HandleKeyboardControls();
         bool running = lineRunning && !emergencyStopped;
         if (running)
             AnimateConveyorRollers();
@@ -156,6 +157,24 @@ public class OCRAProductionLineController : MonoBehaviour
         }
         inTransitCount = 0;
         foreach (Carton c in cartons) if (c.next < c.route.Count) inTransitCount++;
+    }
+
+    void HandleKeyboardControls()
+    {
+        Keyboard keyboard = Keyboard.current;
+        if (keyboard == null) return;
+
+        if (keyboard.pKey.wasPressedThisFrame || keyboard.f5Key.wasPressedThisFrame)
+        {
+            if (lineRunning) StopLine();
+            else StartLine();
+        }
+        if (keyboard.oKey.wasPressedThisFrame || keyboard.f8Key.wasPressedThisFrame)
+            TriggerEmergencyStop();
+        if (keyboard.lKey.wasPressedThisFrame || keyboard.f9Key.wasPressedThisFrame)
+            ResetEmergencyStop();
+        if (keyboard.f10Key.wasPressedThisFrame && !emergencyStopped)
+            SpawnAccepted();
     }
 
     public void StartLine()
@@ -205,26 +224,39 @@ public class OCRAProductionLineController : MonoBehaviour
     {
         if (panelStyle == null)
         {
-            panelStyle = new GUIStyle(GUI.skin.box) { padding = new RectOffset(12, 12, 10, 10) };
-            headingStyle = new GUIStyle(GUI.skin.label) { fontSize = 17, fontStyle = FontStyle.Bold, normal = { textColor = Color.white } };
-            bodyStyle = new GUIStyle(GUI.skin.label) { fontSize = 12, normal = { textColor = Color.white } };
+            panelStyle = new GUIStyle(GUI.skin.box) { padding = new RectOffset(10, 10, 8, 8) };
+            headingStyle = new GUIStyle(GUI.skin.label)
+            {
+                fontSize = 14,
+                fontStyle = FontStyle.Bold,
+                normal = { textColor = Color.white }
+            };
+            bodyStyle = new GUIStyle(GUI.skin.label)
+            {
+                fontSize = 11,
+                normal = { textColor = Color.white }
+            };
         }
-        GUILayout.BeginArea(new Rect(12, 12, 300, 300), panelStyle);
-        GUILayout.Label("OCRA LINE COMMISSIONING", headingStyle);
-        GUILayout.Label(emergencyStopped ? "STATUS: EMERGENCY STOPPED" : (lineRunning ? "STATUS: RUNNING" : "STATUS: STOPPED"), bodyStyle);
-        GUILayout.Label("In transit: " + inTransitCount + "   Accepted: " + acceptedCount + "   Rejected: " + rejectedCount, bodyStyle);
-        GUILayout.Space(6);
+
+        GUILayout.BeginArea(new Rect(12, 12, 260, 190), panelStyle);
+        GUILayout.Label("CONVEYOR", headingStyle);
+        GUILayout.Label(emergencyStopped ? "EMERGENCY STOP" :
+            (lineRunning ? "RUNNING" : "STOPPED"), bodyStyle);
+        GUILayout.Label("In transit: " + inTransitCount +
+            "   Accepted: " + acceptedCount + "   Rejected: " + rejectedCount, bodyStyle);
+
         GUILayout.BeginHorizontal();
-        if (GUILayout.Button("START", GUILayout.Height(30))) StartLine();
-        if (GUILayout.Button("STOP", GUILayout.Height(30))) StopLine();
+        if (GUILayout.Button("START", GUILayout.Height(27))) StartLine();
+        if (GUILayout.Button("STOP", GUILayout.Height(27))) StopLine();
         GUILayout.EndHorizontal();
+
         GUILayout.BeginHorizontal();
-        if (GUILayout.Button("Spawn PASS carton")) SpawnAccepted();
-        if (GUILayout.Button("Spawn REJECT carton")) SpawnRejected();
+        if (GUILayout.Button("E-STOP", GUILayout.Height(27))) TriggerEmergencyStop();
+        if (GUILayout.Button("RESET", GUILayout.Height(27))) ResetEmergencyStop();
         GUILayout.EndHorizontal();
-        if (GUILayout.Button("EMERGENCY STOP", GUILayout.Height(34))) TriggerEmergencyStop();
-        if (GUILayout.Button("Reset E-stop (line remains stopped)")) ResetEmergencyStop();
-        GUILayout.Label("Cartons are a workflow test. Select PASS/REJECT manually; this does not simulate X-ray detection.", bodyStyle);
+
+        GUILayout.Label("P: run / stop   O: E-stop   L: reset   F10: test carton", bodyStyle);
         GUILayout.EndArea();
     }
+
 }
