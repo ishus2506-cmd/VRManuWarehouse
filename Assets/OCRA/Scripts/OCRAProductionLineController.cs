@@ -893,7 +893,7 @@ public class OCRAProductionLineController : MonoBehaviour
         GameObject scannerHead = CreateLinePart(transform, "RETURNS_BARCODE_SCAN_HEAD",
             new Vector3(-6.55f,1.53f,-7.47f), new Vector3(.20f,.10f,.16f), incomingBlue);
         GameObject scanWindow = CreateLinePart(transform, "RETURNS_BARCODE_SCAN_WINDOW",
-            new Vector3(-6.55f,1.53f,-7.382f), new Vector3(.12f,.045f,.008f), indicatorRed);
+            new Vector3(-6.55f,1.53f,-7.382f), new Vector3(.12f,.045f,.008f), rejectMaterial);
         // Keep scanner components anchored to the worktop; the post reaches the
         // underside of the head and the base plate sits on the bench.
         CreateLinePart(transform, "RETURNS_BARCODE_SCAN_BASE",
@@ -934,7 +934,7 @@ public class OCRAProductionLineController : MonoBehaviour
         CreateLinePart(transform, "RETURNS_TEST_MONITOR_HOUSING",
             new Vector3(-4.45f,1.70f,-7.55f), new Vector3(.48f,.30f,.065f), darkSteel);
         CreateLinePart(transform, "RETURNS_TEST_MONITOR_SCREEN",
-            new Vector3(-4.45f,1.70f,-7.512f), new Vector3(.40f,.22f,.012f), indicatorGreen);
+            new Vector3(-4.45f,1.70f,-7.512f), new Vector3(.40f,.22f,.012f), passMaterial);
         CreateLinePart(transform, "RETURNS_TEST_LEAD",
             new Vector3(-4.18f,1.13f,-7.34f), new Vector3(.34f,.025f,.025f), darkSteel);
 
