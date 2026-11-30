@@ -137,6 +137,22 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         }
         if (leftXRHandArticulation != null) leftXRHandArticulation.SetHandedness(true);
 
+        // Prefer the measured Quest hand skeleton whenever OpenXR hand tracking
+        // is available. Controller-trigger curl remains only as a fallback.
+        Transform xrTrackingOrigin = trackingRig != null ? trackingRig.transform : transform;
+        if (leftTrackedHand != null)
+        {
+            OCRAQuestTrackedHandVisual tracked = leftTrackedHand.GetComponent<OCRAQuestTrackedHandVisual>() ??
+                leftTrackedHand.gameObject.AddComponent<OCRAQuestTrackedHandVisual>();
+            tracked.Configure(xrTrackingOrigin, true);
+        }
+        if (rightTrackedHand != null)
+        {
+            OCRAQuestTrackedHandVisual tracked = rightTrackedHand.GetComponent<OCRAQuestTrackedHandVisual>() ??
+                rightTrackedHand.gameObject.AddComponent<OCRAQuestTrackedHandVisual>();
+            tracked.Configure(xrTrackingOrigin, false);
+        }
+
         // Preserve the existing trigger capsule and kinematic Rigidbody because safety-zone
         // trigger events depend on the Player collider. Movement uses capsule casts instead.
         playerTrigger = GetComponent<CapsuleCollider>();
