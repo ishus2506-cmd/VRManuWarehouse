@@ -30,23 +30,36 @@ Before Quest testing:
 
 Package resolution, compilation, headset deployment, controller/hand tracking and passthrough must be tested in the target Unity installation and on the actual Quest hardware. No successful build or headset test is claimed by this generated source bundle.
 
-## Recent warehouse workflow reference (2024)
+## Current manual OCRA task: returned-product inspection, functional test and disposition (2026)
 
-The primary process reference for the current order-consolidation workflow is the official Galaxus warehouse video series from the Wohlen distribution centre:
+The previous two-item order-consolidation demonstration is no longer the active worker task. The runtime disables the two legacy packing cells and builds a returns-inspection station around the existing inspection bench.
 
-- **Galaxus — “Waren zusammenführen in der Kommissionierung” (2 Oct 2024).** The video focuses on workers consolidating the individual products belonging to one customer order.  
-  https://www.youtube.com/watch?v=2gupDVjHvUY
-- **Galaxus — “High-tech and muscles – the packing and loading process in our warehouse” (2 Oct 2024).** The accompanying article describes the worker gathering individual order items, the manual hand-off of prepared products onto a conveyor, automated laser dimensioning/cardboard sizing, and conveyor transport to truck loading.  
-  https://www.galaxus.ch/en/page/high-tech-and-muscles-the-packing-and-loading-process-in-our-warehouse-34984
-- **Galaxus — “From click to delivery: a glimpse behind the scenes of the Galaxus warehouse” (18 Sep 2024).** Documents supplier receiving/unpacking, conveyor transfer to warehouse areas, storage, robotic shuttle movement of order boxes to preparation workstations, and forklift handling of larger products.  
-  https://www.galaxus.ch/en/page/from-click-to-delivery-a-glimpse-behind-the-scenes-of-the-galaxus-warehouse-34771
+The current task is a manual reverse-logistics operation, grounded in current returns-management practice:
 
-**Process interpretation used in the simulation:** receiving/unpacking and storage precede manual order picking; a worker gathers products for one order; prepared products are handed onto a conveyor; automated packing/dimensioning and downstream conveyor dispatch follow. The runtime task stages two 5 kg study cartons side by side in an open source tote. The worker grips and transfers them one by one into an open order-consolidation tote. Only after both items have been placed is one completed parcel queued at the conveyor hand-off. The slower 0.45 m/s belt keeps that parcel trackable during observation. The `P` control starts/stops conveyor motion; it does not spawn cartons.
+1. Receive an individual returned electrical/electromechanical product from the incoming tote.
+2. Grasp and lift the product onto the inspection surface.
+3. Rotate the product manually and inspect its housing and visible condition; confirm the visual inspection.
+4. Connect/place the product on the functional-test fixture and run the simulated test.
+5. Read the pass/fail indicator and select a permitted disposition.
+6. Grasp the product again and place it into the corresponding restock, rework or recycle tote.
+7. The product transfers down a supported gravity chute onto a powered roller conveyor and enters the existing transfer / inspection / sortation route.
+8. The incoming tote replenishes from a finite 24-product study batch.
 
-**Additional official stage footage:** Galaxus also provides a central-warehouse media page with separate 4K clips for goods receipt, pick-to-pack, shuttle, Skypod, picktower, commissioning, packaging, lorry loading and conveyor technology. The page is dated 16 Jun 2026; it is a clip library, not evidence that every clip was filmed on that date.  
-https://www.galaxus.ch/en/page/videos-central-warehouse-wohlen-32511
+**Controls:** WASD + mouse to move/look; E to pick/place; R to rotate the product; I to confirm visual inspection (at least one manual rotation is required); T to run the functional test; 1/2/3 to select restock/rework/recycle; P to start/stop the conveyor; O emergency stop; L reset; F10 queues an explicit conveyor commissioning carton. START does not inject a phantom carton.
 
-**Evidence limits:** the Galaxus material is a visual/process reference, not a dimensioned engineering drawing. It does not publish the exact workstation coordinates, clearances, conveyor dimensions, individual product masses, or validated worker joint trajectories. No such values are claimed to have been measured from the video. The scene's 5 kg test-carton mass is an experimental task setting, not a weight supplied by Galaxus. The event recorder captures pick/reorientation/place timing; it does not calculate a validated OCRA score.
+**Disposition rules in the study scenario:** a functional-test failure cannot be restocked; a product marked with severe damage must be recycled; other products may be restocked, reworked or recycled. The pass/fail and severe-damage flags are controlled experimental scenario inputs, not a claim about a real product's diagnosis.
+
+**OCRA data capture:** each product cycle logs reach/pick, bilateral grip, lift/transfer, inspection rotation, visual inspection confirmation, test connection, pass/fail, selected disposition, release and total cycle time. The exposure monitor samples both hands' height, horizontal reach, forward reach and lateral reach relative to the trunk/head proxy. The study mass is 1.2 kg per simulated product. This is a modelling parameter, not an OCRA threshold. The event and kinematic logs are inputs for assessment; the project does not claim to calculate a validated OCRA Index automatically. Force rating, recovery time, total daily duration and posture scoring still require documented experimental observation / calibrated motion capture.
+
+**Current-practice references (2026):**
+- **ASCM / APICS, CSCP 2026 Module 4 — Strategic Management of Resources**, section “Disposition of Returned Products”. The returned-product flow includes receipt, condition/defect assessment, repair/reuse decisions and disposition routes including return to stock, manufacturer, liquidation, donation, recycling or disposal.  
+  https://learnhrm.hclspdev.com/assets/ascm-common/files/cscp1/pdf/CSCP_2026_Mod4.pdf
+- **Opendock, “How a Reverse Logistics Warehouse Works” (10 June 2026).** Describes current returns-warehouse zones, inspection, disposition and routing to resale, refurbishment, vendor return, recycling, liquidation or disposal.  
+  https://blog.opendock.com/reverse-logistics-warehouse-operations
+- **FHI, “Designing Reverse Logistics Workflows That Don’t Disrupt Forward Fulfillment” (26 February 2026).** Discusses standard work for inspection/grading, disposition rules and defined hand-offs to inventory control.  
+  https://www.fhiworks.com/designing-reverse-logistics-workflows-that-dont-disrupt-forward-fulfillment/
+
+The older Galaxus 2024 order-consolidation video remains in the repository history as a previous reference, but it is not the task implemented by the current runtime controller.
 
 ## Research/reference sources
 1. **Modula World — “Inside Marposs: Near-Zero Picking Errors with Modula” (14 Nov 2023).** Real Marposs facility in Bentivoglio, Italy; video description identifies Modula vertical lift modules, conveyor systems, Put-to-Light sorting, picking, checking, packing and shipping. Used as a visual/process reference for a real industrial intralogistics environment, not as a source of unreported dimensions or weights.  
