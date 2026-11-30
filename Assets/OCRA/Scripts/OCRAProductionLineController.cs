@@ -53,6 +53,9 @@ public class OCRAProductionLineController : MonoBehaviour
     readonly Dictionary<EntityId, int> workcellOrderCycles = new Dictionary<EntityId, int>();
     readonly List<Transform> conveyorRollers = new List<Transform>();
     Material cartonMaterial;
+    Material returnsProductMaterial;
+    int returnsProductsCreated;
+    const int MaxReturnsProductsPerSession = 24;
     Material passMaterial;
     Material rejectMaterial;
     float nextAutoSpawn;
@@ -678,7 +681,7 @@ public class OCRAProductionLineController : MonoBehaviour
         Material toteAmber = MakeMaterial("Rework tote amber", new Color(.88f,.42f,.04f));
         Material toteRed = MakeMaterial("Recycle tote red", new Color(.68f,.06f,.045f));
         Material workSteel = MakeMaterial("Returns inspection stainless", new Color(.58f,.62f,.64f));
-        Material productMat = MakeMaterial("Returned product housing", new Color(.24f,.31f,.37f));
+        returnsProductMaterial = MakeMaterial("Returned product housing", new Color(.24f,.31f,.37f));
         Material indicatorGreen = MakeMaterial("Functional test pass lamp", new Color(.08f,.8f,.22f));
         Material indicatorRed = MakeMaterial("Functional test fail lamp", new Color(.9f,.05f,.025f));
 
@@ -689,10 +692,12 @@ public class OCRAProductionLineController : MonoBehaviour
             new Vector3(-4.45f,1.06f,-7.34f), new Vector3(.42f,.16f,.38f), darkSteel);
         CreateLinePart(transform, "RETURNS_FUNCTION_TEST_CONNECTOR",
             new Vector3(-4.45f,1.20f,-7.22f), new Vector3(.10f,.10f,.10f), stainless);
-        CreateLinePart(transform, "RETURNS_TEST_PASS_INDICATOR",
+        GameObject passLamp = CreateLinePart(transform, "RETURNS_TEST_PASS_INDICATOR",
             new Vector3(-4.32f,1.25f,-7.42f), new Vector3(.09f,.07f,.09f), indicatorGreen);
-        CreateLinePart(transform, "RETURNS_TEST_FAIL_INDICATOR",
+        GameObject failLamp = CreateLinePart(transform, "RETURNS_TEST_FAIL_INDICATOR",
             new Vector3(-4.57f,1.25f,-7.42f), new Vector3(.09f,.07f,.09f), indicatorRed);
+        if (passLamp != null) passLamp.SetActive(false);
+        if (failLamp != null) failLamp.SetActive(false);
 
         CreateReturnsTote("RETURNS_RESTOCK_TOTE", new Vector3(-3.98f,1.10f,-7.48f), toteGreen);
         CreateReturnsTote("RETURNS_REWORK_TOTE", new Vector3(-3.98f,1.10f,-7.00f), toteAmber);
@@ -701,32 +706,7 @@ public class OCRAProductionLineController : MonoBehaviour
 
         // Four small electrical/electromechanical returned products. Mass and
         // functional outcome are explicit experimental inputs, not inferred OCRA limits.
-        for (int i = 0; i < 4; i++)
-        {
-            GameObject product = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            product.name = "RETURN_PRODUCT_" + (i + 1).ToString("00");
-            product.transform.position = new Vector3(
-                -6.12f + (i % 2 == 0 ? -.105f : .105f),
-                1.205f,
-                -7.0f + (i < 2 ? -.085f : .085f));
-            product.transform.localScale = new Vector3(.20f,.12f,.16f);
-            product.GetComponent<Renderer>().sharedMaterial = productMat;
-            Rigidbody body = product.AddComponent<Rigidbody>();
-            body.mass = 1.2f;
-            body.interpolation = RigidbodyInterpolation.Interpolate;
-            body.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
-            body.constraints = RigidbodyConstraints.FreezeRotationX | RigidbodyConstraints.FreezeRotationZ;
-            OCRABox item = product.AddComponent<OCRABox>();
-            item.massKg = 1.2f;
-            item.returnId = "RET-" + (1001 + i).ToString();
-            item.skuCode = "ELEC-" + (i + 1).ToString("00");
-            item.customerOrderId = item.returnId;
-            item.orderLineNumber = 1;
-            item.functionalTestPass = (i % 3 != 2);
-            item.severeDamage = (i == 3);
-            item.availableForPicking = true;
-            item.disposition = -1;
-        }
+        for (int i = 0; i < 4; i++) SpawnNextReturnProduct();
     }
 
     void BuildReturnsTransferConveyor(Material rollerMaterial, Material frameMaterial)
@@ -791,6 +771,35 @@ public class OCRAProductionLineController : MonoBehaviour
                     new Vector3(-3f + side*.40f,.045f,z), new Vector3(.18f,.07f,.18f), frameMaterial);
             }
         }
+    }
+
+    void SpawnNextReturnProduct()
+    {
+        if (returnsProductsCreated >= MaxReturnsProductsPerSession) return;
+        int index = returnsProductsCreated++;
+        GameObject product = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        product.name = "RETURN_PRODUCT_" + (index + 1).ToString("00");
+        product.transform.position = new Vector3(
+            -6.12f + (index % 2 == 0 ? -.105f : .105f),
+            1.205f,
+            -7.0f + ((index / 2) % 2 == 0 ? -.085f : .085f));
+        product.transform.localScale = new Vector3(.20f,.12f,.16f);
+        product.GetComponent<Renderer>().sharedMaterial = returnsProductMaterial;
+        Rigidbody body = product.AddComponent<Rigidbody>();
+        body.mass = 1.2f;
+        body.interpolation = RigidbodyInterpolation.Interpolate;
+        body.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
+        body.constraints = RigidbodyConstraints.FreezeRotationX | RigidbodyConstraints.FreezeRotationZ;
+        OCRABox item = product.AddComponent<OCRABox>();
+        item.massKg = 1.2f;
+        item.returnId = "RET-" + (1001 + index).ToString();
+        item.skuCode = "ELEC-" + ((index % 6) + 1).ToString("00");
+        item.customerOrderId = item.returnId;
+        item.orderLineNumber = 1;
+        item.functionalTestPass = (index % 3 != 2);
+        item.severeDamage = (index % 8 == 7);
+        item.availableForPicking = true;
+        item.disposition = -1;
     }
 
     void CreateReturnsTote(string name, Vector3 floorCentre, Material material)
@@ -860,6 +869,7 @@ public class OCRAProductionLineController : MonoBehaviour
             inspected = false,
             commissioningTest = false
         });
+        SpawnNextReturnProduct();
         Debug.Log("[Returns workflow] " + item.returnId + " disposition=" +
             (disposition == 0 ? "RESTOCK" : disposition == 1 ? "REWORK" : "RECYCLE") +
             " entered outbound conveyor.", this);
