@@ -967,18 +967,40 @@ public class OCRAProductionLineController : MonoBehaviour
             // Keep the tote opening clear. The previous elevated chute and
             // rails overlapped the disposition bins and appeared as a rod inside
             // the green tote. The operator places products into the bins directly.
-            CreateLinePart(transform, "Returns disposition spur belt",
-                new Vector3(-3.52f,.78f,z), new Vector3(.96f,.13f,.48f), beltSurface);
-            CreateLinePart(transform, "Returns disposition spur side rail",
-                new Vector3(-3.52f,.89f,z + .25f), new Vector3(.96f,.20f,.05f), frameMaterial);
+            // The tote floor is at 1.02 m and the common conveyor top is
+            // 0.845 m. Build a real inclined roller transfer between those
+            // levels instead of animating the carton through a vertical gap.
+            const float rampStartX = -3.72f;
+            const float rampEndX = -3.04f;
+            const float rampStartTop = 1.02f;
+            const float rampEndTop = .845f;
+            float rampLength = rampEndX - rampStartX;
+            float rampAngle = Mathf.Atan2(rampEndTop - rampStartTop, rampLength) * Mathf.Rad2Deg;
+            float rampMidX = (rampStartX + rampEndX) * .5f;
+            float rampMidTop = (rampStartTop + rampEndTop) * .5f;
+            GameObject rampDeck = CreateLinePart(transform, "Returns disposition inclined spur frame",
+                new Vector3(rampMidX, rampMidTop - .075f, z),
+                new Vector3(rampLength,.10f,.48f), frameMaterial);
+            rampDeck.transform.rotation = Quaternion.Euler(0f,0f,rampAngle);
+
+            foreach (int side in new int[] {-1,1})
+            {
+                GameObject rail = CreateLinePart(transform, "Returns disposition spur side rail",
+                    new Vector3(rampMidX, rampMidTop + .09f, z + side*.25f),
+                    new Vector3(rampLength,.18f,.045f), frameMaterial);
+                rail.transform.rotation = Quaternion.Euler(0f,0f,rampAngle);
+            }
+
+            // Rollers are perpendicular to the +X transfer direction. Their
+            // centres follow the ramp gradient so the carton remains supported.
             for (int r = 0; r < 4; r++)
             {
-                float x = -3.94f + r * .28f;
+                float t = (r + .5f) / 4f;
+                float x = Mathf.Lerp(rampStartX + .035f, rampEndX - .035f, t);
+                float top = Mathf.Lerp(rampStartTop, rampEndTop, t);
                 GameObject roller = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
                 roller.name = "Returns disposition spur steel roller";
-                roller.transform.position = new Vector3(x,.69f,z);
-                // Disposition spurs carry cartons along +X. Rollers must
-                // therefore have their axes across Z, perpendicular to travel.
+                roller.transform.position = new Vector3(x, top - .0375f, z);
                 roller.transform.rotation = Quaternion.FromToRotation(Vector3.up,Vector3.forward);
                 roller.transform.localScale = new Vector3(.075f,.23f,.075f);
                 roller.GetComponent<Renderer>().sharedMaterial = rollerMaterial;
@@ -1090,6 +1112,9 @@ public class OCRAProductionLineController : MonoBehaviour
         Vector3 handoff = item.transform.position;
         List<Vector3> route = new List<Vector3>
         {
+            // First clear the open outfeed tote while staying on its floor;
+            // then follow the inclined powered roller spur down to belt height.
+            new Vector3(-3.68f, handoff.y, handoff.z),
             new Vector3(-3f, returnBeltCentreY, handoff.z),
             entry,
             new Vector3(-3f, returnBeltCentreY, 3f),
