@@ -14,6 +14,7 @@ public sealed class OCRAQuestHandArticulation : MonoBehaviour
 
     Transform[] fingerRoots = new Transform[5];
     Transform[][] fingerJoints = new Transform[5][];
+    static readonly float[] FingerBend = { 34f, 48f, 38f };
     Transform palm;
     float targetGrip;
     float smoothedGrip;
@@ -80,7 +81,6 @@ public sealed class OCRAQuestHandArticulation : MonoBehaviour
         Transform[] joints = new Transform[segments];
         Transform parent = root;
         float[] fractions = segments == 3 ? new float[] { .40f, .34f, .26f } : new float[] { .58f, .42f };
-        float[] bend = segments == 3 ? new float[] { 38f, 48f, 35f } : new float[] { 42f, 48f };
         float previousSegmentLength = 0f;
 
         for (int i = 0; i < segments; i++)
@@ -128,8 +128,7 @@ public sealed class OCRAQuestHandArticulation : MonoBehaviour
             float spread = (i - 1.5f) * 1.8f;
             for (int j = 0; j < joints.Length; j++)
             {
-                float[] baseBend = { 34f, 48f, 38f };
-                joints[j].localRotation = Quaternion.Euler(baseBend[j] * amount, 0f, spread * amount);
+                joints[j].localRotation = Quaternion.Euler(FingerBend[j] * amount, 0f, spread * amount);
             }
         }
 
@@ -144,7 +143,7 @@ public sealed class OCRAQuestHandArticulation : MonoBehaviour
     static void SetVisual(GameObject item, Material material)
     {
         Collider collider = item.GetComponent<Collider>();
-        if (collider != null) Destroy(collider);
+        if (collider != null) collider.enabled = false;
         Renderer renderer = item.GetComponent<Renderer>();
         if (renderer != null) renderer.sharedMaterial = material;
     }
