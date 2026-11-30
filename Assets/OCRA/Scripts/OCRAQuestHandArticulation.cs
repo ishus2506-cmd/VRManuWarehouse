@@ -14,7 +14,7 @@ public sealed class OCRAQuestHandArticulation : MonoBehaviour
 
     Transform[] fingerRoots = new Transform[5];
     Transform[][] fingerJoints = new Transform[5][];
-    static readonly float[] FingerBend = { 34f, 48f, 38f };
+    static readonly float[] FingerBend = { 22f, 34f, 24f };
     Transform palm;
     Transform forearm;
     Transform wristCuff;
@@ -108,11 +108,13 @@ public sealed class OCRAQuestHandArticulation : MonoBehaviour
         // three phalanges and a contact pad; all bend toward the palm.
         float[] x = { -.030f, -.010f, .010f, .030f };
         float[] lengths = { .067f, .075f, .073f, .064f };
+        float[] splay = { -9f, -3f, 3f, 9f };
         for (int i = 0; i < 4; i++)
         {
             Transform root = new GameObject("OCRA_QUEST_FINGER_" + i).transform;
             root.SetParent(transform, false);
             root.localPosition = new Vector3(x[i], 0f, .060f);
+            root.localRotation = Quaternion.Euler(0f, splay[i], 0f);
             fingerRoots[i] = root;
             fingerJoints[i] = BuildFingerChain(root, lengths[i], i == 0 ? .010f : .0085f, 3);
         }
