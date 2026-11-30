@@ -120,6 +120,11 @@ public sealed class OCRAQuestTrackedHandVisual : MonoBehaviour
     /// </summary>
     public static float GetPinchAmount(bool left)
     {
+        return GetPinchAmount(left, XRHandJointID.IndexTip);
+    }
+
+    public static float GetPinchAmount(bool left, XRHandJointID fingerTip)
+    {
         var active = new List<XRHandSubsystem>();
         SubsystemManager.GetSubsystems(active);
         foreach (XRHandSubsystem subsystem in active)
@@ -128,9 +133,9 @@ public sealed class OCRAQuestTrackedHandVisual : MonoBehaviour
             XRHand hand = left ? subsystem.leftHand : subsystem.rightHand;
             if (!hand.isTracked) continue;
             if (!hand.GetJoint(XRHandJointID.ThumbTip).TryGetPose(out Pose thumb) ||
-                !hand.GetJoint(XRHandJointID.IndexTip).TryGetPose(out Pose index))
+                !hand.GetJoint(fingerTip).TryGetPose(out Pose finger))
                 continue;
-            float distance = Vector3.Distance(thumb.position, index.position);
+            float distance = Vector3.Distance(thumb.position, finger.position);
             return 1f - Mathf.InverseLerp(.025f, .085f, distance);
         }
         return 0f;
