@@ -410,7 +410,9 @@ public static class OCRA_2026_ScopeRepair
                 item.transform.SetParent(cell, true);
                 item.transform.localScale = new Vector3(.16f,.10f,.12f);
                 Vector3 sourcePosition = sourceTote.TransformPoint(localSlot);
-                sourcePosition.y = sourceTote.position.y - .15f;
+                // Tote floor top = centre - half-height + 40 mm base.
+                // Seat the 100 mm SKU with its bottom exactly on that surface.
+                sourcePosition.y = sourceTote.position.y - sourceTote.lossyScale.y * .5f + .04f + .05f;
                 item.transform.position = sourcePosition;
 
                 BoxCollider collider = item.GetComponent<BoxCollider>();
