@@ -866,6 +866,8 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         leftTrackedHandVisual?.SetIgnoredObject(null);
         rightXRHandArticulation?.SetGrip(0f);
         leftXRHandArticulation?.SetGrip(0f);
+        rightXRHandArticulation?.ResetVisualPose();
+        leftXRHandArticulation?.ResetVisualPose();
         UpdateXRArmGeometry();
     }
 
