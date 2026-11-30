@@ -28,8 +28,8 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
     public float bodyRadius = 0.24f;
 
     [Header("Manual handling")]
-    public float pickReach = 1.15f;
-    public float pickConeDegrees = 65f;
+    public float pickReach = 1.40f;
+    public float pickConeDegrees = 78f;
     public float reachDuration = 0.38f;
     public float liftDuration = 0.52f;
     public float placeForwardDistance = 0.82f;
@@ -271,19 +271,22 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
 
     IEnumerator ScanReturnIdSequence()
     {
-        if (heldBox == null || currentCell == null) yield break;
+        if (heldBox == null || currentCell == null || actionBusy) yield break;
         actionBusy = true;
-        Vector3 home = rightGlove.position;
-        Quaternion homeRotation = rightGlove.rotation;
-        Vector3 scannerContact = currentCell.TransformPoint(new Vector3(-.82f, 1.055f, -.30f));
-        Quaternion scannerRotation = Quaternion.LookRotation(workerCamera.transform.forward, Vector3.up);
-        yield return MoveOneHand(rightGlove, scannerContact, scannerRotation, .30f);
-        AnimateFingerCurl(.54f);
+
+        // The return unit itself must be presented to the physical scan pad.
+        // The previous implementation moved only the hand to the scanner while
+        // leaving the item on the turntable, so no scan action was actually visible.
+        Vector3 inspectionPosition = heldWorkPosition;
+        Quaternion inspectionRotation = heldWorkRotation;
+        Vector3 scannerPosition = currentCell.TransformPoint(new Vector3(-.82f, 1.070f, -.30f));
+        Quaternion scannerRotation = currentCell.rotation;
+
+        yield return MoveHeldItemToWorkSurface(scannerPosition, scannerRotation, .42f);
+        yield return new WaitForSeconds(.20f);
         workCycleRecorder?.RegisterPhase("RETURN_ID_SCAN_CONFIRM");
         barcodeScanConfirmed = true;
-        yield return MoveOneHand(rightGlove, heldBox.transform.position + Vector3.up * .07f, homeRotation, .28f);
-        rightGlove.SetPositionAndRotation(home, homeRotation);
-        SetHandsForCarry();
+        yield return MoveHeldItemToWorkSurface(inspectionPosition, inspectionRotation, .42f);
         actionBusy = false;
     }
 
@@ -653,12 +656,18 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
 
     OCRABox FindReachableBox()
     {
-        OCRABox[] boxes = FindObjectsByType<OCRABox>(FindObjectsSortMode.None);
+        if (currentCell == null) ResolveCurrentReturnsCell();
+        if (currentCell == null) return null;
+
+        // Only pick the individually stocked return units from this worker's
+        // assigned infeed tote. Do not accidentally target cartons on other lines.
+        OCRABox[] boxes = currentCell.GetComponentsInChildren<OCRABox>(false);
         OCRABox best = null; float bestScore = float.MaxValue;
         Vector3 origin = workerCamera.transform.position;
         foreach (var b in boxes)
         {
-            if (b == null || b.held) continue;
+            if (b == null || b.held || !b.gameObject.activeInHierarchy ||
+                !b.name.StartsWith("RETURNS_ITEM_0_65KG_")) continue;
             Bounds bounds = GetBoxBounds(b);
             Vector3 closest = bounds.ClosestPoint(origin + workerCamera.transform.forward * .25f);
             Vector3 delta = closest - origin;
