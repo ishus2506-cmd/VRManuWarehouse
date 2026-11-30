@@ -1325,8 +1325,8 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
     {
         // Restrained industrial PPE palette: charcoal nitrile gloves and navy work sleeves.
         sleeveMat = MakeMat("OCRA navy workwear", new Color(.12f, .17f, .22f));
-        gloveMat = MakeMat("OCRA charcoal nitrile glove", new Color(.105f, .12f, .13f));
-        gloveDetailMat = MakeMat("OCRA glove grip coating", new Color(.035f, .045f, .05f));
+        gloveMat = MakeMat("OCRA blue-grey nitrile glove", new Color(.24f, .30f, .34f));
+        gloveDetailMat = MakeMat("OCRA glove grip coating", new Color(.12f, .16f, .18f));
         Transform root = workerCamera.transform;
 
         leftUpperArm = CreateArm("LEFT_UPPER_ARM", root, new Vector3(-.19f,-.16f,.04f));
@@ -1382,80 +1382,80 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         // One consistent anatomical frame for both hands:
         // palm lies in XY, fingertips extend +Z, wrist exits -Z.
         CreateEllipsoid("Glove_Palm", hand.transform,
-            Vector3.zero, new Vector3(.078f, .086f, .022f), gloveMat);
+            Vector3.zero, new Vector3(.048f, .055f, .014f), gloveMat);
         // Anatomical palm masses: thenar mound at the thumb base and the
         // ulnar/hypothenar pad. These make the palm read as a hand, not a flat disk.
         CreateEllipsoid("Thenar_Thumb_Mound", hand.transform,
-            new Vector3(isLeft ? -.035f : .035f, -.012f, -.002f),
-            new Vector3(.035f, .052f, .020f), gloveMat);
+            new Vector3(isLeft ? -.023f : .023f, -.010f, -.001f),
+            new Vector3(.022f, .033f, .012f), gloveMat);
         CreateEllipsoid("Hypothenar_Palm_Mound", hand.transform,
-            new Vector3(isLeft ? .044f : -.044f, -.026f, -.001f),
-            new Vector3(.025f, .043f, .018f), gloveMat);
+            new Vector3(isLeft ? .027f : -.027f, -.018f, -.001f),
+            new Vector3(.016f, .028f, .011f), gloveMat);
 
         Transform[] roots = isLeft ? leftDigitRoots : rightDigitRoots;
         Transform[] middle = isLeft ? leftDigitMiddleJoints : rightDigitMiddleJoints;
         Transform[] distal = isLeft ? leftDigitDistalJoints : rightDigitDistalJoints;
-        float[] xOffsets = { -.030f, -.010f, .010f, .030f };
-        float[] lengths = { .068f, .078f, .076f, .066f };
+        float[] xOffsets = { -.021f, -.007f, .007f, .021f };
+        float[] lengths = { .057f, .066f, .064f, .055f };
         for (int i = 0; i < 4; i++)
         {
             Transform root = new GameObject("Finger_" + i + "_ROOT").transform;
             root.SetParent(hand.transform, false);
-            root.localPosition = new Vector3(xOffsets[i], .037f, 0f);
+            root.localPosition = new Vector3(xOffsets[i], .026f, 0f);
             roots[i] = root;
             CreateEllipsoid("MCP_Knuckle", root, Vector3.zero,
-                new Vector3(.0115f, .013f, .011f), gloveMat);
+                new Vector3(.0085f, .009f, .0075f), gloveMat);
 
             float proximalLength = lengths[i] * .42f;
             float middleLength = lengths[i] * .33f;
             float distalLength = lengths[i] * .25f;
             CreateTaperedFinger(root, "Proximal", Vector3.zero,
-                Vector3.up * proximalLength, .0105f, .0095f, gloveMat);
+                Vector3.up * proximalLength, .008f, .0072f, gloveMat);
 
             middle[i] = new GameObject("MIDDLE_JOINT").transform;
             middle[i].SetParent(root, false);
             middle[i].localPosition = Vector3.up * proximalLength;
             CreateEllipsoid("PIP_Knuckle", middle[i], Vector3.zero,
-                new Vector3(.0095f, .0105f, .009f), gloveMat);
+                new Vector3(.0072f, .008f, .0065f), gloveMat);
             CreateTaperedFinger(middle[i], "Middle", Vector3.zero,
-                Vector3.up * middleLength, .0095f, .008f, gloveMat);
+                Vector3.up * middleLength, .0072f, .0062f, gloveMat);
 
             distal[i] = new GameObject("DISTAL_JOINT").transform;
             distal[i].SetParent(middle[i], false);
             distal[i].localPosition = Vector3.up * middleLength;
             CreateEllipsoid("DIP_Knuckle", distal[i], Vector3.zero,
-                new Vector3(.008f, .009f, .0075f), gloveMat);
+                new Vector3(.0062f, .007f, .0058f), gloveMat);
             CreateTaperedFinger(distal[i], "Distal", Vector3.zero,
-                Vector3.up * distalLength, .008f, .0065f, gloveMat);
+                Vector3.up * distalLength, .0062f, .0052f, gloveMat);
             CreateEllipsoid("Rounded_Fingertip", distal[i], Vector3.up * distalLength,
-                new Vector3(.008f, .010f, .007f), gloveMat);
+                new Vector3(.0062f, .0075f, .0055f), gloveMat);
             // Raised grip texture on the palmar fingertip.
             CreateEllipsoid("Grip_Pad", distal[i],
                 new Vector3(0f, distalLength * .78f, -.006f),
-                new Vector3(.006f, .008f, .0025f), gloveDetailMat);
+                new Vector3(.0045f, .006f, .0018f), gloveDetailMat);
         }
 
         // Thumb opposes the four fingers across the palm edge. Its spread is
         // preserved while the proximal and interphalangeal joints curl.
         roots[4] = new GameObject("Thumb_ROOT").transform;
         roots[4].SetParent(hand.transform, false);
-        roots[4].localPosition = new Vector3(isLeft ? -.034f : .034f, -.018f, 0f);
+        roots[4].localPosition = new Vector3(isLeft ? -.024f : .024f, -.012f, 0f);
         roots[4].localRotation = Quaternion.Euler(0f, 0f, isLeft ? -42f : 42f);
-        Vector3 thumbBase = new Vector3(isLeft ? .020f : -.020f, .038f, 0f);
-        Vector3 thumbTip = new Vector3(isLeft ? .014f : -.014f, .030f, 0f);
+        Vector3 thumbBase = new Vector3(isLeft ? .014f : -.014f, .027f, 0f);
+        Vector3 thumbTip = new Vector3(isLeft ? .010f : -.010f, .022f, 0f);
         CreateEllipsoid("Thumb_CMC_Mound", roots[4], Vector3.zero,
-            new Vector3(.018f, .022f, .016f), gloveMat);
+            new Vector3(.012f, .015f, .010f), gloveMat);
         CreateTaperedFinger(roots[4], "Thumb_Base", Vector3.zero,
-            thumbBase, .013f, .011f, gloveMat);
+            thumbBase, .009f, .0075f, gloveMat);
         middle[4] = new GameObject("THUMB_JOINT").transform;
         middle[4].SetParent(roots[4], false);
         middle[4].localPosition = thumbBase;
         CreateEllipsoid("Thumb_IP_Knuckle", middle[4], Vector3.zero,
-            new Vector3(.010f, .011f, .009f), gloveMat);
+            new Vector3(.0075f, .008f, .006f), gloveMat);
         CreateTaperedFinger(middle[4], "Thumb_Tip", Vector3.zero,
-            thumbTip, .011f, .008f, gloveMat);
+            thumbTip, .0075f, .0058f, gloveMat);
         CreateEllipsoid("Thumb_Rounded_Tip", middle[4], thumbTip,
-            new Vector3(.009f, .011f, .008f), gloveMat);
+            new Vector3(.0065f, .008f, .0055f), gloveMat);
         distal[4] = null;
 
         // The forearm sleeve terminates directly at the palm heel; no detached
@@ -1551,8 +1551,8 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         Vector3 wrist = workerCamera.transform.InverseTransformPoint(wristWorld);
         Vector3 elbowPoint = Vector3.Lerp(shoulder, wrist, .54f) +
             new Vector3(left ? -.035f : .035f, -.018f, -.025f);
-        PositionArm(upper, shoulder, elbowPoint, .029f);
-        PositionArm(forearm, elbowPoint, wrist, .027f);
+        PositionArm(upper, shoulder, elbowPoint, .024f);
+        PositionArm(forearm, elbowPoint, wrist, .021f);
         elbow.localPosition = elbowPoint;
     }
 
