@@ -84,6 +84,7 @@ public class OCRAProductionLineController : MonoBehaviour
         CacheConveyorRollers();
         SuppressWarehouseText();
         SuppressCalibrationClutter();
+        SeatThinFloorMarkings();
         BuildOrderToteLabels();
         BuildPhysicalOperatorPanel();
         RefreshStatusLamps();
@@ -774,6 +775,33 @@ public class OCRAProductionLineController : MonoBehaviour
             CreateLinePart(transform, prefix + "_SKU_B",
                 new Vector3(centre.x + .13f, .965f, centre.z),
                 new Vector3(.20f, .14f, .22f), skuB);
+        }
+    }
+
+    void SeatThinFloorMarkings()
+    {
+        foreach (Transform item in FindObjectsByType<Transform>(FindObjectsSortMode.None))
+        {
+            if (item == null) continue;
+            string n = item.name.ToLowerInvariant();
+            bool isMarking =
+                n.Contains("floor boundary") ||
+                n.Contains("walkway edge marking") ||
+                n.Contains("zebra crossing stripe") ||
+                n.Contains("trip hazard floor marker") ||
+                n.Contains("yellow hazard hatch") ||
+                n.Contains("floor marking") ||
+                n.Contains("observation boundary");
+
+            Renderer renderer = item.GetComponent<Renderer>();
+            if (renderer == null || renderer.bounds.size.y > .08f) continue;
+
+            float desiredBottom = n.Contains("black stripe") ? .035f : .003f;
+            if (!isMarking && !n.Contains("black stripe")) continue;
+
+            float currentBottom = renderer.bounds.min.y;
+            if (currentBottom > desiredBottom + .004f)
+                item.position += Vector3.up * (desiredBottom - currentBottom);
         }
     }
 
