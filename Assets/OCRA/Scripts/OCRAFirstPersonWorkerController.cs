@@ -1107,28 +1107,19 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
     void GetSideGripPose(OCRABox box, bool left, out Vector3 position, out Quaternion rotation)
     {
         Bounds bounds = GetBoxBounds(box);
-
-        // These are small returned electrical/electromechanical products, not
-        // large shipping cartons. Use a bilateral underhand cradle: palms carry
-        // the load from below, fingers curl around the two lower side edges.
-        // A side-to-side palm clamp made the object look like a hamburger.
-        Vector3 inward = box.transform.right * (left ? 1f : -1f);
-        inward = Vector3.ProjectOnPlane(inward, Vector3.up).normalized;
-        if (inward.sqrMagnitude < .001f)
-            inward = left ? Vector3.right : Vector3.left;
-
-        float halfWidth = Mathf.Abs(box.transform.right.x) * bounds.extents.x
-                        + Mathf.Abs(box.transform.right.z) * bounds.extents.z;
-        float handOffset = Mathf.Clamp(halfWidth * .52f, .035f, .095f);
-        position = new Vector3(
-            bounds.center.x + box.transform.right.x * (left ? -handOffset : handOffset),
-            bounds.min.y - .012f,
-            bounds.center.z + box.transform.right.z * (left ? -handOffset : handOffset));
-
-        // Glove model: local +Z is palm normal, local +Y is finger direction.
-        // Palms face upward to support the product; fingers point inward and
-        // flex upward around its lower edges.
-        rotation = Quaternion.LookRotation(Vector3.up, inward);
+        // Bilateral power grip: palm on each opposing vertical face, fingers
+        // run down the side and flex inward underneath the lower edge.
+        Vector3 productRight = Vector3.ProjectOnPlane(box.transform.right, Vector3.up).normalized;
+        if (productRight.sqrMagnitude < .001f) productRight = Vector3.right;
+        Vector3 outward = productRight * (left ? -1f : 1f);
+        float halfWidth = Mathf.Abs(productRight.x) * bounds.extents.x
+                        + Mathf.Abs(productRight.z) * bounds.extents.z;
+        position = bounds.center + outward * (halfWidth + .004f);
+        position.y = bounds.center.y + Mathf.Min(.025f, bounds.extents.y * .18f);
+        // Glove local +Z is the palm normal (into product); local +Y is the
+        // finger direction (down). Positive X flex therefore hooks fingers
+        // inward beneath the product instead of curling them into empty air.
+        rotation = Quaternion.LookRotation(-outward, Vector3.down);
     }
 
     Bounds GetBoxBounds(OCRABox box)
