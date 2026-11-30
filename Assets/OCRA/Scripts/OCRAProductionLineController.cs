@@ -827,7 +827,6 @@ public class OCRAProductionLineController : MonoBehaviour
         // or raised block is added, so this is a floor marking rather than clutter.
         GameObject shaft = CreateLinePart(transform, name + "_SHAFT", position,
             new Vector3(.28f,.012f,.055f), material);
-        shaft.transform.rotation = Quaternion.Euler(0f,90f,0f);
         GameObject upper = CreateLinePart(transform, name + "_HEAD_UPPER",
             position + new Vector3(.105f,.006f,.065f), new Vector3(.14f,.012f,.045f), material);
         upper.transform.rotation = Quaternion.Euler(0f,45f,0f);
