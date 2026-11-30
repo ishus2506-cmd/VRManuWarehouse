@@ -1347,8 +1347,12 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         // Do not overwrite them with a uniform 0.72 m scale: that creates
         // enormous camera-filling capsules in the first-person view.
 
-        leftGlove.localPosition = new Vector3(-.245f,-.345f,.56f);
-        rightGlove.localPosition = new Vector3(.245f,-.345f,.56f);
+        // Keep both relaxed hands inside the visible lower working field.
+        // Fingers hang down at rest instead of pointing vertically out of frame.
+        leftGlove.localPosition = new Vector3(-.205f,-.255f,.48f);
+        rightGlove.localPosition = new Vector3(.205f,-.255f,.48f);
+        leftGlove.localRotation = Quaternion.Euler(0f,0f,180f);
+        rightGlove.localRotation = Quaternion.Euler(0f,0f,180f);
         leftHandRestLocal = leftGlove.localPosition;
         rightHandRestLocal = rightGlove.localPosition;
         leftHandRestRotation = leftGlove.localRotation;
