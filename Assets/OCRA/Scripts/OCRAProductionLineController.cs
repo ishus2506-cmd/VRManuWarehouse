@@ -876,6 +876,84 @@ public class OCRAProductionLineController : MonoBehaviour
         CreateFlowChevron("FLOW_RESTOCK_BRANCH", new Vector3(-4.34f,.012f,-7.48f), restockGreen);
         CreateFlowChevron("FLOW_REWORK_BRANCH", new Vector3(-4.34f,.012f,-7.00f), reworkAmber);
         CreateFlowChevron("FLOW_RECYCLE_BRANCH", new Vector3(-4.34f,.012f,-6.52f), recycleRed);
+
+        // Physical tools make the current manual returns workflow legible by
+        // equipment, not by a floating tutorial: scan the incoming return,
+        // inspect its condition under task lighting, test it at the dock,
+        // then clean/relabel before selecting a disposition tote.
+        BuildManualReturnsTools(darkSteel, stainless, incomingBlue, restockGreen);
+    }
+
+    void BuildManualReturnsTools(Material darkSteel, Material stainless,
+        Material incomingBlue, Material restockGreen)
+    {
+        // Label scan head sits at the incoming tote's operator-facing corner.
+        GameObject scannerPost = CreateLinePart(transform, "RETURNS_BARCODE_SCAN_POST",
+            new Vector3(-6.55f,1.27f,-7.47f), new Vector3(.055f,.50f,.055f), darkSteel);
+        GameObject scannerHead = CreateLinePart(transform, "RETURNS_BARCODE_SCAN_HEAD",
+            new Vector3(-6.55f,1.53f,-7.47f), new Vector3(.20f,.10f,.16f), incomingBlue);
+        GameObject scanWindow = CreateLinePart(transform, "RETURNS_BARCODE_SCAN_WINDOW",
+            new Vector3(-6.55f,1.53f,-7.382f), new Vector3(.12f,.045f,.008f), indicatorRed);
+        // Keep scanner components anchored to the worktop; the post reaches the
+        // underside of the head and the base plate sits on the bench.
+        CreateLinePart(transform, "RETURNS_BARCODE_SCAN_BASE",
+            new Vector3(-6.55f,1.005f,-7.47f), new Vector3(.18f,.035f,.18f), darkSteel);
+
+        // Condition-inspection task light is supported from the rear edge of the
+        // existing weighing/inspection bench, not suspended over the worker.
+        CreateLinePart(transform, "RETURNS_INSPECTION_LAMP_LEFT_POST",
+            new Vector3(-5.95f,1.34f,-7.53f), new Vector3(.035f,.70f,.035f), darkSteel);
+        CreateLinePart(transform, "RETURNS_INSPECTION_LAMP_RIGHT_POST",
+            new Vector3(-4.95f,1.34f,-7.53f), new Vector3(.035f,.70f,.035f), darkSteel);
+        CreateLinePart(transform, "RETURNS_INSPECTION_LAMP_CROSSBAR",
+            new Vector3(-5.45f,1.70f,-7.53f), new Vector3(1.05f,.045f,.06f), darkSteel);
+        CreateLinePart(transform, "RETURNS_INSPECTION_LAMP_DIFFUSER",
+            new Vector3(-5.45f,1.665f,-7.53f), new Vector3(.82f,.018f,.045f), stainless);
+
+        // A magnifier and a small defect/accessory tray sit beside the scale so
+        // the worker can turn the product, check all faces and account for parts.
+        GameObject magnifierBase = CreateLinePart(transform, "RETURNS_CONDITION_MAGNIFIER_BASE",
+            new Vector3(-5.05f,1.015f,-6.55f), new Vector3(.20f,.035f,.18f), darkSteel);
+        GameObject magnifierArm = CreateLinePart(transform, "RETURNS_CONDITION_MAGNIFIER_ARM",
+            new Vector3(-5.05f,1.24f,-6.55f), new Vector3(.035f,.43f,.035f), darkSteel);
+        GameObject magnifierLens = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+        magnifierLens.name = "RETURNS_CONDITION_MAGNIFIER_LENS";
+        magnifierLens.transform.position = new Vector3(-5.05f,1.47f,-6.55f);
+        magnifierLens.transform.rotation = Quaternion.Euler(90f,0f,0f);
+        magnifierLens.transform.localScale = new Vector3(.18f,.025f,.18f);
+        magnifierLens.GetComponent<Renderer>().sharedMaterial = stainless;
+        Collider lensCollider = magnifierLens.GetComponent<Collider>();
+        if (lensCollider != null) lensCollider.enabled = false;
+        CreateLinePart(transform, "RETURNS_ACCESSORY_CHECK_TRAY",
+            new Vector3(-5.75f,1.015f,-6.55f), new Vector3(.48f,.025f,.30f), incomingBlue);
+
+        // Existing functional-test base/connector is completed with a visible
+        // diagnostic screen and cable. The product remains supported on the dock.
+        CreateLinePart(transform, "RETURNS_TEST_MONITOR_STAND",
+            new Vector3(-4.45f,1.36f,-7.55f), new Vector3(.055f,.62f,.055f), darkSteel);
+        CreateLinePart(transform, "RETURNS_TEST_MONITOR_HOUSING",
+            new Vector3(-4.45f,1.70f,-7.55f), new Vector3(.48f,.30f,.065f), darkSteel);
+        CreateLinePart(transform, "RETURNS_TEST_MONITOR_SCREEN",
+            new Vector3(-4.45f,1.70f,-7.512f), new Vector3(.40f,.22f,.012f), indicatorGreen);
+        CreateLinePart(transform, "RETURNS_TEST_LEAD",
+            new Vector3(-4.18f,1.13f,-7.34f), new Vector3(.34f,.025f,.025f), darkSteel);
+
+        // Reconditioning tools are mounted at the front edge of the same bench:
+        // a cloth pad, cleaning bottle and fresh-label dispenser. These are
+        // physical props for the documented clean/relabel/repack branch.
+        CreateLinePart(transform, "RETURNS_CLEANING_CLOTH_PAD",
+            new Vector3(-4.95f,1.012f,-6.92f), new Vector3(.42f,.018f,.28f), incomingBlue);
+        GameObject bottle = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+        bottle.name = "RETURNS_CLEANING_SOLUTION_BOTTLE";
+        bottle.transform.position = new Vector3(-4.55f,1.15f,-6.58f);
+        bottle.transform.localScale = new Vector3(.075f,.15f,.075f);
+        bottle.GetComponent<Renderer>().sharedMaterial = restockGreen;
+        Collider bottleCollider = bottle.GetComponent<Collider>();
+        if (bottleCollider != null) bottleCollider.enabled = false;
+        CreateLinePart(transform, "RETURNS_FRESH_LABEL_DISPENSER",
+            new Vector3(-4.15f,1.10f,-6.58f), new Vector3(.28f,.18f,.20f), darkSteel);
+        CreateLinePart(transform, "RETURNS_FRESH_LABEL_OUTPUT",
+            new Vector3(-4.15f,1.20f,-6.46f), new Vector3(.20f,.018f,.08f), stainless);
     }
 
     void CreateFlowChevron(string name, Vector3 position, Material material)
