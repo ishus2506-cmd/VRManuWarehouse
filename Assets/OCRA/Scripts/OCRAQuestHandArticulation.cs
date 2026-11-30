@@ -73,12 +73,11 @@ public sealed class OCRAQuestHandArticulation : MonoBehaviour
     }
 
     // The visible forearm sleeve is built in the scale-corrected visual frame.
-    // Expose its proximal endpoint so the worker arm terminates at the sleeve,
-    // not at a point 0.09 times closer to the controller anchor.
+    // Its proximal end lies 247 mm along the anatomical wrist (-Y) axis.
     public Vector3 GetForearmAttachPosition()
     {
         return visualRoot != null
-            ? visualRoot.TransformPoint(new Vector3(0f, 0f, -.247f))
+            ? visualRoot.TransformPoint(new Vector3(0f, -.247f, 0f))
             : transform.position;
     }
 
@@ -125,9 +124,8 @@ public sealed class OCRAQuestHandArticulation : MonoBehaviour
         else
         {
             visualRoot.localPosition = Vector3.zero;
-            // Controller +Z points from wrist toward fingertips. The glove's
-            // anatomical frame uses +Y for the fingers and +Z for the palm
-            // normal, so rotate the visual-only root without changing tracking.
+            // The controller's +Z finger axis is mapped to anatomical +Y; anatomical
+            // +Z remains the palm normal. The wrist offset is visual-only.
             visualRoot.localRotation = Quaternion.Euler(90f, 0f, 0f);
         }
 
