@@ -66,11 +66,34 @@ public sealed class OCRAWorkCycleRecorder : MonoBehaviour
     {
         if (eventName == "CARTON_ORIENTED_FOR_SCAN") orientationRecorded = true;
         if (eventName.Contains("SCAN")) scanRecorded = true;
-        if (eventName == "WEIGHT_CONFIRM") weightRecorded = true;
-        if (eventName == "INSPECTION_TURN_90") inspectionTurns++;
+        if (eventName == "INSPECTION_TURN_90")
+        {
+            if (!scanRecorded)
+            {
+                Debug.LogWarning("[OCRA Returns] Inspection turn ignored until the return ID is scanned.", this);
+                return;
+            }
+            inspectionTurns++;
+        }
+        if (eventName == "WEIGHT_CONFIRM")
+        {
+            if (!scanRecorded || inspectionTurns < 3)
+            {
+                Debug.LogWarning("[OCRA Returns] Scale confirmation ignored until scan and three inspection turns are complete.", this);
+                return;
+            }
+            weightRecorded = true;
+        }
         if (eventName.StartsWith("GRADE_") && eventName.Length >= 7)
+        {
+            if (repackRecorded || !weightRecorded) return;
             selectedGrade = eventName.Substring(6, 1);
-        if (eventName == "REPACK_AND_LABEL_COMPLETE") repackRecorded = true;
+        }
+        if (eventName == "REPACK_AND_LABEL_COMPLETE")
+        {
+            if (!weightRecorded || string.IsNullOrEmpty(selectedGrade)) return;
+            repackRecorded = true;
+        }
 
         if (eventName == "PLACE_AND_RELEASE" && !IsReadyForPlacement)
         {
@@ -91,7 +114,7 @@ public sealed class OCRAWorkCycleRecorder : MonoBehaviour
 
     public bool SelectGrade(string grade)
     {
-        if (!scanRecorded || inspectionTurns < 3 || !weightRecorded) return false;
+        if (!scanRecorded || inspectionTurns < 3 || !weightRecorded || repackRecorded) return false;
         if (grade != "A" && grade != "B" && grade != "C") return false;
         RegisterPhase("GRADE_" + grade);
         return selectedGrade == grade;
