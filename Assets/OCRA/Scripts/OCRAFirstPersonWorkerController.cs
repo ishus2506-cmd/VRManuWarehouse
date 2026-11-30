@@ -191,12 +191,10 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
             SetXRProxyVisibility(xrActive);
             xrWasActive = xrActive;
         }
-        // In the Unity Editor Game view, keep the desktop first-person arms
-        // visible even when Quest Link has activated XR. The editor Game view is
-        // the approval/debug preview; a standalone XR build uses tracked Quest hands.
-        // Without this editor override, XR activation hides the only hands visible
-        // in the Game view and leaves the operator looking at an empty conveyor.
-        SetDesktopArmsVisible(!xrActive || Application.isEditor);
+        // Never render the camera-anchored desktop gloves over live Quest hands.
+        // That editor-only duplicate created two unrelated hand/arm systems:
+        // rigid camera rods plus tiny tracked hands at the actual controllers.
+        SetDesktopArmsVisible(!xrActive);
         HandleMouseLook();
         HandleMovement();
         UpdateWalkingMotion();
@@ -206,9 +204,7 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         {
             HandleXRTaskInput();
             UpdateXRHeldBox();
-            // The Editor preview hands remain visible during Quest Link. Keep
-            // their forearms following their wrists while the XR task runs.
-            if (Application.isEditor) UpdateArmGeometry();
+            UpdateXRArmGeometry();
         }
         else
         {
@@ -473,10 +469,15 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
             left.TryGetFeatureValue(UnityEngine.XR.CommonUsages.grip, out leftGripAxis);
             left.TryGetFeatureValue(UnityEngine.XR.CommonUsages.trigger, out leftTriggerAxis);
         }
-        bool grip = right.isValid &&
+        bool rightGripButton = right.isValid &&
             right.TryGetFeatureValue(UnityEngine.XR.CommonUsages.gripButton, out gripValue) && gripValue;
-        bool leftGrip = left.isValid &&
+        bool leftGripButton = left.isValid &&
             left.TryGetFeatureValue(UnityEngine.XR.CommonUsages.gripButton, out leftGripValue) && leftGripValue;
+        // Some Quest/OpenXR controller profiles expose only the analogue grip
+        // axis. Use the same press transition for either profile so the box
+        // cannot animate a fist without actually entering the grab state.
+        bool grip = right.isValid && (rightGripButton || rightGripAxis >= .72f);
+        bool leftGrip = left.isValid && (leftGripButton || leftGripAxis >= .72f);
 
         // Include the digital grip button as a fallback for controllers that do not
         // report a useful analogue axis. The thumb trigger contributes a lighter curl.
@@ -573,7 +574,7 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         workCycleRecorder?.RegisterPhase("BILATERAL_GRIP_ESTABLISHED");
         xrHoldingHand = hand;
         xrHoldLocalOffset = hand.InverseTransformPoint(candidate.transform.position);
-        xrHoldLocalRotation = Quaternion.identity;
+        xrHoldLocalRotation = Quaternion.Inverse(hand.rotation) * candidate.transform.rotation;
         // Keep the carton upright and aligned to its original warehouse orientation;
         // controller twist is not allowed to spin the load in the operator's hand.
     }
@@ -1705,34 +1706,47 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
 
     void UpdateOneArm(bool left, Transform upper, Transform elbow, Transform forearm, Transform glove)
     {
-        // Shoulder anchors sit lower and slightly behind the camera so the
-        // first-person sleeves read as arms attached to the torso, not pipes
-        // emerging beside the eyes.
-        Vector3 shoulder = new Vector3(left ? -.155f : .155f, -.255f, -.055f);
-        // The mesh wrist is at the palm heel (local -Y). The old -Z anchor
-        // attached the forearm to the side of the palm, which made it visibly
-        // cut through the hand and carton as the hand rotated for a grip.
-        Vector3 shoulderWorld = workerCamera.transform.TransformPoint(shoulder);
+        if (glove == null) return;
+        // Desktop glove wrist is at the palm heel (local -Y).
         Vector3 wristWorld = glove.TransformPoint(new Vector3(0f, -.066f, 0f));
+        UpdateArmToTrackedWrist(left, upper, elbow, forearm, wristWorld);
+    }
+
+    void UpdateXRArmGeometry()
+    {
+        if (workerCamera == null) return;
+        // The XR hand visual root cancels the 0.09 controller-proxy scale.
+        // Its forearm sleeve runs from local Z -0.063 to -0.247 m, so the
+        // upper-arm/forearm chain terminates at the sleeve's proximal end.
+        if (leftTrackedHand != null)
+            UpdateArmToTrackedWrist(true, leftUpperArm, leftElbow, leftArm,
+                leftTrackedHand.TransformPoint(new Vector3(0f, 0f, -.247f)));
+        if (rightTrackedHand != null)
+            UpdateArmToTrackedWrist(false, rightUpperArm, rightElbow, rightArm,
+                rightTrackedHand.TransformPoint(new Vector3(0f, 0f, -.247f)));
+    }
+
+    void UpdateArmToTrackedWrist(bool left, Transform upper, Transform elbow,
+        Transform forearm, Vector3 wristWorld)
+    {
+        if (upper == null || elbow == null || forearm == null || workerCamera == null) return;
+        Vector3 shoulder = new Vector3(left ? -.175f : .175f, -.285f, -.075f);
+        Vector3 shoulderWorld = workerCamera.transform.TransformPoint(shoulder);
         Vector3 midWorld = Vector3.Lerp(shoulderWorld, wristWorld, .52f);
-        // The elbow must stay on the operator side of the work surface. The
-        // previous +forward offset pushed the elbow/forearm through the bench
-        // toward the carton, creating the long straight rods seen in Game view.
-        // Bend outward and slightly upward while pulling the elbow back toward
-        // the torso; this gives the forearm a clear, visible two-segment path.
-        // Give the elbow a visible lateral and rearward bend. A shallow
-        // offset made both sleeves read as long rigid rods reaching from the
-        // camera directly into the carton and work surface.
+
+        // A visible elbow bend keeps the arm volume outside the operator's
+        // torso/work surface instead of drawing one straight rod to the wrist.
         Vector3 elbowWorld = midWorld
-            + Vector3.up * .045f
-            + workerCamera.transform.right * (left ? -.125f : .125f)
-            - workerCamera.transform.forward * .185f;
+            + Vector3.up * .035f
+            + workerCamera.transform.right * (left ? -.085f : .085f)
+            - workerCamera.transform.forward * .085f;
+
         Vector3 elbowPoint = workerCamera.transform.InverseTransformPoint(elbowWorld);
         Vector3 wrist = workerCamera.transform.InverseTransformPoint(wristWorld);
         PositionArm(upper, shoulder, elbowPoint, .034f);
-        PositionArm(forearm, elbowPoint, wrist, .029f);
+        PositionArm(forearm, elbowPoint, wrist, .030f);
         elbow.localPosition = elbowPoint;
-        elbow.localScale = new Vector3(.030f, .030f, .030f);
+        elbow.localScale = new Vector3(.032f, .032f, .032f);
     }
 
     static void PositionArm(Transform arm, Vector3 start, Vector3 end, float radius)
@@ -1761,18 +1775,20 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
 
     void SetDesktopArmsVisible(bool visible)
     {
-        // The forearms are the physical connection between the first-person
-        // worker and the gloves. Keep the segmented sleeve/elbow/wrist chain
-        // enabled; hiding it made the palms appear as detached floating props.
-        if (leftUpperArm != null) leftUpperArm.gameObject.SetActive(visible);
-        if (rightUpperArm != null) rightUpperArm.gameObject.SetActive(visible);
-        if (leftArm != null) leftArm.gameObject.SetActive(visible);
-        if (rightArm != null) rightArm.gameObject.SetActive(visible);
-        if (leftElbow != null) leftElbow.gameObject.SetActive(visible);
-        if (rightElbow != null) rightElbow.gameObject.SetActive(visible);
+        // Reuse the same sleeve/elbow meshes in both modes, but show exactly
+        // one pair of hands. Desktop mode uses camera-anchored gloves; XR mode
+        // uses the scaled-normalized tracked Quest hands and joins the same
+        // forearm chain to their real wrist positions.
+        if (leftUpperArm != null) leftUpperArm.gameObject.SetActive(true);
+        if (rightUpperArm != null) rightUpperArm.gameObject.SetActive(true);
+        if (leftArm != null) leftArm.gameObject.SetActive(true);
+        if (rightArm != null) rightArm.gameObject.SetActive(true);
+        if (leftElbow != null) leftElbow.gameObject.SetActive(true);
+        if (rightElbow != null) rightElbow.gameObject.SetActive(true);
         if (leftGlove != null) leftGlove.gameObject.SetActive(visible);
         if (rightGlove != null) rightGlove.gameObject.SetActive(visible);
         if (visible) UpdateArmGeometry();
+        else UpdateXRArmGeometry();
     }
 
     static Material MakeMat(string name, Color c)
