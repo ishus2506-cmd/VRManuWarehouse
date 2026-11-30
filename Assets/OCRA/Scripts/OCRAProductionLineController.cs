@@ -717,6 +717,12 @@ public class OCRAProductionLineController : MonoBehaviour
         SetWorldPositionY("Inspection task light crossbar", 1.80f);
         SetWorldPositionY("Inspection task light diffuser", 1.77f);
 
+        // The print-and-apply unit sits on a thin support plinth on the sealer casing.
+        if (GameObject.Find("Label print and apply support plinth") == null)
+            CreateLinePart(transform, "Label print and apply support plinth",
+                new Vector3(13.2f, 1.7625f, 2.4f), new Vector3(.62f, .025f, .52f),
+                MakeMaterial("Label printer support steel", new Color(.12f, .15f, .18f)));
+
         // These cabinets are wall-mounted equipment, not freestanding objects.
         SetWorldPositionZ("Fire extinguisher cabinet", 14.70f);
         SetWorldPositionZ("First aid station", 14.70f);
