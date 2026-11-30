@@ -690,7 +690,7 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         actionBusy = true;
         workCycleRecorder?.RegisterPhase("FUNCTIONAL_TEST_CONNECT_AND_START");
         Vector3 start = activeReturnItem.transform.position;
-        Vector3 testPosition = new Vector3(-4.45f, 1.245f, -7.34f);
+        Vector3 testPosition = new Vector3(-4.45f, 1.192f, -7.34f);
         Quaternion startRotation = activeReturnItem.transform.rotation;
         Quaternion testRotation = Quaternion.Euler(0f, 90f, 0f);
         Rigidbody body = activeReturnItem.GetComponent<Rigidbody>();
@@ -1002,7 +1002,7 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         {
             float z = selectedDisposition == 0 ? -7.48f :
                       selectedDisposition == 1 ? -7.00f : -6.52f;
-            return new Vector3(-3.98f, 1.13f + halfY + .012f, z);
+            return new Vector3(-3.98f, 1.032f + halfY + .012f, z);
         }
         Debug.LogError("[Returns] Invalid placement state.",this);
         return box.transform.position;
@@ -1104,6 +1104,18 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         rightElbow = CreateEllipsoid("RIGHT_ELBOW", root, new Vector3(.22f,-.22f,.12f), new Vector3(.078f,.078f,.078f), sleeveMat).transform;
         leftGlove = CreateGlove("LEFT_GLOVE", root, true);
         rightGlove = CreateGlove("RIGHT_GLOVE", root, false);
+
+        // The old camera-to-wrist capsules read as metre-long black pipes in the
+        // first-person view. Keep compact gloves as the visible hands; the wrist
+        // positions still follow the product and both arms remain in the OCRA data.
+        leftUpperArm.gameObject.SetActive(false);
+        rightUpperArm.gameObject.SetActive(false);
+        leftArm.gameObject.SetActive(false);
+        rightArm.gameObject.SetActive(false);
+        leftElbow.gameObject.SetActive(false);
+        rightElbow.gameObject.SetActive(false);
+        leftGlove.localScale = Vector3.one * .72f;
+        rightGlove.localScale = Vector3.one * .72f;
 
         leftGlove.localPosition = new Vector3(-.245f,-.345f,.56f);
         rightGlove.localPosition = new Vector3(.245f,-.345f,.56f);
@@ -1285,7 +1297,7 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
                "Pick the same product (E), carry it to the selected colour-coded tote and place (E).");
         GUI.Label(new Rect(26f,94f,570f,34f), immediateAction);
         GUI.Label(new Rect(26f,120f,570f,22f),
-            "Outputs: RESTOCK / REWORK / RECYCLE. Failed or severely damaged products cannot be restocked.");
+            "Blue INCOMING tote → weighing scale → visual inspection → functional test → GREEN restock / AMBER rework / RED recycle.");
         GUI.Label(new Rect(26f,146f,570f,22f),
             "WASD move | Mouse look | E grip/place | R rotate | I inspect | T functional test");
         GUI.Label(new Rect(26f,172f,570f,22f),
