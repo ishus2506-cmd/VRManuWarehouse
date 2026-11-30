@@ -75,6 +75,7 @@ public static class OCRA_2026_ScopeRepair
         ReplaceMainPedestrianSpine(factory);
         BuildProcessWayfinding(factory);
         ConfigureProductionLine(factory);
+        ConfigureDesktopWorkerPreview(factory);
         OpenOperatorAccessGate(factory);
         RemoveLegacyProcessText(factory);
         AddCollisionAuditComponents(factory);
@@ -729,19 +730,19 @@ public static class OCRA_2026_ScopeRepair
             // Scanner pad and return-ID target sit on the bench in front of the terminal.
             CreateCellBox(cell, "Return ID scan pad", new Vector3(-.82f,1.002f,-.30f),
                 new Vector3(.48f,.035f,.34f), scanMat, fixtureRoot);
-            CreateCellBox(cell, "Return ID scan target", new Vector3(-.82f,1.027f,-.30f),
+            CreateCellBox(cell, "Return ID scan target", new Vector3(-.82f,1.0225f,-.30f),
                 new Vector3(.18f,.006f,.18f), lightMat, fixtureRoot);
             CreateCellLabel(cell, fixtureRoot, "RETURN ID", new Vector3(-.82f,1.045f,-.30f),
                 Quaternion.Euler(0f,180f,0f), .075f, Color.white);
 
             // Manual visual inspection uses a real turntable, not an animated forced carton twist.
             CreateCellCylinder(cell, "Returns inspection turntable base",
-                new Vector3(0f,1.002f,0f), new Vector3(.46f,.014f,.46f), dark, fixtureRoot);
+                new Vector3(0f,.994f,0f), new Vector3(.46f,.014f,.46f), dark, fixtureRoot);
             CreateCellCylinder(cell, "Returns inspection turntable top",
-                new Vector3(0f,1.032f,0f), new Vector3(.38f,.012f,.38f), inspectMat, fixtureRoot);
+                new Vector3(0f,1.020f,0f), new Vector3(.38f,.012f,.38f), inspectMat, fixtureRoot);
             CreateCellCylinder(cell, "Returns inspection turntable centre",
-                new Vector3(0f,1.048f,0f), new Vector3(.10f,.006f,.10f), processBlue, fixtureRoot);
-            CreateCellLabel(cell, fixtureRoot, "INSPECT", new Vector3(0f,1.065f,.24f),
+                new Vector3(0f,1.038f,0f), new Vector3(.10f,.006f,.10f), processBlue, fixtureRoot);
+            CreateCellLabel(cell, fixtureRoot, "INSPECT", new Vector3(0f,1.055f,.24f),
                 Quaternion.Euler(0f,180f,0f), .075f, Color.white);
 
             // Weighing pad and display; the device is physically located between
@@ -750,6 +751,8 @@ public static class OCRA_2026_ScopeRepair
                 new Vector3(.48f,.035f,.38f), scaleMat, fixtureRoot);
             CreateCellBox(cell, "Returns digital scale weighing plate", new Vector3(.48f,1.025f,-.27f),
                 new Vector3(.34f,.012f,.27f), inspectMat, fixtureRoot);
+            CreateCellBox(cell, "Returns scale display mounting pedestal", new Vector3(.48f,1.08f,-.43f),
+                new Vector3(.10f,.12f,.08f), dark, fixtureRoot);
             CreateCellBox(cell, "Returns scale display housing", new Vector3(.48f,1.15f,-.43f),
                 new Vector3(.28f,.18f,.06f), dark, fixtureRoot);
             CreateCellLabel(cell, fixtureRoot, "kg", new Vector3(.48f,1.16f,-.395f),
@@ -764,6 +767,12 @@ public static class OCRA_2026_ScopeRepair
                 CreateCellBox(cell, "Returns task light support upright", new Vector3(x,1.39f,.48f),
                     new Vector3(.045f,.78f,.045f), inspectMat, fixtureRoot);
             }
+
+            // Existing scanner terminal and tape dispenser bases are supported from the bench.
+            CreateCellBox(cell, "Barcode terminal mounting pedestal", new Vector3(-.82f,1.06f,-.30f),
+                new Vector3(.12f,.16f,.08f), dark, fixtureRoot);
+            CreateCellBox(cell, "Tape dispenser mounting pedestal", new Vector3(.82f,1.02f,-.25f),
+                new Vector3(.12f,.08f,.12f), dark, fixtureRoot);
 
             // Tape and label consumables are mounted directly to their existing stations.
             CreateCellCylinder(cell, "Tape roll mounted on dispenser",
@@ -889,10 +898,38 @@ public static class OCRA_2026_ScopeRepair
 
         Undo.RecordObject(line, "Configure conveyor commissioning controls");
         line.autoRunOnPlay = false;
+        line.enabled = false; // the old commissioning spawner/UI is not part of the returns task
         line.rollerDegreesPerSecond = 420f;
         line.conveyorSpeed = Mathf.Max(.35f, line.conveyorSpeed);
         line.spawnInterval = Mathf.Max(2.5f, line.spawnInterval);
         EditorUtility.SetDirty(line);
+    }
+
+    static void ConfigureDesktopWorkerPreview(GameObject factory)
+    {
+        Transform rig = FindChild(factory.transform, "XR_ORIGIN_QUEST_FIRST_PERSON");
+        if (rig == null) return;
+        Camera workerCamera = rig.GetComponentInChildren<Camera>(true);
+        if (workerCamera == null)
+        {
+            Debug.LogError("[OCRA Returns] Desktop preview setup skipped: worker camera is missing.", rig);
+            return;
+        }
+
+        OCRAFirstPersonWorkerController controller = rig.GetComponent<OCRAFirstPersonWorkerController>();
+        if (controller == null)
+            controller = Undo.AddComponent<OCRAFirstPersonWorkerController>(rig.gameObject);
+        Undo.RecordObject(controller, "Configure desktop returns task worker");
+        controller.workerCamera = workerCamera;
+        QuestTrackingRig tracking = rig.GetComponent<QuestTrackingRig>();
+        if (tracking != null)
+        {
+            controller.leftTrackedHand = tracking.leftHand;
+            controller.rightTrackedHand = tracking.rightHand;
+        }
+        controller.actionRecorder = Object.FindFirstObjectByType<OCRAActionRecorder>();
+        controller.workCycleRecorder = Object.FindFirstObjectByType<OCRAWorkCycleRecorder>();
+        EditorUtility.SetDirty(controller);
     }
 
     static void AddCollisionAuditComponents(GameObject factory)
