@@ -615,11 +615,12 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         // Inspection rotation is measured from the real tracked wrist pose while
         // the item is held. A button/pinch must never rotate the product for the user.
 
-        if (rightPrimary && !xrRightPrimaryWasPressed && !actionBusy)
-        {
-else if (returnsStage == 3 && rightTrackedHand != null)
-                TryReconditioningAction(rightTrackedHand.position, .70f);
-        }
+        // Reconditioning remains an explicit hand-reach action in stage 3.
+        // The obsolete barcode scan branch has been removed; stage 0 pickup
+        // proceeds directly without a scanner interaction.
+        if (rightPrimary && !xrRightPrimaryWasPressed && !actionBusy &&
+            returnsStage == 3 && rightTrackedHand != null)
+            TryReconditioningAction(rightTrackedHand.position, .70f);
         if (rightSecondary && !xrRightSecondaryWasPressed && !actionBusy && returnsStage == 1)
         {
             if (inspectionRotations > 0)
