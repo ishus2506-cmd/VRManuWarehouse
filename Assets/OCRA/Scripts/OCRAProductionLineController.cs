@@ -731,41 +731,55 @@ public class OCRAProductionLineController : MonoBehaviour
 
     void BuildReturnsTransferConveyor(Material rollerMaterial, Material frameMaterial)
     {
-        // Three short roller spurs collect the three disposition totes into a
-        // common powered return trunk. The trunk joins the existing transfer
-        // conveyor at (-3, z=-2.5), with no unsupported gap.
+        // Belt top is matched to the existing conveyor datum: 0.845 m.
+        // The three tote spurs merge into a common 0.9 m-wide return trunk.
+        Material beltSurface = MakeMaterial("Returns conveyor black belt", new Color(.055f,.065f,.07f));
+
         for (int i = 0; i < 3; i++)
         {
             float z = -7.48f + i * .48f;
-            CreateLinePart(transform, "Returns disposition spur frame",
-                new Vector3(-3.52f,.79f,z), new Vector3(.96f,.10f,.48f), frameMaterial);
+            CreateLinePart(transform, "Returns disposition spur belt",
+                new Vector3(-3.52f,.78f,z), new Vector3(.96f,.13f,.48f), beltSurface);
+            CreateLinePart(transform, "Returns disposition spur side rail",
+                new Vector3(-3.52f,.89f,z + .25f), new Vector3(.96f,.20f,.05f), frameMaterial);
             for (int r = 0; r < 4; r++)
             {
                 float x = -3.94f + r * .28f;
                 GameObject roller = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
                 roller.name = "Returns disposition spur steel roller";
-                roller.transform.position = new Vector3(x,.86f,z);
+                roller.transform.position = new Vector3(x,.69f,z);
                 roller.transform.rotation = Quaternion.FromToRotation(Vector3.up,Vector3.right);
-                roller.transform.localScale = new Vector3(.045f,.23f,.045f);
+                roller.transform.localScale = new Vector3(.075f,.23f,.075f);
                 roller.GetComponent<Renderer>().sharedMaterial = rollerMaterial;
             }
         }
 
-        CreateLinePart(transform, "Returns common transfer conveyor frame",
-            new Vector3(-3f,.79f,-4.99f), new Vector3(.92f,.10f,4.98f), frameMaterial);
+        CreateLinePart(transform, "Returns common transfer conveyor belt",
+            new Vector3(-3f,.78f,-4.99f), new Vector3(.92f,.13f,4.98f), beltSurface);
         for (int r = 0; r < 18; r++)
         {
             float z = -7.30f + r * .275f;
             GameObject roller = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
             roller.name = "Returns common transfer steel roller";
-            roller.transform.position = new Vector3(-3f,.86f,z);
+            roller.transform.position = new Vector3(-3f,.69f,z);
             roller.transform.rotation = Quaternion.FromToRotation(Vector3.up,Vector3.right);
-            roller.transform.localScale = new Vector3(.045f,.42f,.045f);
+            roller.transform.localScale = new Vector3(.075f,.42f,.075f);
             roller.GetComponent<Renderer>().sharedMaterial = rollerMaterial;
         }
+
         foreach (int side in new int[] {-1,1})
+        {
             CreateLinePart(transform, "Returns transfer conveyor side guide",
-                new Vector3(-3f + side*.47f,.94f,-4.99f), new Vector3(.05f,.18f,4.98f), frameMaterial);
+                new Vector3(-3f + side*.49f,.90f,-4.99f), new Vector3(.05f,.20f,4.98f), frameMaterial);
+            for (int support = 0; support < 5; support++)
+            {
+                float z = -7.2f + support * 1.1f;
+                CreateLinePart(transform, "Returns transfer conveyor support leg",
+                    new Vector3(-3f + side*.40f,.42f,z), new Vector3(.07f,.84f,.07f), frameMaterial);
+                CreateLinePart(transform, "Returns transfer conveyor anchor foot",
+                    new Vector3(-3f + side*.40f,.045f,z), new Vector3(.18f,.07f,.18f), frameMaterial);
+            }
+        }
     }
 
     void CreateReturnsTote(string name, Vector3 floorCentre, Material material)
@@ -792,7 +806,7 @@ public class OCRAProductionLineController : MonoBehaviour
         // The returned product is handed onto the real inbound conveyor trunk,
         // then follows the existing inspection/sortation route. The disposition
         // determines the final branch and is preserved in the product identity.
-        const float returnBeltCentreY = .965f;
+        const float returnBeltCentreY = .905f;
         Vector3 entry = new Vector3(-3f, returnBeltCentreY, -2.5f);
         Vector3 xray = new Vector3(xrayPoint.x, returnBeltCentreY, xrayPoint.z);
         Vector3 accepted = new Vector3(acceptedPoint.x, returnBeltCentreY, acceptedPoint.z);
