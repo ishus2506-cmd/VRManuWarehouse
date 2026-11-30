@@ -533,13 +533,17 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         }
 
         OCRABox placed = heldBox;
-        // Snap only at the dimensioned, clear support point after the hand is
-        // physically over the selected surface; do not let the scale collider
-        // block the final set-down sweep.
+        // Require the carton itself to reach the tote support point. Never snap
+        // it through the tote wall, table or another component on release.
+        if (Vector3.Distance(placed.transform.position, target) > .045f)
+        {
+            Debug.LogWarning("[Returns XR] Placement is obstructed or not aligned with the tote opening. Keep holding and reposition the carton.", this);
+            return;
+        }
         if (heldBody != null)
         {
-            heldBody.position = target;
-            heldBody.rotation = Quaternion.identity;
+            heldBody.position = placed.transform.position;
+            heldBody.rotation = placed.transform.rotation;
             heldBody.isKinematic = false;
             heldBody.detectCollisions = true;
             heldBody.constraints = RigidbodyConstraints.FreezeRotationX |
@@ -548,8 +552,6 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
             heldBody.linearVelocity = Vector3.zero;
             heldBody.angularVelocity = Vector3.zero;
         }
-        else
-            placed.transform.SetPositionAndRotation(target,Quaternion.identity);
         placed.held = false;
         if (returnsStage == 0)
         {
@@ -845,13 +847,17 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         }
 
         OCRABox placed = heldBox;
-        // The final centimetres are a deliberate vertical set-down onto a known
-        // work surface. A swept box cast treated the supporting scale/tote rim as
-        // an obstacle and left the product suspended in the operator's hands.
-        // The target coordinates are dimensioned to leave 12 mm support clearance.
+        // Do not teleport the carton through the tote rim or bench at release.
+        // If the swept path could not reach the support point, keep holding it.
+        if (Vector3.Distance(placed.transform.position, target) > .045f)
+        {
+            actionBusy = false;
+            Debug.LogWarning("[Returns] Placement is obstructed. Reposition the carton above the clear tote opening before releasing.", this);
+            yield break;
+        }
         if (heldBody != null)
         {
-            heldBody.position = target;
+            heldBody.position = placed.transform.position;
             heldBody.rotation = endRot;
             heldBody.isKinematic = false;
             heldBody.detectCollisions = true;
@@ -862,7 +868,7 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
             heldBody.angularVelocity = Vector3.zero;
         }
         else
-            placed.transform.SetPositionAndRotation(target,endRot);
+            placed.transform.rotation = endRot;
         placed.held = false;
         if (heldBody != null)
         {
