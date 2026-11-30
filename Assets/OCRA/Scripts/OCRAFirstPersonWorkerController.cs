@@ -594,8 +594,23 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
             if (item == null || item.held || !item.availableForPicking || item.processed) continue;
             if (returnsStage == 0 && item.transform.position.x > -5.7f) continue;
             if (returnsStage == 4 && item != activeReturnItem) continue;
-            float distance = Vector3.Distance(handPosition, GetBoxBounds(item).ClosestPoint(handPosition));
-            if (distance < bestDistance) { bestDistance = distance; best = item; }
+            Vector3 closestPoint = GetBoxBounds(item).ClosestPoint(handPosition);
+            float distance = Vector3.Distance(handPosition, closestPoint);
+            if (distance >= bestDistance) continue;
+
+            // Do not allow a nearby carton to be selected through a bench,
+            // tote wall or another solid part of the workstation.
+            if (Physics.Linecast(handPosition, closestPoint, out RaycastHit obstruction,
+                Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+            {
+                if (obstruction.collider != null &&
+                    !obstruction.collider.transform.IsChildOf(item.transform) &&
+                    !item.transform.IsChildOf(obstruction.collider.transform))
+                    continue;
+            }
+
+            bestDistance = distance;
+            best = item;
         }
         return best;
     }
@@ -856,6 +871,8 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         inspectionRotations++;
         workCycleRecorder?.RegisterPhase("MANUAL_PRODUCT_REORIENTATION");
         yield return ReturnHandsToRest(.20f);
+        rightXRHandArticulation?.SetIgnoredObject(null);
+        leftXRHandArticulation?.SetIgnoredObject(null);
         actionBusy = false;
     }
 
