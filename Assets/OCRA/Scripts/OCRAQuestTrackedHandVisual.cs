@@ -48,6 +48,8 @@ public sealed class OCRAQuestTrackedHandVisual : MonoBehaviour
     Material jointMaterial;
     OCRAQuestHandArticulation procedural;
     bool wasTracked;
+    XRHand currentTrackedHand;
+    bool currentTrackedHandValid;
 
     public void Configure(Transform origin, bool isLeft)
     {
@@ -164,23 +166,52 @@ public sealed class OCRAQuestTrackedHandVisual : MonoBehaviour
         return 1f - Mathf.InverseLerp(.025f, .085f, distance);
     }
 
-    void LateUpdate()
+    // Run before OCRAFirstPersonWorkerController (execution order 1100), so
+    // pickup and carry read this frame's measured XR joints rather than a
+    // one-frame-old wrist/pinch pose.
+    void Update()
     {
-        if (handMaterial == null) return;
         subsystems.Clear();
         SubsystemManager.GetSubsystems(subsystems);
-
-        XRHand hand = default;
-        bool tracked = false;
+        currentTrackedHand = default;
+        currentTrackedHandValid = false;
         foreach (XRHandSubsystem subsystem in subsystems)
         {
             if (subsystem == null || !subsystem.running) continue;
             XRHand candidate = leftHand ? subsystem.leftHand : subsystem.rightHand;
             if (!candidate.isTracked) continue;
-            hand = candidate;
-            tracked = true;
+            currentTrackedHand = candidate;
+            currentTrackedHandValid = true;
             break;
         }
+    }
+
+    public bool TryGetPinchContact(out Vector3 worldContact, out Quaternion worldPalmRotation)
+    {
+        worldContact = transform.position;
+        worldPalmRotation = transform.rotation;
+        if (!currentTrackedHandValid) return false;
+
+        if (!currentTrackedHand.GetJoint(XRHandJointID.ThumbTip).TryGetPose(out Pose thumb) ||
+            !currentTrackedHand.GetJoint(XRHandJointID.IndexTip).TryGetPose(out Pose index))
+            return false;
+
+        Vector3 thumbWorld = trackingOrigin != null ? trackingOrigin.TransformPoint(thumb.position) : thumb.position;
+        Vector3 indexWorld = trackingOrigin != null ? trackingOrigin.TransformPoint(index.position) : index.position;
+        worldContact = (thumbWorld + indexWorld) * .5f;
+
+        if (currentTrackedHand.GetJoint(XRHandJointID.Palm).TryGetPose(out Pose palm))
+            worldPalmRotation = trackingOrigin != null
+                ? trackingOrigin.rotation * palm.rotation
+                : palm.rotation;
+        return true;
+    }
+
+    void LateUpdate()
+    {
+        if (handMaterial == null) return;
+        XRHand hand = currentTrackedHand;
+        bool tracked = currentTrackedHandValid;
 
         Transform root = jointVisuals[XRHandJointID.Palm].parent;
         if (!tracked)
