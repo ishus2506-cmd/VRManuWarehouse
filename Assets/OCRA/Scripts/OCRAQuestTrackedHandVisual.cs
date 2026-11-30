@@ -39,6 +39,7 @@ public sealed class OCRAQuestTrackedHandVisual : MonoBehaviour
 
     readonly List<XRHandSubsystem> subsystems = new List<XRHandSubsystem>();
     static readonly List<XRHandSubsystem> pinchSubsystems = new List<XRHandSubsystem>();
+    static XRHandSubsystem pinchSubsystem;
     readonly Dictionary<XRHandJointID, Transform> jointVisuals = new Dictionary<XRHandJointID, Transform>();
     readonly List<Transform> boneVisuals = new List<Transform>();
     readonly Collider[] overlapBuffer = new Collider[32];
@@ -138,20 +139,28 @@ public sealed class OCRAQuestTrackedHandVisual : MonoBehaviour
 
     public static float GetPinchAmount(bool left, XRHandJointID fingerTip)
     {
-        pinchSubsystems.Clear();
-        SubsystemManager.GetSubsystems(pinchSubsystems);
-        foreach (XRHandSubsystem subsystem in pinchSubsystems)
+        if (pinchSubsystem == null || !pinchSubsystem.running)
         {
-            if (subsystem == null || !subsystem.running) continue;
-            XRHand hand = left ? subsystem.leftHand : subsystem.rightHand;
-            if (!hand.isTracked) continue;
-            if (!hand.GetJoint(XRHandJointID.ThumbTip).TryGetPose(out Pose thumb) ||
-                !hand.GetJoint(fingerTip).TryGetPose(out Pose finger))
-                continue;
-            float distance = Vector3.Distance(thumb.position, finger.position);
-            return 1f - Mathf.InverseLerp(.025f, .085f, distance);
+            pinchSubsystem = null;
+            pinchSubsystems.Clear();
+            SubsystemManager.GetSubsystems(pinchSubsystems);
+            foreach (XRHandSubsystem candidate in pinchSubsystems)
+            {
+                if (candidate != null && candidate.running)
+                {
+                    pinchSubsystem = candidate;
+                    break;
+                }
+            }
         }
-        return 0f;
+        if (pinchSubsystem == null) return 0f;
+        XRHand hand = left ? pinchSubsystem.leftHand : pinchSubsystem.rightHand;
+        if (!hand.isTracked) return 0f;
+        if (!hand.GetJoint(XRHandJointID.ThumbTip).TryGetPose(out Pose thumb) ||
+            !hand.GetJoint(fingerTip).TryGetPose(out Pose finger))
+            return 0f;
+        float distance = Vector3.Distance(thumb.position, finger.position);
+        return 1f - Mathf.InverseLerp(.025f, .085f, distance);
     }
 
     void LateUpdate()
