@@ -543,8 +543,8 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         // Some Quest/OpenXR controller profiles expose only the analogue grip
         // axis. Use the same press transition for either profile so the box
         // cannot animate a fist without actually entering the grab state.
-        bool grip = right.isValid && (rightGripButton || rightGripAxis >= .72f);
-        bool leftGrip = left.isValid && (leftGripButton || leftGripAxis >= .72f);
+        bool grip = rightGripButton || rightGripAxis >= .72f;
+        bool leftGrip = leftGripButton || leftGripAxis >= .72f;
 
         // Include the digital grip button as a fallback for controllers that do not
         // report a useful analogue axis. The thumb trigger contributes a lighter curl.
