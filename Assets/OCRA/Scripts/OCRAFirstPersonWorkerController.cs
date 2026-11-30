@@ -826,9 +826,7 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
             string toteName = disposition == 0 ? "RETURNS_RESTOCK_TOTE" :
                               disposition == 1 ? "RETURNS_REWORK_TOTE" :
                               "RETURNS_RECYCLE_TOTE";
-            GameObject tote = GameObject.Find(toteName);
-            if (tote == null) return false;
-            Transform floor = tote.transform.Find(toteName + "_FLOOR");
+            GameObject floor = GameObject.Find(toteName + "_FLOOR");
             if (floor == null) return false;
             Collider floorCollider = floor.GetComponent<Collider>();
             Renderer floorRenderer = floor.GetComponent<Renderer>();
