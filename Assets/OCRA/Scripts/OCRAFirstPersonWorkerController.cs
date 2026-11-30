@@ -59,6 +59,7 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
     int nextRequiredOrderLine = 1;
     int completedOrdersThisSession;
     Transform leftArm, rightArm, leftUpperArm, rightUpperArm, leftElbow, rightElbow, leftGlove, rightGlove;
+    OCRAQuestHandArticulation leftXRHandArticulation, rightXRHandArticulation;
     bool itemReorientedForTote;
     int returnsStage; // 0 incoming; 1 inspection; 2 inspected; 3 tested; 4 carry to disposition
     OCRABox activeReturnItem;
@@ -105,6 +106,16 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
             var q = GetComponent<QuestTrackingRig>();
             if (q != null) { leftTrackedHand = q.leftHand; rightTrackedHand = q.rightHand; }
         }
+
+        // Quest controller tracking supplies wrist pose, not finger joints. Add visual-only
+        // articulated gloves to the tracked hand anchors; these add no colliders and do not
+        // alter the tracked transforms used by the existing grab/release interaction.
+        if (leftTrackedHand != null)
+            leftXRHandArticulation = leftTrackedHand.GetComponent<OCRAQuestHandArticulation>() ??
+                leftTrackedHand.gameObject.AddComponent<OCRAQuestHandArticulation>();
+        if (rightTrackedHand != null)
+            rightXRHandArticulation = rightTrackedHand.GetComponent<OCRAQuestHandArticulation>() ??
+                rightTrackedHand.gameObject.AddComponent<OCRAQuestHandArticulation>();
 
         // Preserve the existing trigger capsule and kinematic Rigidbody because safety-zone
         // trigger events depend on the Player collider. Movement uses capsule casts instead.
@@ -415,6 +426,23 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         bool leftTriggerValue = false;
         bool leftPrimaryValue = false;
         bool leftSecondaryValue = false;
+        float rightGripAxis = 0f, leftGripAxis = 0f;
+        float rightTriggerAxis = 0f, leftTriggerAxis = 0f;
+
+        if (right.isValid)
+        {
+            right.TryGetFeatureValue(UnityEngine.XR.CommonUsages.grip, out rightGripAxis);
+            right.TryGetFeatureValue(UnityEngine.XR.CommonUsages.trigger, out rightTriggerAxis);
+        }
+        if (left.isValid)
+        {
+            left.TryGetFeatureValue(UnityEngine.XR.CommonUsages.grip, out leftGripAxis);
+            left.TryGetFeatureValue(UnityEngine.XR.CommonUsages.trigger, out leftTriggerAxis);
+        }
+        if (rightXRHandArticulation != null)
+            rightXRHandArticulation.SetGrip(Mathf.Max(rightGripAxis, gripValue ? 1f : 0f, rightTriggerAxis * .72f));
+        if (leftXRHandArticulation != null)
+            leftXRHandArticulation.SetGrip(Mathf.Max(leftGripAxis, leftTriggerAxis * .72f));
 
         bool grip = right.isValid &&
             right.TryGetFeatureValue(UnityEngine.XR.CommonUsages.gripButton, out gripValue) && gripValue;
@@ -510,13 +538,16 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
     {
         OCRABox[] items = FindObjectsByType<OCRABox>(FindObjectsSortMode.None);
         OCRABox best = null;
-        float bestDistance = .24f;
+        // Controller wrist anchors do not sit exactly at the fingertips. A 34 cm
+        // surface-distance envelope accommodates the visible palm/finger reach while
+        // remaining local to the item; it does not turn this into a remote grab.
+        float bestDistance = .34f;
         foreach (OCRABox item in items)
         {
             if (item == null || item.held || !item.availableForPicking || item.processed) continue;
             if (returnsStage == 0 && item.transform.position.x > -5.7f) continue;
             if (returnsStage == 4 && item != activeReturnItem) continue;
-            float distance = Vector3.Distance(handPosition,GetBoxBounds(item).ClosestPoint(handPosition));
+            float distance = Vector3.Distance(handPosition, GetBoxBounds(item).ClosestPoint(handPosition));
             if (distance < bestDistance) { bestDistance = distance; best = item; }
         }
         return best;
