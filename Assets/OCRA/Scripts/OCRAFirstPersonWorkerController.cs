@@ -1293,6 +1293,18 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
             Bounds bounds = boxCollider.bounds;
             Vector3 halfExtents = bounds.extents;
             Quaternion castRotation = heldBody.rotation;
+            // The product is picked directly out of a tote/on the inspection
+            // scale. Its starting collider can still overlap the support surface
+            // by a few millimetres. BoxCast reports that initial overlap as a
+            // zero-distance hit on every frame, pinning the product in place
+            // while the camera and arms continue moving (the long-shoulder bug).
+            // Cache colliders already intersecting the starting product volume;
+            // allow the product to separate from those, but still block any
+            // NEW obstacle it would enter along the carry path.
+            Collider[] initialOverlaps = Physics.OverlapBox(bounds.center,
+                halfExtents * .995f, castRotation, Physics.DefaultRaycastLayers,
+                QueryTriggerInteraction.Ignore);
+            HashSet<Collider> startingContacts = new HashSet<Collider>(initialOverlaps);
             RaycastHit[] hits = Physics.BoxCastAll(bounds.center, halfExtents,
                 delta / distance, castRotation, distance + 0.002f,
                 Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
@@ -1303,7 +1315,8 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
                     hit.collider.transform.IsChildOf(heldBox.transform) ||
                     hit.collider.transform == transform ||
                     hit.collider.transform.IsChildOf(transform) ||
-                    hit.collider.attachedRigidbody == heldBody)
+                    hit.collider.attachedRigidbody == heldBody ||
+                    startingContacts.Contains(hit.collider))
                     continue;
                 if (hit.collider.isTrigger) continue;
                 nearest = Mathf.Min(nearest, Mathf.Max(0f, hit.distance - .012f));
