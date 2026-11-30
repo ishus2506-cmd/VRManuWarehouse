@@ -683,6 +683,7 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
                 Quaternion.Slerp(leftStartRotation, leftRotation, e));
             rightGlove.SetPositionAndRotation(Vector3.Lerp(rightStart, rightTarget, e),
                 Quaternion.Slerp(rightStartRotation, rightRotation, e));
+            SetFingerCurl(true, Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(.45f, 1f, e)));
             UpdateArmGeometry();
             yield return null;
         }
@@ -705,6 +706,7 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
             GetSideGripPose(item, false, out Vector3 rp, out Quaternion rr);
             leftGlove.SetPositionAndRotation(lp, lr);
             rightGlove.SetPositionAndRotation(rp, rr);
+            SetFingerCurl(true, 1f);
             UpdateArmGeometry();
             yield return null;
         }
@@ -965,6 +967,7 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
             rightGlove.localPosition = Vector3.Lerp(r0, rightHandRestLocal, e);
             leftGlove.localRotation = Quaternion.Slerp(lr0, leftHandRestRotation, e);
             rightGlove.localRotation = Quaternion.Slerp(rr0, rightHandRestRotation, e);
+            SetFingerCurl(false, 1f - e);
             UpdateArmGeometry();
             yield return null;
         }
@@ -994,6 +997,7 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
             float e = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(t));
             leftGlove.SetPositionAndRotation(Vector3.Lerp(startL, targetL, e), Quaternion.Slerp(startRotL, rotL, e));
             rightGlove.SetPositionAndRotation(Vector3.Lerp(startR, targetR, e), Quaternion.Slerp(startRotR, rotR, e));
+            SetFingerCurl(true, Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(.45f, 1f, e)));
             workerCamera.transform.localPosition = Vector3.Lerp(cameraStart, cameraReach, e);
             workerCamera.transform.localRotation = Quaternion.Slerp(cameraStartRotation, cameraReachRotation, e);
             UpdateArmGeometry();
@@ -1056,48 +1060,43 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
     {
         if (workerCamera == null) return null;
 
-        // Do not use the first physics hit to decide whether a carton exists:
-        // tote lips, tray walls and bench colliders can be hit before the carton.
-        // Search the actual available cartons and select the nearest one inside
-        // the worker's reachable forward envelope.
-        Vector3 viewOrigin = workerCamera.transform.position;
-        Vector3 forward = transform.forward;
-        Vector3 leftShoulder = workerCamera.transform.TransformPoint(new Vector3(-.19f, -.16f, .04f));
-        Vector3 rightShoulder = workerCamera.transform.TransformPoint(new Vector3(.19f, -.16f, .04f));
+        // Require the operator to aim directly at the carton. This prevents
+        // selecting a different carton elsewhere in the tote or through equipment.
+        Ray ray = new Ray(workerCamera.transform.position, workerCamera.transform.forward);
+        RaycastHit[] hits = Physics.RaycastAll(ray, pickReach, Physics.DefaultRaycastLayers,
+            QueryTriggerInteraction.Ignore);
+        System.Array.Sort(hits, (a, b) => a.distance.CompareTo(b.distance));
 
-        OCRABox best = null;
-        float bestScore = float.PositiveInfinity;
-        OCRABox[] candidates = FindObjectsByType<OCRABox>(FindObjectsSortMode.None);
-        foreach (OCRABox item in candidates)
+        foreach (RaycastHit hit in hits)
         {
-            if (item == null || !item.gameObject.activeInHierarchy) continue;
-            if (item.held || !item.availableForPicking || item.processed) continue;
-            if (returnsStage == 4 && item != activeReturnItem) continue;
-            if (returnsStage != 0 && returnsStage != 4) continue;
+            if (hit.collider == null || hit.collider.isTrigger) continue;
+            Transform hitTransform = hit.collider.transform;
+            if (hitTransform == transform || hitTransform.IsChildOf(transform)) continue;
+
+            OCRABox item = hit.collider.GetComponentInParent<OCRABox>();
+            // The first solid object is authoritative: a tote rim, bench or guard
+            // must occlude the carton rather than allowing a remote pickup.
+            if (item == null) return null;
+            if (!item.gameObject.activeInHierarchy || item.held ||
+                !item.availableForPicking || item.processed) return null;
+            if (returnsStage == 4 && item != activeReturnItem) return null;
+            if (returnsStage != 0 && returnsStage != 4) return null;
+
+            Transform cell = item.transform.parent;
+            if (cell == null || cell.Find("Infeed tote") == null) return null;
 
             Bounds bounds = GetBoxBounds(item);
-            Vector3 toItem = bounds.center - viewOrigin;
-            float forwardDistance = Vector3.Dot(toItem, forward);
-            if (forwardDistance < .05f || forwardDistance > pickReach) continue;
-            Vector3 lateral = Vector3.ProjectOnPlane(toItem, forward);
-            if (lateral.magnitude > .95f || Mathf.Abs(toItem.y) > 1.10f) continue;
-
+            Vector3 leftShoulder = workerCamera.transform.TransformPoint(new Vector3(-.19f, -.16f, .04f));
+            Vector3 rightShoulder = workerCamera.transform.TransformPoint(new Vector3(.19f, -.16f, .04f));
             Vector3 leftContact = bounds.ClosestPoint(leftShoulder);
             Vector3 rightContact = bounds.ClosestPoint(rightShoulder);
-            float leftReach = Vector3.Distance(leftShoulder, leftContact);
-            float rightReach = Vector3.Distance(rightShoulder, rightContact);
-            if (leftReach > 1.65f || rightReach > 1.65f) continue;
+            if (Vector3.Distance(leftShoulder, leftContact) > 1.05f ||
+                Vector3.Distance(rightShoulder, rightContact) > 1.05f)
+                return null;
 
-            // Prefer the carton nearest the view centre, but allow aiming at any
-            // visible face rather than requiring a perfect centre-screen hit.
-            float score = toItem.sqrMagnitude + lateral.sqrMagnitude * 2.0f;
-            if (score < bestScore)
-            {
-                bestScore = score;
-                best = item;
-            }
+            return item;
         }
-        return best;
+        return null;
     }
 
     void UpdateHeldBox()
