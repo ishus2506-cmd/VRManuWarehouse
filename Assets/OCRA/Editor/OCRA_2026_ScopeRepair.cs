@@ -755,8 +755,8 @@ public static class OCRA_2026_ScopeRepair
                 new Vector3(.48f,.035f,.34f), scanMat, fixtureRoot);
             CreateCellBox(cell, "Return ID scan target", new Vector3(-.82f,1.0225f,-.30f),
                 new Vector3(.18f,.006f,.18f), lightMat, fixtureRoot);
-            CreateCellLabel(cell, fixtureRoot, "RETURN ID", new Vector3(-.82f,1.045f,-.30f),
-                Quaternion.Euler(0f,180f,0f), .075f, Color.white);
+            CreateCellLabel(cell, fixtureRoot, "RETURN ID", new Vector3(-.82f,1.35f,-.366f),
+                Quaternion.Euler(0f,180f,0f), .045f, Color.white);
 
             // Manual visual inspection uses a real turntable, not an animated forced carton twist.
             CreateCellCylinder(cell, "Returns inspection turntable base",
@@ -764,8 +764,10 @@ public static class OCRA_2026_ScopeRepair
             CreateCellCylinder(cell, "Returns inspection turntable top",
                 new Vector3(0f,1.020f,0f), new Vector3(.38f,.012f,.38f), inspectMat, fixtureRoot);
             CreateCellCylinder(cell, "Returns inspection turntable centre",
-                new Vector3(0f,1.038f,0f), new Vector3(.10f,.006f,.10f), processBlue, fixtureRoot);
-            CreateCellLabel(cell, fixtureRoot, "INSPECT", new Vector3(0f,1.055f,.24f),
+                new Vector3(0f,1.026f,0f), new Vector3(.10f,.006f,.10f), processBlue, fixtureRoot);
+            CreateCellBox(cell, "Inspection label support post", new Vector3(0f,1.07f,.24f),
+                new Vector3(.025f,.18f,.025f), dark, fixtureRoot);
+            CreateCellLabel(cell, fixtureRoot, "INSPECT", new Vector3(0f,1.16f,.24f),
                 Quaternion.Euler(0f,180f,0f), .075f, Color.white);
 
             // Weighing pad and display; the device is physically located between
@@ -868,7 +870,7 @@ public static class OCRA_2026_ScopeRepair
                 CreateChildBox(bin.transform, trayName + " right wall", new Vector3(.43f,.24f,0f),
                     new Vector3(.04f,.48f,.73f), trayMaterial);
                 CreateCellLabel(cell, fixtureRoot, "GRADE " + gradeLabel,
-                    new Vector3(1.35f,1.18f,z-.395f), Quaternion.Euler(0f,180f,0f),
+                    new Vector3(1.35f,1.18f,z-.308f), Quaternion.Euler(0f,180f,0f),
                     .10f, Color.white);
             }
 
