@@ -1127,19 +1127,13 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         float palmClearance = .014f;
         position = bounds.center + outward * (halfWidth + palmClearance);
 
-        // Fingers point forward into the workcell; the wrist heel (-local Y)
-        // points back toward the operator/camera. The previous box-forward
-        // basis turned the wrist sideways, so the forearms travelled across
-        // the inspection bench and visibly penetrated its top.
-        Vector3 fingerDirection = Vector3.ProjectOnPlane(workerCamera.transform.forward, outward).normalized;
-        if (fingerDirection.sqrMagnitude < .001f)
-            fingerDirection = Vector3.ProjectOnPlane(box.transform.forward, outward).normalized;
-        // Keep the palm fully outside the carton collider with a small
-        // clearance. Raise the contact centre slightly so the forearm's lower
-        // surface clears the inspection table instead of scraping through it.
+        // Anatomical side grip: the palm normal (+Z) faces the carton, the
+        // fingers (+Y) point DOWN its side face, and the wrist heel (-Y) points
+        // UP toward the operator. This is essential: a horizontal finger axis
+        // makes the forearm run sideways through the inspection bench.
         position = bounds.center + outward * (halfWidth + .018f)
-                 + Vector3.up * .025f;
-        rotation = Quaternion.LookRotation(-outward, fingerDirection);
+                 + Vector3.up * .018f;
+        rotation = Quaternion.LookRotation(-outward, Vector3.down);
     }
 
     Bounds GetBoxBounds(OCRABox box)
@@ -1594,8 +1588,11 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         // Keep the elbow slightly outside and above the direct shoulder-wrist
         // line: a modest bend, not the exaggerated raised elbow that pushed
         // the sleeves into the product/bench during a reach.
+        // Bend the elbow in WORLD up, not camera up: the camera pitches
+        // down during inspection and its up vector tilts the elbow toward the
+        // bench. World-up keeps the entire forearm chain above the worktop.
         Vector3 elbowWorld = midWorld
-            + workerCamera.transform.up * .045f
+            + Vector3.up * .055f
             + workerCamera.transform.right * (left ? -.035f : .035f);
         Vector3 elbowPoint = workerCamera.transform.InverseTransformPoint(elbowWorld);
         Vector3 wrist = workerCamera.transform.InverseTransformPoint(wristWorld);
