@@ -439,13 +439,15 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
             left.TryGetFeatureValue(UnityEngine.XR.CommonUsages.grip, out leftGripAxis);
             left.TryGetFeatureValue(UnityEngine.XR.CommonUsages.trigger, out leftTriggerAxis);
         }
-        if (rightXRHandArticulation != null)
-            rightXRHandArticulation.SetGrip(Mathf.Max(rightGripAxis, gripValue ? 1f : 0f, rightTriggerAxis * .72f));
-        if (leftXRHandArticulation != null)
-            leftXRHandArticulation.SetGrip(Mathf.Max(leftGripAxis, leftTriggerAxis * .72f));
-
         bool grip = right.isValid &&
             right.TryGetFeatureValue(UnityEngine.XR.CommonUsages.gripButton, out gripValue) && gripValue;
+
+        // Include the digital grip button as a fallback for controllers that do not
+        // report a useful analogue axis. The thumb trigger contributes a lighter curl.
+        if (rightXRHandArticulation != null)
+            rightXRHandArticulation.SetGrip(Mathf.Max(rightGripAxis, grip ? 1f : 0f, rightTriggerAxis * .72f));
+        if (leftXRHandArticulation != null)
+            leftXRHandArticulation.SetGrip(Mathf.Max(leftGripAxis, leftTriggerAxis * .72f));
         bool rightPrimary = right.isValid &&
             right.TryGetFeatureValue(UnityEngine.XR.CommonUsages.primaryButton, out rightPrimaryValue) && rightPrimaryValue;
         bool rightSecondary = right.isValid &&
