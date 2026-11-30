@@ -1720,10 +1720,14 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         // upper-arm/forearm chain terminates at the sleeve's proximal end.
         if (leftTrackedHand != null)
             UpdateArmToTrackedWrist(true, leftUpperArm, leftElbow, leftArm,
-                leftTrackedHand.TransformPoint(new Vector3(0f, 0f, -.247f)));
+                leftXRHandArticulation != null
+                    ? leftXRHandArticulation.GetForearmAttachPosition()
+                    : leftTrackedHand.position);
         if (rightTrackedHand != null)
             UpdateArmToTrackedWrist(false, rightUpperArm, rightElbow, rightArm,
-                rightTrackedHand.TransformPoint(new Vector3(0f, 0f, -.247f)));
+                rightXRHandArticulation != null
+                    ? rightXRHandArticulation.GetForearmAttachPosition()
+                    : rightTrackedHand.position);
     }
 
     void UpdateArmToTrackedWrist(bool left, Transform upper, Transform elbow,
