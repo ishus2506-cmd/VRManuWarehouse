@@ -496,9 +496,12 @@ public class OCRAProductionLineController : MonoBehaviour
                 Destroy(box.gameObject);
         }
 
+        // Keep individual cartons visibly separated for reliable hand acquisition.
+        // 420 mm centre spacing gives 60 mm clearance across 360 mm cartons
+        // and 120 mm clearance across the 300 mm depth.
         float[,] slots = {
-            { -.195f, -.165f }, { .195f, -.165f },
-            { -.195f, .165f },  { .195f, .165f }
+            { -.21f, -.19f }, { .21f, -.19f },
+            { -.21f, .19f },  { .21f, .19f }
         };
         for (int i = 0; i < itemsPerConsolidatedOrder; i++)
         {
@@ -584,7 +587,9 @@ public class OCRAProductionLineController : MonoBehaviour
         // Dimensions are a modelling adjustment to the existing 780 x 780 mm tote:
         // 900 x 820 mm overall, 60 mm floor/walls, with a 440 mm internal wall height.
         tote.localScale = Vector3.one;
-        float x = role == "Infeed" ? -1.65f : 1.65f;
+        // Bring the infeed tote 450 mm toward the operator so the carton
+        // is inside a natural desktop two-hand reach envelope.
+        float x = role == "Infeed" ? -1.20f : 1.65f;
         tote.localPosition = new Vector3(x, .86f, 0f);
 
         CreateTotePart(tote, role + " tote open-bin floor", new Vector3(0f, -.22f, 0f),
@@ -621,9 +626,12 @@ public class OCRAProductionLineController : MonoBehaviour
         Transform source = FindChildByName(workcell, "Infeed tote");
         if (source == null) return;
         OCRABox[] boxes = workcell.GetComponentsInChildren<OCRABox>(true);
+        // Keep individual cartons visibly separated for reliable hand acquisition.
+        // 420 mm centre spacing gives 60 mm clearance across 360 mm cartons
+        // and 120 mm clearance across the 300 mm depth.
         float[,] slots = {
-            { -.195f, -.165f }, { .195f, -.165f },
-            { -.195f, .165f },  { .195f, .165f }
+            { -.21f, -.19f }, { .21f, -.19f },
+            { -.21f, .19f },  { .21f, .19f }
         };
         int index = 0;
         foreach (OCRABox box in boxes)
