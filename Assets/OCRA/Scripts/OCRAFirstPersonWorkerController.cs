@@ -1126,15 +1126,19 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         Vector3 outward = sideAxis * (left ? -1f : 1f);
         float halfWidth = Mathf.Abs(sideAxis.x) * bounds.extents.x
                         + Mathf.Abs(sideAxis.z) * bounds.extents.z;
-        // Place the palm just outside the vertical side, not underneath the
-        // carton. Fingers run down the side and close around its lower edge.
-        float palmClearance = .018f;
+        // Place the palm at the vertical centre of each opposing side face.
+        // The four fingers extend toward the front/back edges of the carton;
+        // they do NOT hang down like claws or reach underneath the base.
+        float palmClearance = .006f;
         position = bounds.center + outward * (halfWidth + palmClearance);
-        position.y = bounds.center.y - bounds.extents.y * .08f;
 
-        // Face each palm into the carton; orient the four fingers downward.
-        // This is a true opposing two-hand side grip, not an underhand tray carry.
-        rotation = Quaternion.LookRotation(-outward, Vector3.down);
+        // Palm normal points into the carton. Local +Y (finger direction)
+        // follows the carton's depth axis, so flexion wraps the fingers around
+        // the front/back vertical edges while the opposed thumb stabilizes it.
+        Vector3 fingerDirection = Vector3.ProjectOnPlane(box.transform.forward, outward).normalized;
+        if (fingerDirection.sqrMagnitude < .001f)
+            fingerDirection = Vector3.ProjectOnPlane(Vector3.forward, outward).normalized;
+        rotation = Quaternion.LookRotation(-outward, fingerDirection);
     }
 
     Bounds GetBoxBounds(OCRABox box)
@@ -1314,10 +1318,10 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         float curl = gripping ? Mathf.Clamp01(amount) : 0f;
         for (int i = 0; i < 5; i++)
         {
-            // Progressive power grasp: proximal joints close first, followed
-            // by the middle and distal joints. With the palm facing the carton
-            // and fingers directed down, flexion brings the fingertips onto
-            // the vertical carton face instead of curling under an imaginary base.
+            // Progressive side-face power grasp: proximal joints close first,
+            // followed by middle and distal joints. Fingers run toward the
+            // carton's front/back edges and flex inward around those edges;
+            // the thumb opposes them across the vertical palm.
             float proximal = i == 4 ? 34f : 32f;
             float middle = i == 4 ? 28f : 52f;
             float distal = i == 4 ? 16f : 34f;
