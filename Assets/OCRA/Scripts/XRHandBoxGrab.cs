@@ -1,8 +1,9 @@
 using UnityEngine;
 using UnityEngine.XR;
+using UnityEngine.XR.Hands;
 
 /// <summary>
-/// Quest hand/controller interaction for the lightweight goods-to-person SKU task.
+/// Quest returns interaction with tracked-joint visuals and controller-grip fallback.
 /// Grip picks the SKU, trigger simulates a wearable ring-scan confirmation, and
 /// release places it only when the hand is over the matching cell's order tote.
 /// The trigger is a test input; a physical ring-scanner SDK is not integrated.
@@ -30,12 +31,23 @@ public sealed class XRHandBoxGrab : MonoBehaviour
     bool wasGripPressed;
     bool wasScanPressed;
     bool scanConfirmed;
+    XRHandFingerVisual fingerVisual;
+    bool wasGradePressed;
+    bool wasRepackPressed;
+    float inspectionRotationDegrees;
+    Quaternion previousHandRotation;
+    int nextGradeIndex;
+    static readonly string[] Grades = { "A", "B", "C" };
 
     void Awake()
     {
         if (handVisual == null) handVisual = transform;
         if (recorder == null) recorder = FindFirstObjectByType<OCRAActionRecorder>();
         if (cycleRecorder == null) cycleRecorder = FindFirstObjectByType<OCRAWorkCycleRecorder>();
+        fingerVisual = GetComponent<XRHandFingerVisual>();
+        if (fingerVisual == null) fingerVisual = gameObject.AddComponent<XRHandFingerVisual>();
+        fingerVisual.handNode = handNode;
+        fingerVisual.trackingOrigin = transform.parent;
     }
 
     void Update()
@@ -43,22 +55,75 @@ public sealed class XRHandBoxGrab : MonoBehaviour
         if (!device.isValid)
             device = InputDevices.GetDeviceAtXRNode(handNode);
 
-        if (!device.isValid) return;
+        bool controllerGrip = false;
+        bool scanPressed = false;
+        bool gradePressed = false;
+        bool repackPressed = false;
+        if (device.isValid)
+        {
+            device.TryGetFeatureValue(CommonUsages.gripButton, out controllerGrip);
+            if (device.TryGetFeatureValue(CommonUsages.grip, out float gripValue))
+                controllerGrip |= gripValue >= .72f;
+            device.TryGetFeatureValue(CommonUsages.triggerButton, out scanPressed);
+            device.TryGetFeatureValue(CommonUsages.primaryButton, out gradePressed);
+            device.TryGetFeatureValue(CommonUsages.secondaryButton, out repackPressed);
+        }
 
-        bool gripPressed = device.TryGetFeatureValue(CommonUsages.gripButton, out bool grip) && grip;
-        bool scanPressed = device.TryGetFeatureValue(CommonUsages.triggerButton, out bool trigger) && trigger;
+        bool trackedPinch = fingerVisual != null && fingerVisual.IsHandTracked &&
+                            fingerVisual.PinchDistance < .035f;
+        bool gripPressed = controllerGrip || trackedPinch;
 
         if (gripPressed && !wasGripPressed && held == null)
             TryGrab();
 
-        if (held != null && scanPressed && !wasScanPressed && !scanConfirmed)
-            ConfirmRingScan();
+        if (held != null)
+        {
+            TrackInspectionRotation();
+            if (scanPressed && !wasScanPressed && !scanConfirmed)
+                ConfirmRingScan();
+            if (gradePressed && !wasGradePressed)
+                SelectNextGrade();
+            if (repackPressed && !wasRepackPressed)
+                ConfirmRepackAndLabel();
+        }
 
         if (!gripPressed && wasGripPressed && held != null)
             ReleaseOrReturnToSource();
 
         wasGripPressed = gripPressed;
         wasScanPressed = scanPressed;
+        wasGradePressed = gradePressed;
+        wasRepackPressed = repackPressed;
+    }
+
+    void TrackInspectionRotation()
+    {
+        if (handVisual == null || held == null) return;
+        inspectionRotationDegrees += Quaternion.Angle(previousHandRotation, handVisual.rotation);
+        previousHandRotation = handVisual.rotation;
+        while (inspectionRotationDegrees >= 75f)
+        {
+            inspectionRotationDegrees -= 75f;
+            cycleRecorder?.RegisterPhase("INSPECTION_TURN_90");
+        }
+    }
+
+    void SelectNextGrade()
+    {
+        if (cycleRecorder == null || !scanConfirmed || cycleRecorder.InspectionTurns < 3) return;
+        string grade = Grades[nextGradeIndex % Grades.Length];
+        if (cycleRecorder.SelectGrade(grade))
+        {
+            nextGradeIndex++;
+            Debug.Log("[OCRA Returns XR] Selected disposition grade " + grade + ".", this);
+        }
+    }
+
+    void ConfirmRepackAndLabel()
+    {
+        if (cycleRecorder == null || string.IsNullOrEmpty(cycleRecorder.SelectedGrade)) return;
+        cycleRecorder.RegisterPhase("REPACK_AND_LABEL_COMPLETE");
+        Debug.Log("[OCRA Returns XR] Repack and relabel confirmation recorded.", this);
     }
 
     void FixedUpdate()
@@ -105,6 +170,9 @@ public sealed class XRHandBoxGrab : MonoBehaviour
         localHoldOffset = handVisual.InverseTransformPoint(held.transform.position);
         localHoldRotation = Quaternion.Inverse(handVisual.rotation) * held.transform.rotation;
 
+        inspectionRotationDegrees = 0f;
+        nextGradeIndex = 0;
+        previousHandRotation = handVisual.rotation;
         cycleRecorder?.RegisterPickStart(held);
         cycleRecorder?.RegisterPhase("BILATERAL_GRIP_ESTABLISHED");
         recorder?.BeginPick(held);
@@ -113,7 +181,7 @@ public sealed class XRHandBoxGrab : MonoBehaviour
     void ConfirmRingScan()
     {
         scanConfirmed = true;
-        cycleRecorder?.RegisterPhase("RING_SCAN_CONFIRM");
+        cycleRecorder?.RegisterPhase("RETURN_ID_SCAN_CONFIRM");
         Debug.Log("[OCRA XR] Simulated wearable ring-scan confirmation. Connect the real scanner SDK for hardware trials.", this);
     }
 
@@ -121,24 +189,24 @@ public sealed class XRHandBoxGrab : MonoBehaviour
     {
         if (held == null || heldBody == null) return;
 
-        Transform destination = FindSiblingTote("Outfeed tote");
-        bool destinationReady = scanConfirmed && destination != null &&
+        string binName = cycleRecorder != null ? cycleRecorder.DestinationBinName : "";
+        Transform destination = string.IsNullOrEmpty(binName) ? null : FindSiblingTote(binName);
+        bool ready = cycleRecorder != null && cycleRecorder.IsReadyForPlacement;
+        bool destinationReady = ready && destination != null &&
             HorizontalDistance(handVisual.position, destination.position) <= destinationReleaseRadius;
 
         if (destinationReady)
         {
             PlaceIntoTote(destination);
-            cycleRecorder?.RegisterPhase("PLACE_AND_RELEASE");
-            cycleRecorder?.RegisterPlaceComplete(held);
+            cycleRecorder.RegisterPhase("PLACE_AND_RELEASE");
+            cycleRecorder.RegisterPlaceComplete(held);
             recorder?.EndPlace(held);
         }
         else
         {
             Transform source = FindSiblingTote("Infeed tote");
             if (source != null) PlaceIntoTote(source);
-            cycleRecorder?.RegisterPickCancelled(scanConfirmed
-                ? "RETURN_TO_SOURCE_NOT_OVER_DESTINATION"
-                : "RETURN_TO_SOURCE_SCAN_NOT_CONFIRMED");
+            cycleRecorder?.RegisterPickCancelled("RETURN_TO_SOURCE_INCOMPLETE_RETURNS_WORKFLOW");
             recorder?.CancelPick(held);
         }
 
@@ -146,13 +214,16 @@ public sealed class XRHandBoxGrab : MonoBehaviour
         held = null;
         heldBody = null;
         scanConfirmed = false;
+        inspectionRotationDegrees = 0f;
+        nextGradeIndex = 0;
     }
 
     void PlaceIntoTote(Transform tote)
     {
         Bounds bounds = GetHeldBounds();
-        Vector3 slot = tote.TransformPoint(held.outputToteLocalOffset);
-        float topOfToteFloor = tote.position.y - tote.lossyScale.y * .5f + .04f;
+        Vector3 slot = tote.name == "Outfeed tote" ? tote.TransformPoint(held.outputToteLocalOffset) : tote.position;
+        Collider floorCollider = tote.GetComponent<Collider>();
+        float topOfToteFloor = floorCollider != null ? floorCollider.bounds.max.y : tote.position.y - tote.lossyScale.y * .5f + .04f;
         Vector3 target = new Vector3(slot.x,
             topOfToteFloor + bounds.extents.y + .008f, slot.z);
 
