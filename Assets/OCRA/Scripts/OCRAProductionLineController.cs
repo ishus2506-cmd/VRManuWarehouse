@@ -770,6 +770,7 @@ public class OCRAProductionLineController : MonoBehaviour
     // in the saved scene so the layout can be restored without destructive rebuilding.
     void ConfigureReturnsWorkcell()
     {
+        DisableObsoleteReturnsFixtures();
         foreach (string legacyCell in new string[] { "PACK_CELL_A", "PACK_CELL_B" })
         {
             GameObject oldCell = GameObject.Find(legacyCell);
@@ -855,6 +856,35 @@ public class OCRAProductionLineController : MonoBehaviour
         }
         for (int i = 0; i < 4; i++) SpawnNextReturnProduct();
     }
+
+    void DisableObsoleteReturnsFixtures()
+    {
+        // Old iterations left a tall scanner gantry, overhead inspection-light
+        // frame and monitor standing on the same worktop as the compact station.
+        // Match their actual legacy object names (including renamed children)
+        // so stale saved-scene objects cannot survive the current workcell build.
+        Transform[] sceneTransforms = FindObjectsByType<Transform>(FindObjectsSortMode.None);
+        foreach (Transform item in sceneTransforms)
+        {
+            if (item == null || !item.gameObject.activeSelf) continue;
+            string objectName = item.name.ToLowerInvariant();
+            bool obsolete =
+                objectName == "inspection task light left foot" ||
+                objectName == "inspection task light right foot" ||
+                objectName == "inspection task light left upright" ||
+                objectName == "inspection task light right upright" ||
+                objectName == "inspection task light crossbar" ||
+                objectName == "inspection task light diffuser" ||
+                objectName.StartsWith("returns_test_monitor_") ||
+                objectName.StartsWith("returns_inspection_lamp_") ||
+                objectName.StartsWith("returns_barcode_scan_post") ||
+                objectName.StartsWith("returns_physical_process_sign") ||
+                objectName == "barcode scanner pedestal" ||
+                objectName == "barcode scanner head";
+            if (obsolete) item.gameObject.SetActive(false);
+        }
+    }
+
 
     void BuildReturnsPhysicalSignage(Material darkSteel, Material stainless,
         Material incomingBlue, Material restockGreen, Material reworkAmber, Material recycleRed)
