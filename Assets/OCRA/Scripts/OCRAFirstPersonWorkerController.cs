@@ -1238,8 +1238,11 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
                 float e = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(xrT));
                 Vector3 leftTarget = leftTrackedHand != null ? leftTrackedHand.position : leftStart;
                 Vector3 rightTarget = rightTrackedHand != null ? rightTrackedHand.position : rightStart;
-                Quaternion leftTargetRotation = leftTrackedHand != null ? leftTrackedHand.rotation : leftStartRotation;
-                Quaternion rightTargetRotation = rightTrackedHand != null ? rightTrackedHand.rotation : rightStartRotation;
+                Quaternion wristToPalm = Quaternion.Euler(90f, 0f, 0f);
+                Quaternion leftTargetRotation = leftTrackedHand != null
+                    ? leftTrackedHand.rotation * wristToPalm : leftStartRotation;
+                Quaternion rightTargetRotation = rightTrackedHand != null
+                    ? rightTrackedHand.rotation * wristToPalm : rightStartRotation;
                 leftXRHandArticulation.SetVisualPoseWorld(
                     Vector3.Lerp(leftStart, leftTarget, e),
                     Quaternion.Slerp(leftStartRotation, leftTargetRotation, e));
