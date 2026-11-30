@@ -189,9 +189,7 @@ public static class OCRAWarehouseBuilder
         for(int i=0;i<8;i++)
         {
             float x=-1.9f+i*.75f;
-            // Belt top is y=.845 m. Tote bottom is aligned exactly to that surface.
-            Box("WIP tote on feed conveyor",new Vector3(x,1.055f,3),new Vector3(.58f,.42f,.68f),plastic);
-            Box("WIP tote contents",new Vector3(x,1.305f,3),new Vector3(.38f,.08f,.35f),carton);
+            WipTote("WIP_BUFFER_" + (i + 1).ToString("00"), x);
         }
         // Packing equipment and two packing stations, sealer, label printer, scale.
         PackingStation("PACK_CELL_A",new Vector3(4.0f,0,1.0f));
@@ -662,6 +660,24 @@ public static class OCRAWarehouseBuilder
         }
     }
 
+    static void WipTote(string prefix, float x)
+    {
+        // Open tote rides on the 0.845 m conveyor top. All contents sit inside
+        // the tote walls; no solid cube or loose plate floats above the belt.
+        Box(prefix + " base", new Vector3(x, .87f, 3f), new Vector3(.58f, .05f, .68f), plastic);
+        foreach (int side in new int[] { -1, 1 })
+        {
+            Box(prefix + " side wall X " + side,
+                new Vector3(x + side * .265f, 1.05f, 3f), new Vector3(.05f, .32f, .68f), plastic);
+            Box(prefix + " side wall Z " + side,
+                new Vector3(x, 1.05f, 3f + side * .315f), new Vector3(.58f, .32f, .05f), plastic);
+        }
+        Box(prefix + " SKU A carton", new Vector3(x - .13f, .965f, 3f),
+            new Vector3(.20f, .14f, .22f), carton);
+        Box(prefix + " SKU B carton", new Vector3(x + .13f, .965f, 3f),
+            new Vector3(.20f, .14f, .22f), blue);
+    }
+
     static void PackingStation(string name, Vector3 origin)
     {
         Transform cell=new GameObject(name).transform; cell.SetParent(root,false); cell.localPosition=origin;
@@ -671,8 +687,11 @@ public static class OCRAWarehouseBuilder
         Box("Anti-fatigue mat",new Vector3(0,.025f,-1.05f),new Vector3(2.4f,.04f,1.0f),darkSteel,cell);
         Box("Packing parts tray left",new Vector3(-.72f,1.12f,.05f),new Vector3(.42f,.25f,.45f),plastic,cell);
         Box("Packing dunnage tray right",new Vector3(.72f,1.12f,.05f),new Vector3(.42f,.25f,.45f),plastic,cell);
-        Box("Tape dispenser",new Vector3(.82f,1.18f,-.25f),new Vector3(.28f,.24f,.3f),red,cell);
+        Box("Tape dispenser",new Vector3(.82f,1.10f,-.25f),new Vector3(.28f,.24f,.3f),red,cell);
+        Box("Barcode terminal pedestal",new Vector3(-.82f,1.06f,-.3f),new Vector3(.20f,.16f,.20f),darkSteel,cell);
         Box("Barcode terminal",new Vector3(-.82f,1.35f,-.3f),new Vector3(.30f,.42f,.12f),darkSteel,cell);
+        Box("Runtime task light upright left",new Vector3(-.80f,1.38f,.48f),new Vector3(.055f,.80f,.055f),steel,cell);
+        Box("Runtime task light upright right",new Vector3(.80f,1.38f,.48f),new Vector3(.055f,.80f,.055f),steel,cell);
         Box("Task light arm",new Vector3(0,1.8f,.48f),new Vector3(1.7f,.06f,.06f),steel,cell);
         Box("LED task luminaire",new Vector3(0,1.75f,.48f),new Vector3(.65f,.06f,.28f),white,cell);
         // Infeed tote at waist-level reach distance; dedicated repeatable 5 kg study carton.
@@ -939,7 +958,10 @@ public static class OCRAWarehouseBuilder
             Box("OCRA cell barrier post",new Vector3(x,.7f,-1.8f),new Vector3(.07f,1.4f,.07f),safetyYellow);
             if(x<12) Box("OCRA cell barrier rail",new Vector3(x+1,.9f,-1.8f),new Vector3(2,.06f,.06f),safetyYellow);
         }
-        Box("OCRA cell access gate",new Vector3(0,.65f,-1.8f),new Vector3(.9f,1.3f,.06f),green);
+        // Keep a clear 1.1 m personnel opening. The previous solid green gate
+        // blocked the only route into the manual workcell.
+        Box("Runtime OCRA access gate left post",new Vector3(-.55f,.70f,-1.8f),new Vector3(.08f,1.4f,.08f),green);
+        Box("Runtime OCRA access gate right post",new Vector3(.55f,.70f,-1.8f),new Vector3(.08f,1.4f,.08f),green);
         Label("CONTROLLED ACCESS",new Vector3(7,1.8f,-1.8f),new Vector3(0,0,0),.13f,Color.black);
         // Fire extinguishers and first-aid station.
         Box("Fire extinguisher cabinet",new Vector3(-19,1.0f,12.8f),new Vector3(.65f,1.4f,.3f),red);
