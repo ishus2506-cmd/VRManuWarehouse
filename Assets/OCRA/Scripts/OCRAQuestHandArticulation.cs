@@ -81,14 +81,14 @@ public sealed class OCRAQuestHandArticulation : MonoBehaviour
         Transform parent = root;
         float[] fractions = segments == 3 ? new float[] { .40f, .34f, .26f } : new float[] { .58f, .42f };
         float[] bend = segments == 3 ? new float[] { 38f, 48f, 35f } : new float[] { 42f, 48f };
-        float consumed = 0f;
+        float previousSegmentLength = 0f;
 
         for (int i = 0; i < segments; i++)
         {
             float length = totalLength * fractions[i];
             Transform joint = new GameObject("JOINT_" + i).transform;
             joint.SetParent(parent, false);
-            joint.localPosition = new Vector3(0f, 0f, consumed);
+            joint.localPosition = new Vector3(0f, 0f, previousSegmentLength);
             joint.localRotation = Quaternion.identity;
             joints[i] = joint;
 
@@ -110,7 +110,7 @@ public sealed class OCRAQuestHandArticulation : MonoBehaviour
                 SetVisual(pad, seamMaterial);
             }
 
-            consumed = length;
+            previousSegmentLength = length;
             parent = joint;
             joint.gameObject.name = "JOINT_" + i;
             // Keep the bend table encoded in each joint's local position-independent
