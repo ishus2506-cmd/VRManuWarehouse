@@ -25,6 +25,7 @@ public sealed class XRHandFingerVisual : MonoBehaviour
     bool handTracked;
     float pinchDistance = 1f, fallbackGrip, fallbackTrigger;
     Material gloveMaterial, jointMaterial;
+    Transform visualRoot;
 
     public bool IsHandTracked { get { return handTracked; } }
     public float PinchDistance { get { return pinchDistance; } }
@@ -41,6 +42,11 @@ public sealed class XRHandFingerVisual : MonoBehaviour
     void Awake()
     {
         if (trackingOrigin == null) trackingOrigin = transform.parent;
+        GameObject visual = new GameObject("XR_HAND_VISUAL_RIG");
+        visualRoot = visual.transform;
+        visualRoot.SetParent(transform, false);
+        Vector3 parentScale = transform.lossyScale;
+        visualRoot.localScale = new Vector3(1f / Mathf.Max(.0001f, parentScale.x), 1f / Mathf.Max(.0001f, parentScale.y), 1f / Mathf.Max(.0001f, parentScale.z));
         Renderer proxy = GetComponent<Renderer>();
         if (proxy != null) proxy.enabled = false;
         gloveMaterial = MakeMaterial("OCRA Quest glove", new Color(.09f, .105f, .12f));
@@ -113,7 +119,7 @@ public sealed class XRHandFingerVisual : MonoBehaviour
     {
         GameObject go = GameObject.CreatePrimitive(PrimitiveType.Sphere);
         go.name = "HandJoint_" + id;
-        go.transform.SetParent(transform, false);
+        go.transform.SetParent(visualRoot, false);
         go.transform.localScale = Vector3.one * radius * 2f;
         Collider c = go.GetComponent<Collider>(); if (c != null) Destroy(c);
         Renderer r = go.GetComponent<Renderer>(); if (r != null && jointMaterial != null) r.sharedMaterial = jointMaterial;
@@ -154,8 +160,8 @@ public sealed class XRHandFingerVisual : MonoBehaviour
         fallbackTrigger = Mathf.MoveTowards(fallbackTrigger, trigger, Time.deltaTime * 12f);
 
         points.Clear();
-        points[XRHandJointID.Wrist] = transform.TransformPoint(new Vector3(0f, -.012f, -.018f));
-        points[XRHandJointID.Palm] = transform.TransformPoint(new Vector3(0f, 0f, .018f));
+        points[XRHandJointID.Wrist] = transform.position + transform.rotation * new Vector3(0f, -.012f, -.018f);
+        points[XRHandJointID.Palm] = transform.position + transform.rotation * new Vector3(0f, 0f, .018f);
         float[] fingerX = { -.030f, -.010f, .010f, .030f };
         XRHandJointID[][] ids =
         {
@@ -172,7 +178,7 @@ public sealed class XRHandFingerVisual : MonoBehaviour
             float[] flex = { 36f, 62f, 48f, 30f };
             float angle = 0f;
             Vector3 p = new Vector3(fingerX[finger - 1], 0f, .038f);
-            points[ids[finger][0]] = transform.TransformPoint(p);
+            points[ids[finger][0]] = transform.position + transform.rotation * p;
             for (int segment = 0; segment < lengths.Length; segment++)
             {
                 angle += curl * flex[segment];
