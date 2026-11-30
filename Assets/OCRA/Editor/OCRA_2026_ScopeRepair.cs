@@ -868,7 +868,7 @@ public static class OCRA_2026_ScopeRepair
                 CreateChildBox(bin.transform, trayName + " right wall", new Vector3(.43f,.24f,0f),
                     new Vector3(.04f,.48f,.73f), trayMaterial);
                 CreateCellLabel(cell, fixtureRoot, "GRADE " + gradeLabel,
-                    new Vector3(1.35f,1.18f,z-.308f), Quaternion.Euler(0f,180f,0f),
+                    new Vector3(1.35f,1.18f,z-.392f), Quaternion.Euler(0f,180f,0f),
                     .10f, Color.white);
             }
 
