@@ -205,6 +205,9 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         {
             HandleXRTaskInput();
             UpdateXRHeldBox();
+            // The Editor preview hands remain visible during Quest Link. Keep
+            // their forearms following their wrists while the XR task runs.
+            if (Application.isEditor) UpdateArmGeometry();
         }
         else
         {
@@ -476,10 +479,16 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
 
         // Include the digital grip button as a fallback for controllers that do not
         // report a useful analogue axis. The thumb trigger contributes a lighter curl.
-        if (rightXRHandArticulation != null)
-            rightXRHandArticulation.SetGrip(Mathf.Max(rightGripAxis, grip ? 1f : 0f, rightTriggerAxis * .72f));
-        if (leftXRHandArticulation != null)
-            leftXRHandArticulation.SetGrip(Mathf.Max(leftGripAxis, leftGrip ? 1f : 0f, leftTriggerAxis * .72f));
+        float rightCurl = Mathf.Clamp01(Mathf.Max(rightGripAxis, grip ? 1f : 0f, rightTriggerAxis * .72f));
+        float leftCurl = Mathf.Clamp01(Mathf.Max(leftGripAxis, leftGrip ? 1f : 0f, leftTriggerAxis * .72f));
+        if (rightXRHandArticulation != null) rightXRHandArticulation.SetGrip(rightCurl);
+        if (leftXRHandArticulation != null) leftXRHandArticulation.SetGrip(leftCurl);
+        // Keep the Editor's visible preview gloves synchronized with Quest grip.
+        if (Application.isEditor)
+        {
+            float previewCurl = Mathf.Max(leftCurl, rightCurl);
+            SetFingerCurl(previewCurl > .01f, previewCurl);
+        }
         bool rightPrimary = right.isValid &&
             right.TryGetFeatureValue(UnityEngine.XR.CommonUsages.primaryButton, out rightPrimaryValue) && rightPrimaryValue;
         bool rightSecondary = right.isValid &&
