@@ -1060,7 +1060,7 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         // acquisition radius so a carton inside the open tote can be selected
         // without forcing the operator to aim at a mathematically exact pixel.
         Ray ray = workerCamera.ViewportPointToRay(new Vector3(.5f, .5f, 0f));
-        RaycastHit[] hits = Physics.SphereCastAll(ray, .10f, 1.15f,
+        RaycastHit[] hits = Physics.SphereCastAll(ray, .14f, pickReach,
             Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
         System.Array.Sort(hits, (a, b) => a.distance.CompareTo(b.distance));
 
@@ -1085,7 +1085,7 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
             // A normal two-hand carton lift allows the elbows to extend forward.
             // Measure from the same shoulder anchors used to render the arms;
             // do not use a fixed world-height shoulder that breaks when crouching.
-            const float maximumArmReach = 1.05f;
+            const float maximumArmReach = 1.30f;
             if (Vector3.Distance(leftShoulder, leftContact) > maximumArmReach ||
                 Vector3.Distance(rightShoulder, rightContact) > maximumArmReach)
                 return null;
