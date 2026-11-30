@@ -1287,18 +1287,17 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
             float proximal = i == 4 ? 30f : 24f;
             float middle = i == 4 ? 38f : 48f;
             float distal = i == 4 ? 24f : 34f;
-            float leftThumbSpread = i == 4 ? -42f : 0f;
-            float rightThumbSpread = i == 4 ? 42f : 0f;
+            float fingerSplay = i == 0 ? -9f : i == 1 ? -3f : i == 2 ? 3f : 9f;
             // The thumb starts abducted across the palm, then closes in
             // opposition; each of its two segments flexes independently.
             if (leftDigitRoots[i] != null)
                 leftDigitRoots[i].localRotation = i == 4
                     ? Quaternion.Euler(0f, 0f, -38f - proximal * curl)
-                    : Quaternion.Euler(proximal * curl, 0f, new float[] { -9f, -3f, 3f, 9f, 0f }[i]);
+                    : Quaternion.Euler(proximal * curl, 0f, fingerSplay);
             if (rightDigitRoots[i] != null)
                 rightDigitRoots[i].localRotation = i == 4
                     ? Quaternion.Euler(0f, 0f, 38f + proximal * curl)
-                    : Quaternion.Euler(proximal * curl, 0f, new float[] { -9f, -3f, 3f, 9f, 0f }[i]);
+                    : Quaternion.Euler(proximal * curl, 0f, fingerSplay);
             if (leftDigitMiddleJoints[i] != null)
                 leftDigitMiddleJoints[i].localRotation = Quaternion.Euler(middle * curl, 0f, 0f);
             if (rightDigitMiddleJoints[i] != null)
