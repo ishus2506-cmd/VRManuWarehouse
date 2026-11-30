@@ -65,11 +65,10 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
     OCRAQuestHandArticulation leftXRHandArticulation, rightXRHandArticulation;
     OCRAQuestTrackedHandVisual leftTrackedHandVisual, rightTrackedHandVisual;
     bool itemReorientedForTote;
-    int returnsStage; // 0 scan/incoming; 1 condition inspection; 2 inspected; 3 clean/relabel; 4 disposition; 5 carry to output
+    int returnsStage; // 0 incoming pick/place; 1 condition inspection; 2 inspected; 3 clean/relabel; 4 disposition; 5 carry to output
     OCRABox activeReturnItem;
     int selectedDisposition = -1;
     int inspectionRotations;
-    bool incomingBarcodeScanned;
     int reconditioningStep;
     bool xrRightGripWasPressed;
     bool xrRightPrimaryWasPressed;
@@ -481,7 +480,10 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         cameraPosition.z = cameraBaseLocalPosition.z;
         workerCamera.transform.localPosition = cameraPosition;
 
-        if (heldBox == null && leftGlove != null && rightGlove != null)
+        // Do not write the relaxed pose while a reach, grasp, carry or place
+        // coroutine is animating the hands. Previously this ran every Update
+        // and snapped both gloves back to rest, fighting MoveHandsToWorldBox.
+        if (!actionBusy && heldBox == null && leftGlove != null && rightGlove != null)
         {
             leftGlove.localPosition = leftHandRestLocal + new Vector3(handSwingOffset, 0f, 0f);
             rightGlove.localPosition = rightHandRestLocal - new Vector3(handSwingOffset, 0f, 0f);
@@ -608,13 +610,9 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         // Inspection rotation is measured from the real tracked wrist pose while
         // the item is held. A button/pinch must never rotate the product for the user.
 
-        if (rightPrimary && !xrRightPrimaryWasPressed && !actionBusy)
-        {
-            if (returnsStage == 0 && !incomingBarcodeScanned && rightTrackedHand != null)
-                TryRegisterBarcodeScan(rightTrackedHand.position, .70f);
-            else if (returnsStage == 3 && rightTrackedHand != null)
-                TryReconditioningAction(rightTrackedHand.position, .70f);
-        }
+        if (rightPrimary && !xrRightPrimaryWasPressed && !actionBusy &&
+            returnsStage == 3 && rightTrackedHand != null)
+            TryReconditioningAction(rightTrackedHand.position, .70f);
         if (rightSecondary && !xrRightSecondaryWasPressed && !actionBusy && returnsStage == 1)
         {
             if (inspectionRotations > 0)
@@ -639,39 +637,6 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         xrLeftTriggerWasPressed = leftTrigger;
         xrLeftPrimaryWasPressed = leftPrimary;
         xrLeftSecondaryWasPressed = leftSecondary;
-    }
-
-    void TryRegisterBarcodeScan(Vector3 handPosition, float reach)
-    {
-        if (returnsStage != 0 || incomingBarcodeScanned) return;
-        if (heldBox == null)
-        {
-            Debug.Log("[Returns] Pick up one parcel from the blue INCOMING tote first. Keep holding it while scanning.", this);
-            return;
-        }
-
-        Transform label = heldBox.transform.Find("RETURN_BARCODE_LABEL");
-        GameObject scannerWindow = GameObject.Find("RETURNS_BARCODE_SCAN_WINDOW");
-        if (label == null || scannerWindow == null)
-        {
-            Debug.LogWarning("[Returns] The parcel barcode label or scanner window is missing from the workcell.", this);
-            return;
-        }
-
-        float labelDistance = Vector3.Distance(label.position, scannerWindow.transform.position);
-        float handDistance = Vector3.Distance(handPosition, scannerWindow.transform.position);
-        float labelFacing = Vector3.Dot(label.up.normalized, scannerWindow.transform.up.normalized);
-        if (labelDistance > .28f || handDistance > reach || labelFacing < .65f)
-        {
-            Debug.Log("[Returns] Hold the parcel with its top barcode facing upward, directly over the blue scanner window, then scan.", this);
-            return;
-        }
-
-        incomingBarcodeScanned = true;
-        Renderer scanRenderer = scannerWindow.GetComponent<Renderer>();
-        if (scanRenderer != null) scanRenderer.material.color = new Color(.08f,.9f,.22f);
-        workCycleRecorder?.RegisterPhase("INCOMING_PARCEL_BARCODE_LABEL_SCANNED");
-        Debug.Log("[Returns] Barcode scanned. Carry the parcel to the inspection scale and lower it onto the marked surface.", this);
     }
 
     void TryReconditioningAction(Vector3 handPosition, float reach)
@@ -710,7 +675,23 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
     void TryXRGrab(Transform hand)
     {
         if (hand == null) return;
-        OCRABox candidate = FindNearestReturnProduct(hand.position);
+
+        // A tracked-hand grab point is the midpoint between the measured thumb
+        // and index fingertips, not the wrist anchor. This makes selection happen
+        // only where the fingers physically pinch the carton. Controller fallback
+        // uses the controller grip pose with a smaller reach envelope.
+        Vector3 contactPoint = hand.position;
+        Quaternion contactRotation = hand.rotation;
+        float contactReach = .12f;
+        if (rightTrackedHandVisual != null &&
+            rightTrackedHandVisual.TryGetPinchContact(out Vector3 measuredContact, out Quaternion measuredPalmRotation))
+        {
+            contactPoint = measuredContact;
+            contactRotation = measuredPalmRotation;
+            contactReach = .055f;
+        }
+
+        OCRABox candidate = FindNearestReturnProduct(contactPoint, contactReach);
         if (candidate == null) return;
         if (returnsStage == 5 && candidate != activeReturnItem) return;
 
@@ -753,20 +734,21 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
             actionRecorder?.BeginPick(candidate);
         workCycleRecorder?.RegisterPhase("BILATERAL_GRIP_ESTABLISHED");
         xrHoldingHand = hand;
-        xrHoldLocalOffset = hand.InverseTransformPoint(candidate.transform.position);
-        xrHoldLocalRotation = Quaternion.Inverse(hand.rotation) * candidate.transform.rotation;
-        // Keep the carton upright and aligned to its original warehouse orientation;
-        // controller twist is not allowed to spin the load in the operator's hand.
+        // Store the exact point between the pinching fingertips in carton-local
+        // coordinates. The carton centre is solved from that fixed contact point
+        // every frame, so the load cannot orbit around the wrist or jump on pickup.
+        xrHoldLocalOffset = candidate.transform.InverseTransformPoint(contactPoint);
+        xrHoldLocalRotation = Quaternion.Inverse(contactRotation) * candidate.transform.rotation;
     }
 
-    OCRABox FindNearestReturnProduct(Vector3 handPosition)
+    OCRABox FindNearestReturnProduct(Vector3 handPosition, float maximumSurfaceDistance)
     {
         OCRABox[] items = FindObjectsByType<OCRABox>(FindObjectsSortMode.None);
         OCRABox best = null;
-        // Controller wrist anchors do not sit exactly at the fingertips. A 34 cm
-        // surface-distance envelope accommodates the visible palm/finger reach while
-        // remaining local to the item; it does not turn this into a remote grab.
-        float bestDistance = .34f;
+        // Grabbing is contact-driven: measured thumb/index pinch points must be
+        // within 55 mm of the carton surface; controller grip poses get 120 mm.
+        // A wrist 30+ cm away can no longer select or magnetically pull a box.
+        float bestDistance = maximumSurfaceDistance;
         foreach (OCRABox item in items)
         {
             if (item == null || item.held ||
@@ -816,8 +798,17 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
     void UpdateXRHeldBox()
     {
         if (heldBox == null || xrHoldingHand == null || actionBusy) return;
-        Vector3 target = xrHoldingHand.TransformPoint(xrHoldLocalOffset);
-        Quaternion rotation = xrHoldingHand.rotation * xrHoldLocalRotation;
+
+        Vector3 contactPoint = xrHoldingHand.position;
+        Quaternion contactRotation = xrHoldingHand.rotation;
+        if (rightTrackedHandVisual != null &&
+            rightTrackedHandVisual.TryGetPinchContact(out Vector3 measuredContact, out Quaternion measuredPalmRotation))
+        {
+            contactPoint = measuredContact;
+            contactRotation = measuredPalmRotation;
+        }
+        Quaternion rotation = contactRotation * xrHoldLocalRotation;
+        Vector3 target = contactPoint - rotation * xrHoldLocalOffset;
         SetHeldPose(target, rotation);
 
         // Maintain a genuine bilateral carry visual: the tracked right wrist
@@ -932,11 +923,6 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
     void CompleteXRRelease()
     {
         if (heldBox == null || xrHoldingHand == null) return;
-        if (returnsStage == 0 && !incomingBarcodeScanned)
-        {
-            Debug.Log("[Returns XR] Scan the held parcel first: bring its top barcode over the blue scanner window and use the scan gesture.", this);
-            return;
-        }
         OCRABox placed = heldBox;
         // Release at the exact pose produced by the worker's tracked hand.
         // Never teleport the product to a scripted centre point: validate the
@@ -982,7 +968,6 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
             completedOrdersThisSession++;
             activeReturnItem = null;
             selectedDisposition = -1;
-            incomingBarcodeScanned = false;
             reconditioningStep = 0;
             returnsStage = 0;
         }
@@ -1040,9 +1025,6 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
                 if (k.digit3Key.wasPressedThisFrame) SelectDisposition(2);
             }
         }
-
-        if (k.bKey.wasPressedThisFrame && returnsStage == 0 && !incomingBarcodeScanned)
-            TryRegisterBarcodeScan(workerCamera.transform.position, 1.35f);
 
         if (k.eKey.wasPressedThisFrame)
         {
@@ -1329,11 +1311,6 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
 
     IEnumerator PlaceSequence()
     {
-        if (returnsStage == 0 && !incomingBarcodeScanned)
-        {
-            Debug.Log("[Returns] Scan the held parcel first: keep its top barcode over the blue scanner window and press B. Then place it on the inspection scale.", this);
-            yield break;
-        }
         actionBusy = true;
         Vector3 start = heldBox.transform.position;
         Vector3 target = FindPlacementCenter(heldBox);
@@ -1572,9 +1549,12 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         // offset made the hand float beside the carton while fingertips crossed
         // its volume.
         const float palmClearance = .014f;
-        float palmHeight = Mathf.Clamp(0f,
-            -bounds.extents.y + .025f,
-            bounds.extents.y - .025f);
+        // Grip the upper third of the carton. A centre-height palm made the
+        // long fingers extend below the carton bottom and into the table/tote
+        // floor. Raising the palm keeps the fingertips on the side wall with
+        // clearance above the support surface.
+        float palmInset = Mathf.Min(.018f, bounds.extents.y * .22f);
+        float palmHeight = Mathf.Max(0f, bounds.extents.y - palmInset);
         position = bounds.center + outward * (halfWidth + palmClearance)
                  + Vector3.up * palmHeight;
 
@@ -2163,9 +2143,15 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
 
     void UpdateArms()
     {
-        // The hands are posed once by the reach/carry controller. Never run a
-        // second box-driven hand pose here: that overwrote the worker-anchored
-        // wrist pose every frame and made the hands chase/float with the carton.
+        // Coroutines own the hand transforms during reach, grasp and placement.
+        // Re-applying the idle pose here used to overwrite their positions every
+        // frame, so the fingers never actually arrived at the carton.
+        if (actionBusy)
+        {
+            UpdateArmGeometry();
+            return;
+        }
+
         if (heldBox != null)
         {
             SetFingerCurl(true);
