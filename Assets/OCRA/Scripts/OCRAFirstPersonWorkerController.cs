@@ -2042,11 +2042,8 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         // whole workbench even before the operator touched a carton.
         leftGlove.localPosition = new Vector3(-.14f,-.22f,.40f);
         rightGlove.localPosition = new Vector3(.14f,-.22f,.40f);
-        // Rest pose: fingers hang down, palms face inward toward one another.
-        // Euler(90,0,0) pointed the fingers forward along the camera axis, so
-        // the gloves looked like rigid paddles instead of relaxed human hands.
-        leftGlove.localRotation = Quaternion.LookRotation(Vector3.right, Vector3.down);
-        rightGlove.localRotation = Quaternion.LookRotation(Vector3.left, Vector3.down);
+        leftGlove.localRotation = Quaternion.Euler(90f,0f,0f);
+        rightGlove.localRotation = Quaternion.Euler(90f,0f,0f);
         leftHandRestLocal = leftGlove.localPosition;
         rightHandRestLocal = rightGlove.localPosition;
         leftHandRestRotation = leftGlove.localRotation;
@@ -2081,15 +2078,10 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         // Compact, elongated palm with a subtle thumb web; avoid overlapping
         // spherical pads that made the silhouette look like a mechanical fist.
         CreateEllipsoid("Glove_Palm", hand.transform,
-            Vector3.zero, new Vector3(.047f, .066f, .017f), gloveMat);
-        // Anatomical thumb mound and ulnar palm edge give the glove a single
-        // continuous palm silhouette instead of a flat oval with five sticks.
+            Vector3.zero, new Vector3(.050f, .068f, .016f), gloveMat);
         CreateEllipsoid("Thenar_Thumb_Web", hand.transform,
-            new Vector3(isLeft ? -.026f : .026f, -.006f, .001f),
-            new Vector3(.016f, .030f, .013f), gloveMat);
-        CreateEllipsoid("Hypothenar_Palm_Mound", hand.transform,
-            new Vector3(isLeft ? .026f : -.026f, -.010f, -.001f),
-            new Vector3(.014f, .027f, .011f), gloveMat);
+            new Vector3(isLeft ? -.027f : .027f, -.006f, -.001f),
+            new Vector3(.014f, .027f, .010f), gloveMat);
 
         Transform[] roots = isLeft ? leftDigitRoots : rightDigitRoots;
         Transform[] middle = isLeft ? leftDigitMiddleJoints : rightDigitMiddleJoints;
@@ -2110,43 +2102,34 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
             float proximalLength = lengths[i] * .42f;
             float middleLength = lengths[i] * .33f;
             float distalLength = lengths[i] * .25f;
-            // Soft, overlapping phalanges and small joint pads avoid the
-            // disconnected capsule/stick appearance of the previous glove.
-            CreateEllipsoid("MCP_Knuckle", root, Vector3.zero,
-                new Vector3(.0090f, .0100f, .0080f), gloveMat);
             CreateTaperedFinger(root, "Proximal", Vector3.zero,
-                Vector3.up * proximalLength, .0088f, .0078f, gloveMat);
+                Vector3.up * proximalLength, .008f, .0072f, gloveMat);
 
             middle[i] = new GameObject("MIDDLE_JOINT").transform;
             middle[i].SetParent(root, false);
             middle[i].localPosition = Vector3.up * proximalLength;
-            CreateEllipsoid("PIP_Knuckle", middle[i], Vector3.zero,
-                new Vector3(.0080f, .0090f, .0075f), gloveMat);
             CreateTaperedFinger(middle[i], "Middle", Vector3.zero,
-                Vector3.up * middleLength, .0078f, .0065f, gloveMat);
+                Vector3.up * middleLength, .0072f, .0062f, gloveMat);
 
             distal[i] = new GameObject("DISTAL_JOINT").transform;
             distal[i].SetParent(middle[i], false);
             distal[i].localPosition = Vector3.up * middleLength;
-            CreateEllipsoid("DIP_Knuckle", distal[i], Vector3.zero,
-                new Vector3(.0068f, .0075f, .0062f), gloveMat);
             CreateTaperedFinger(distal[i], "Distal", Vector3.zero,
-                Vector3.up * distalLength, .0065f, .0056f, gloveMat);
+                Vector3.up * distalLength, .0062f, .0052f, gloveMat);
+            // Rounded distal end only: the joints remain narrow rather than
+            // becoming a row of oversized spherical knuckles.
             CreateEllipsoid("Rounded_Fingertip", distal[i], Vector3.up * distalLength,
-                new Vector3(.0060f, .0070f, .0055f), gloveMat);
+                new Vector3(.0052f, .0062f, .0048f), gloveMat);
         }
 
         // Thumb opposes the four fingers across the palm edge. Its spread is
         // preserved while the proximal and interphalangeal joints curl.
         roots[4] = new GameObject("Thumb_ROOT").transform;
         roots[4].SetParent(hand.transform, false);
-        // Both hands use the same anatomical thumb edge in local space.
-        // Because the left/right palm frames are mirrored by their world
-        // rotations, this places the two thumbs on opposite carton corners.
-        roots[4].localPosition = new Vector3(.030f, -.012f, 0f);
+        roots[4].localPosition = new Vector3(isLeft ? -.030f : .030f, -.012f, 0f);
         roots[4].localRotation = Quaternion.Euler(0f, 0f, isLeft ? -38f : 38f);
-        Vector3 thumbBase = new Vector3(.020f, .040f, 0f);
-        Vector3 thumbTip = new Vector3(.015f, .032f, 0f);
+        Vector3 thumbBase = new Vector3(isLeft ? .020f : -.020f, .040f, 0f);
+        Vector3 thumbTip = new Vector3(isLeft ? .015f : -.015f, .032f, 0f);
         CreateEllipsoid("Thumb_CMC_Mound", roots[4], Vector3.zero,
             new Vector3(.010f, .013f, .008f), gloveMat);
         CreateTaperedFinger(roots[4], "Thumb_Base", Vector3.zero,
@@ -2328,11 +2311,7 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         // Unity primitive capsules are 2 units tall. A Y scale of half the
         // endpoint distance makes each sleeve meet its shoulder, elbow and
         // palm anchors exactly; the previous 0.43 factor left visible gaps.
-        // Capsule primitives include rounded end caps beyond their Y scale.
-        // Subtract the radius so the sleeve ends exactly at the wrist anchor
-        // instead of overlapping the palm and hiding the glove cuff.
-        arm.localScale = new Vector3(radius,
-            Mathf.Max(.005f, delta.magnitude * .5f - radius), radius);
+        arm.localScale = new Vector3(radius, Mathf.Max(.01f, delta.magnitude * .5f), radius);
     }
 
     void OnGUI() { }
