@@ -77,6 +77,11 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
     Transform leftFinger1, leftFinger2, leftFinger3, rightFinger1, rightFinger2, rightFinger3;
     Transform[] leftDigitRoots = new Transform[5];
     Transform[] rightDigitRoots = new Transform[5];
+    Transform[] leftPipRoots = new Transform[5];
+    Transform[] rightPipRoots = new Transform[5];
+    Transform[] leftDipRoots = new Transform[5];
+    Transform[] rightDipRoots = new Transform[5];
+    QuestTrackingRig questTrackingRig;
     bool handsGripping = false;
     Vector3 heldBoxFromGripOffsetCameraLocal;
     Vector3 heldLeftHandCameraLocal;
@@ -103,7 +108,12 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         if (leftTrackedHand == null || rightTrackedHand == null)
         {
             var q = GetComponent<QuestTrackingRig>();
-            if (q != null) { leftTrackedHand = q.leftHand; rightTrackedHand = q.rightHand; }
+            if (q != null)
+            {
+                questTrackingRig = q;
+                leftTrackedHand = q.leftHand;
+                rightTrackedHand = q.rightHand;
+            }
         }
 
         // Preserve the existing trigger capsule and kinematic Rigidbody because safety-zone
@@ -416,8 +426,9 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         bool leftPrimaryValue = false;
         bool leftSecondaryValue = false;
 
-        bool grip = right.isValid &&
+        bool controllerGrip = right.isValid &&
             right.TryGetFeatureValue(UnityEngine.XR.CommonUsages.gripButton, out gripValue) && gripValue;
+        bool grip = controllerGrip || (questTrackingRig != null && questTrackingRig.rightPinching);
         bool rightPrimary = right.isValid &&
             right.TryGetFeatureValue(UnityEngine.XR.CommonUsages.primaryButton, out rightPrimaryValue) && rightPrimaryValue;
         bool rightSecondary = right.isValid &&
@@ -1168,14 +1179,27 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
     void SetFingerCurl(bool gripping, float amount = 1f)
     {
         handsGripping = gripping;
-        float curl = gripping ? amount : 0f;
+        float curl = Mathf.Clamp01(gripping ? amount : 0f);
         for (int i = 0; i < 5; i++)
         {
-            float fingerCurl = i == 4 ? 62f : (i == 0 ? 72f : 82f);
+            // Curl is distributed across MCP, PIP and DIP joints. This avoids
+            // the rigid "claw" produced by bending the whole finger at its base.
+            float mcp = (i == 4 ? 30f : i == 0 ? 42f : 48f) * curl;
+            float pip = (i == 4 ? 22f : 42f) * curl;
+            float dip = (i == 4 ? 12f : 28f) * curl;
+            float spread = i == 0 ? -5f : i == 3 ? 3f : i == 4 ? 18f : 0f;
             if (leftDigitRoots[i] != null)
-                leftDigitRoots[i].localRotation = Quaternion.Euler(fingerCurl * curl, 0f, i == 4 ? 18f * curl : 0f);
+                leftDigitRoots[i].localRotation = Quaternion.Euler(mcp, 0f, spread * curl);
             if (rightDigitRoots[i] != null)
-                rightDigitRoots[i].localRotation = Quaternion.Euler(-fingerCurl * curl, 0f, i == 4 ? 18f * curl : 0f);
+                rightDigitRoots[i].localRotation = Quaternion.Euler(mcp, 0f, -spread * curl);
+            if (leftPipRoots[i] != null)
+                leftPipRoots[i].localRotation = Quaternion.Euler(pip, 0f, 0f);
+            if (rightPipRoots[i] != null)
+                rightPipRoots[i].localRotation = Quaternion.Euler(pip, 0f, 0f);
+            if (leftDipRoots[i] != null)
+                leftDipRoots[i].localRotation = Quaternion.Euler(dip, 0f, 0f);
+            if (rightDipRoots[i] != null)
+                rightDipRoots[i].localRotation = Quaternion.Euler(dip, 0f, 0f);
         }
     }
 
@@ -1250,36 +1274,55 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
             new Vector3(0f, 0f, .004f), new Vector3(.070f, .022f, .080f), gloveMat);
 
         Transform[] digitRoots = isLeft ? leftDigitRoots : rightDigitRoots;
+        Transform[] pipRoots = isLeft ? leftPipRoots : rightPipRoots;
+        Transform[] dipRoots = isLeft ? leftDipRoots : rightDipRoots;
         float[] xOffsets = { -.030f, -.010f, .010f, .030f };
         float[] lengths = { .070f, .080f, .078f, .066f };
         for (int i = 0; i < 4; i++)
         {
-            GameObject digit = new GameObject("Finger_" + i + "_ROOT");
+            GameObject digit = new GameObject("Finger_" + i + "_MCP");
             digit.transform.SetParent(hand.transform, false);
             digit.transform.localPosition = new Vector3(xOffsets[i], -.002f, .040f);
             digitRoots[i] = digit.transform;
 
             float len = lengths[i];
-            Vector3 p0 = Vector3.zero;
             Vector3 p1 = new Vector3(0f, -.002f, len * .42f);
             Vector3 p2 = new Vector3(0f, -.012f, len * .72f);
             Vector3 p3 = new Vector3(0f, -.027f, len * .80f);
-            CreateTaperedFinger(digit.transform, "Proximal", p0, p1, .0105f, .0095f, gloveMat);
-            CreateTaperedFinger(digit.transform, "Middle", p1, p2, .0095f, .008f, gloveMat);
-            CreateTaperedFinger(digit.transform, "Distal", p2, p3, .008f, .0065f, gloveMat);
-            CreateEllipsoid("Grip_Pad", digit.transform, p3,
+            CreateTaperedFinger(digit.transform, "Proximal_Phalanx", Vector3.zero, p1,
+                .0105f, .0095f, gloveMat);
+
+            GameObject pip = new GameObject("Finger_" + i + "_PIP");
+            pip.transform.SetParent(digit.transform, false);
+            pip.transform.localPosition = p1;
+            pipRoots[i] = pip.transform;
+            CreateTaperedFinger(pip.transform, "Middle_Phalanx", Vector3.zero, p2 - p1,
+                .0095f, .008f, gloveMat);
+
+            GameObject dip = new GameObject("Finger_" + i + "_DIP");
+            dip.transform.SetParent(pip.transform, false);
+            dip.transform.localPosition = p2 - p1;
+            dipRoots[i] = dip.transform;
+            CreateTaperedFinger(dip.transform, "Distal_Phalanx", Vector3.zero, p3 - p2,
+                .008f, .0065f, gloveMat);
+            CreateEllipsoid("Grip_Pad", dip.transform, p3 - p2,
                 new Vector3(.008f, .003f, .009f), gloveDetailMat);
         }
 
-        GameObject thumb = new GameObject("Thumb_ROOT");
+        GameObject thumb = new GameObject("Thumb_MCP");
         thumb.transform.SetParent(hand.transform, false);
         thumb.transform.localPosition = new Vector3(isLeft ? -.052f : .052f, -.001f, .012f);
         digitRoots[4] = thumb.transform;
-        Vector3 t0 = Vector3.zero;
         Vector3 t1 = new Vector3(isLeft ? -.026f : .026f, -.006f, .032f);
         Vector3 t2 = new Vector3(isLeft ? -.012f : .012f, -.020f, .055f);
-        CreateTaperedFinger(thumb.transform, "Thumb_Base", t0, t1, .014f, .011f, gloveMat);
-        CreateTaperedFinger(thumb.transform, "Thumb_Tip", t1, t2, .011f, .008f, gloveMat);
+        CreateTaperedFinger(thumb.transform, "Thumb_Proximal", Vector3.zero, t1,
+            .014f, .011f, gloveMat);
+        GameObject thumbIp = new GameObject("Thumb_IP");
+        thumbIp.transform.SetParent(thumb.transform, false);
+        thumbIp.transform.localPosition = t1;
+        pipRoots[4] = thumbIp.transform;
+        CreateTaperedFinger(thumbIp.transform, "Thumb_Distal", Vector3.zero, t2 - t1,
+            .011f, .008f, gloveMat);
 
         GameObject cuff = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
         cuff.name = "Wrist_Cuff";
