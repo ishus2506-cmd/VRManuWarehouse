@@ -968,10 +968,15 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         }
 
         OCRABox placed = heldBox;
-        // The carried kinematic body's swept path can stop against a tote rim or
-        // bench even though the designated support point is clear. Validate the
-        // destination volume, then settle the box directly at the support point.
-        // Do not use the old 45 mm swept-path test as a release gate.
+        // Do not teleport a carton through a tote rim or bench after the
+        // collision-aware lowering animation. Permit only the tiny final
+        // numerical settling tolerance; otherwise keep it in the operator's grip.
+        if (Vector3.Distance(heldBox.transform.position, target) > .03f)
+        {
+            actionBusy = false;
+            Debug.LogWarning("[Returns] Placement path is obstructed. Keep holding the product and clear the tote/bench opening.", this);
+            yield break;
+        }
         if (!TrySettleHeldBoxAtPlacement(target, endRot))
         {
             actionBusy = false;
@@ -1128,7 +1133,7 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         // Keep the palm just outside the side face. The curled fingertips
         // bridge this small gap and contact the carton instead of being driven
         // through its collider.
-        const float palmClearance = .038f;
+        const float palmClearance = .056f;
         // A 90 mm finger plus 30 mm clearance keeps the fingertip envelope
         // above the tote/bench support while still placing the fingers against
         // the lower half of the carton side, rather than above its top edge.
