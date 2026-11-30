@@ -146,7 +146,7 @@ public sealed class XRHandFingerVisual : MonoBehaviour
     {
         GameObject go = GameObject.CreatePrimitive(PrimitiveType.Capsule);
         go.name = "HandBone_" + from + "_to_" + to;
-        go.transform.SetParent(transform, false);
+        go.transform.SetParent(visualRoot, false);
         Collider c = go.GetComponent<Collider>(); if (c != null) Destroy(c);
         Renderer r = go.GetComponent<Renderer>(); if (r != null && gloveMaterial != null) r.sharedMaterial = gloveMaterial;
         bones.Add(new BoneLink { from = from, to = to, visual = go.transform });
