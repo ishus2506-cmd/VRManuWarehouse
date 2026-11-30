@@ -1125,11 +1125,15 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         // articulated fingers approach the side face from above the support
         // plane. The previous low palm target sent the fingertips through the
         // inspection bench and tote floor during the closing animation.
-        const float palmClearance = .018f;
-        // Keep the entire articulated hand above the supporting surface.
-        // Fingers extend down from the palm; reserve 120 mm for the hand and
-        // a 20 mm safety margin above the tote/bench floor.
-        const float fingertipSupportClearance = .14f;
+        // Keep the palm just outside the side face. The curled fingertips
+        // bridge this small gap and contact the carton instead of being driven
+        // through its collider.
+        const float palmClearance = .052f;
+        // The finger roots are on the distal palm edge and the fingers extend
+        // down the carton. Keep the fingertip envelope above the support plane;
+        // the earlier 140 mm allowance was shorter than the full palm+finger
+        // reach and visibly drove the hands through the inspection table.
+        const float fingertipSupportClearance = .205f;
         float palmHeight = Mathf.Max(bounds.extents.y * .62f,
             -bounds.extents.y + fingertipSupportClearance);
         position = bounds.center + outward * (halfWidth + palmClearance)
@@ -1445,9 +1449,9 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
             // instead of travelling through the carton volume.
             // Human power-grip flexion: MCP, PIP and DIP joints all contribute.
             // The former 7/9/6 degree curl was visually almost an open hand.
-            float proximal = i == 4 ? 34f : 34f;
-            float middle = i == 4 ? 42f : 48f;
-            float distal = i == 4 ? 24f : 34f;
+            float proximal = i == 4 ? 24f : 22f;
+            float middle = i == 4 ? 34f : 30f;
+            float distal = i == 4 ? 20f : 22f;
             float fingerSplay = i == 0 ? -9f : i == 1 ? -3f : i == 2 ? 3f : 9f;
             // The thumb starts abducted across the palm, then closes in
             // opposition; each of its two segments flexes independently.
@@ -1480,15 +1484,11 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         if (heldBox == null || leftGlove == null || rightGlove == null) return;
         GetSideGripPose(heldBox, true, out Vector3 leftPos, out Quaternion leftRot);
         GetSideGripPose(heldBox, false, out Vector3 rightPos, out Quaternion rightRot);
-        // Follow the moving carton with a damped wrist response instead of
-        // teleporting both hands to the next pose each frame.
-        float follow = 1f - Mathf.Exp(-22f * Time.deltaTime);
-        leftGlove.SetPositionAndRotation(
-            Vector3.Lerp(leftGlove.position, leftPos, follow),
-            Quaternion.Slerp(leftGlove.rotation, leftRot, follow));
-        rightGlove.SetPositionAndRotation(
-            Vector3.Lerp(rightGlove.position, rightPos, follow),
-            Quaternion.Slerp(rightGlove.rotation, rightRot, follow));
+        // The carton pose is already smoothed by the worker/camera motion.
+        // Keep the wrists rigidly registered to its faces; a second lagging
+        // filter made the fingers visibly slide off the carton during carry.
+        leftGlove.SetPositionAndRotation(leftPos, leftRot);
+        rightGlove.SetPositionAndRotation(rightPos, rightRot);
         SetFingerCurl(curlAmount > .001f, curlAmount);
         UpdateArmGeometry();
     }
