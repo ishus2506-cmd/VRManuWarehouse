@@ -1122,7 +1122,7 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         // articulated fingers approach the side face from above the support
         // plane. The previous low palm target sent the fingertips through the
         // inspection bench and tote floor during the closing animation.
-        const float palmClearance = .038f;
+        const float palmClearance = .052f;
         float palmHeight = Mathf.Max(.035f, bounds.extents.y * .62f);
         position = bounds.center + outward * (halfWidth + palmClearance)
                  + Vector3.up * palmHeight;
@@ -1430,9 +1430,12 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
             // followed by middle and distal joints. Fingers run toward the
             // carton's front/back edges and flex inward around those edges;
             // the thumb opposes them across the vertical palm.
-            float proximal = i == 4 ? 28f : 24f;
-            float middle = i == 4 ? 24f : 34f;
-            float distal = i == 4 ? 12f : 22f;
+            // The side-grip palm already faces the carton. Keep the combined
+            // flexion shallow enough that fingertips close onto the surface
+            // instead of travelling through the carton volume.
+            float proximal = i == 4 ? 18f : 7f;
+            float middle = i == 4 ? 16f : 9f;
+            float distal = i == 4 ? 10f : 6f;
             float fingerSplay = i == 0 ? -9f : i == 1 ? -3f : i == 2 ? 3f : 9f;
             // The thumb starts abducted across the palm, then closes in
             // opposition; each of its two segments flexes independently.
