@@ -580,10 +580,10 @@ public static class OCRA_2026_ScopeRepair
             if (cell == null || (cell.name != "PACK_CELL_A" && cell.name != "PACK_CELL_B"))
                 continue;
 
-            Vector3 scan = cell.TransformPoint(new Vector3(-.82f, .995f, -.30f));
-            Vector3 inspect = cell.TransformPoint(new Vector3(0f, .995f, 0f));
-            Vector3 weigh = cell.TransformPoint(new Vector3(.48f, .995f, -.27f));
-            Vector3 route = cell.TransformPoint(new Vector3(1.02f, .995f, 0f));
+            Vector3 scan = cell.TransformPoint(new Vector3(-.82f, .986f, -.30f));
+            Vector3 inspect = cell.TransformPoint(new Vector3(0f, .986f, 0f));
+            Vector3 weigh = cell.TransformPoint(new Vector3(.48f, .986f, -.27f));
+            Vector3 route = cell.TransformPoint(new Vector3(1.02f, .986f, 0f));
             FloorArrow(cell.name + " scan-to-inspection flow", Vector3.Lerp(scan, inspect, .5f),
                 cell.right, .26f, laneWhite);
             FloorArrow(cell.name + " inspection-to-weigh flow", Vector3.Lerp(inspect, weigh, .5f),
@@ -591,11 +591,11 @@ public static class OCRA_2026_ScopeRepair
             FloorArrow(cell.name + " weigh-to-disposition flow", Vector3.Lerp(weigh, route, .5f),
                 cell.right, .24f, laneWhite);
 
-            FloorArrow(cell.name + " A restock route", cell.TransformPoint(new Vector3(1.08f, .995f, -.05f)),
+            FloorArrow(cell.name + " A restock route", cell.TransformPoint(new Vector3(1.08f, .986f, -.05f)),
                 cell.forward, .22f, processGreen);
-            FloorArrow(cell.name + " B refurbishment route", cell.TransformPoint(new Vector3(1.08f, .995f, .20f)),
+            FloorArrow(cell.name + " B refurbishment route", cell.TransformPoint(new Vector3(1.08f, .986f, .20f)),
                 cell.forward, .22f, processAmber);
-            FloorArrow(cell.name + " C quarantine route", cell.TransformPoint(new Vector3(1.08f, .995f, -.30f)),
+            FloorArrow(cell.name + " C quarantine route", cell.TransformPoint(new Vector3(1.08f, .986f, -.30f)),
                 -cell.forward, .22f, processRed);
         }
     }
@@ -755,7 +755,7 @@ public static class OCRA_2026_ScopeRepair
                 new Vector3(.10f,.12f,.08f), dark, fixtureRoot);
             CreateCellBox(cell, "Returns scale display housing", new Vector3(.48f,1.15f,-.43f),
                 new Vector3(.28f,.18f,.06f), dark, fixtureRoot);
-            CreateCellLabel(cell, fixtureRoot, "kg", new Vector3(.48f,1.16f,-.395f),
+            CreateCellLabel(cell, fixtureRoot, "kg", new Vector3(.48f,1.16f,-.465f),
                 Quaternion.Euler(0f,180f,0f), .08f, Color.green);
 
             // Existing task-light crossbar is now supported by two uprights bolted
@@ -822,13 +822,13 @@ public static class OCRA_2026_ScopeRepair
                 CreateChildBox(bin.transform, trayName + " right wall", new Vector3(.43f,.24f,0f),
                     new Vector3(.04f,.48f,.73f), trayMaterial);
                 CreateCellLabel(cell, fixtureRoot, "GRADE " + gradeLabel,
-                    new Vector3(1.35f,1.32f,z-.35f), Quaternion.Euler(0f,180f,0f),
+                    new Vector3(1.35f,1.18f,z-.395f), Quaternion.Euler(0f,180f,0f),
                     .10f, Color.white);
             }
 
             // Grade A is the existing order/outfeed tote. Add a fixed visible A marker.
             CreateCellLabel(cell, fixtureRoot, "GRADE A / RESTOCK",
-                new Vector3(1.35f,1.28f,-.36f), Quaternion.Euler(0f,180f,0f),
+                new Vector3(1.35f,1.16f,-.405f), Quaternion.Euler(0f,180f,0f),
                 .10f, Color.green);
         }
     }
@@ -860,10 +860,21 @@ public static class OCRA_2026_ScopeRepair
     static void CreateCellLabel(Transform cell, Transform fixtureRoot, string value,
         Vector3 localPosition, Quaternion localRotation, float size, Color colour)
     {
+        Quaternion worldRotation = cell.rotation * localRotation;
+        Vector3 worldPosition = cell.TransformPoint(localPosition);
+        float plaqueWidth = Mathf.Clamp(value.Length * size * .72f, .16f, .66f);
+        GameObject plaque = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        plaque.name = "Mounted equipment plaque - " + value;
+        plaque.transform.SetParent(fixtureRoot, false);
+        plaque.transform.SetPositionAndRotation(worldPosition, worldRotation);
+        plaque.transform.localScale = new Vector3(plaqueWidth, .085f, .012f);
+        if (dark != null) plaque.GetComponent<Renderer>().sharedMaterial = dark;
+        Collider plaqueCollider = plaque.GetComponent<Collider>();
+        if (plaqueCollider != null) Object.DestroyImmediate(plaqueCollider);
+
         GameObject go = new GameObject("Returns equipment label - " + value);
         go.transform.SetParent(fixtureRoot, false);
-        go.transform.position = cell.TransformPoint(localPosition);
-        go.transform.rotation = cell.rotation * localRotation;
+        go.transform.SetPositionAndRotation(worldPosition + worldRotation * Vector3.forward * .008f, worldRotation);
         TextMesh text = go.AddComponent<TextMesh>();
         text.text = value;
         text.fontSize = 48;
