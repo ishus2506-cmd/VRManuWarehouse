@@ -1000,16 +1000,25 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         Vector3 productRight = Vector3.ProjectOnPlane(box.transform.right, Vector3.up).normalized;
         if (productRight.sqrMagnitude < .001f) productRight = Vector3.right;
         Vector3 outward = productRight * (left ? -1f : 1f);
-        float halfWidth = Mathf.Abs(productRight.x) * bounds.extents.x
-                        + Mathf.Abs(productRight.z) * bounds.extents.z;
-        // The mitten's local Y thickness is 70 mm; place its centre so the
-        // inner surface meets the carton side with a 3 mm visual clearance.
-        position = bounds.center + outward * (halfWidth + .038f);
-        position.y = bounds.center.y;
         Vector3 fingerDirection = Vector3.ProjectOnPlane(box.transform.forward, Vector3.up).normalized;
         if (fingerDirection.sqrMagnitude < .001f) fingerDirection = Vector3.forward;
-        // Local +Y is the palm normal; point each palm into the carton while
-        // the fingers run along its front edge.
+
+        // Project the actual carton bounds onto its side and front axes. The
+        // palm is 22 mm thick (local Y), so its centre sits 10 mm outside the
+        // carton: the palm's inner surface is in contact, not floating 38 mm away.
+        float halfWidth = Mathf.Abs(productRight.x) * bounds.extents.x
+                        + Mathf.Abs(productRight.z) * bounds.extents.z;
+        float halfDepth = Mathf.Abs(fingerDirection.x) * bounds.extents.x
+                        + Mathf.Abs(fingerDirection.z) * bounds.extents.z;
+
+        // Place the palm near the leading edge. The existing curved fingers
+        // then curl around that edge instead of disappearing into the broad side.
+        position = bounds.center
+                 + outward * (halfWidth + .010f)
+                 + fingerDirection * Mathf.Max(0f, halfDepth - .075f);
+        position.y = bounds.center.y;
+
+        // Local +Y is the outward palm normal; local -Y faces and contacts carton.
         rotation = Quaternion.LookRotation(fingerDirection, outward);
     }
 
