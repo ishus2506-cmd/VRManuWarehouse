@@ -755,8 +755,6 @@ public static class OCRA_2026_ScopeRepair
                 new Vector3(.48f,.035f,.34f), scanMat, fixtureRoot);
             CreateCellBox(cell, "Return ID scan target", new Vector3(-.82f,1.0225f,-.30f),
                 new Vector3(.18f,.006f,.18f), lightMat, fixtureRoot);
-            CreateCellLabel(cell, fixtureRoot, "RETURN ID", new Vector3(-.82f,1.35f,-.366f),
-                Quaternion.Euler(0f,180f,0f), .045f, Color.white);
 
             // Manual visual inspection uses a real turntable, not an animated forced carton twist.
             CreateCellCylinder(cell, "Returns inspection turntable base",
@@ -767,8 +765,6 @@ public static class OCRA_2026_ScopeRepair
                 new Vector3(0f,1.026f,0f), new Vector3(.10f,.006f,.10f), processBlue, fixtureRoot);
             CreateCellBox(cell, "Inspection label support post", new Vector3(0f,1.07f,.24f),
                 new Vector3(.025f,.18f,.025f), dark, fixtureRoot);
-            CreateCellLabel(cell, fixtureRoot, "INSPECT", new Vector3(0f,1.16f,.24f),
-                Quaternion.Euler(0f,180f,0f), .075f, Color.white);
 
             // Weighing pad and display; the device is physically located between
             // inspection and the disposition bins so the hand route reads naturally.
