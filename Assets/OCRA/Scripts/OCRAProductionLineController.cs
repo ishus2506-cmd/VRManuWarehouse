@@ -887,75 +887,58 @@ public class OCRAProductionLineController : MonoBehaviour
     void BuildManualReturnsTools(Material darkSteel, Material stainless,
         Material incomingBlue, Material restockGreen)
     {
-        // Label scan head sits at the incoming tote's operator-facing corner.
-        GameObject scannerPost = CreateLinePart(transform, "RETURNS_BARCODE_SCAN_POST",
-            new Vector3(-6.55f,1.2275f,-7.47f), new Vector3(.055f,.50f,.055f), darkSteel);
-        GameObject scannerHead = CreateLinePart(transform, "RETURNS_BARCODE_SCAN_HEAD",
-            new Vector3(-6.55f,1.4875f,-7.47f), new Vector3(.20f,.10f,.16f), incomingBlue);
-        GameObject scanWindow = CreateLinePart(transform, "RETURNS_BARCODE_SCAN_WINDOW",
-            new Vector3(-6.55f,1.4875f,-7.382f), new Vector3(.12f,.045f,.008f), rejectMaterial);
-        // Keep scanner components anchored to the worktop; the post reaches the
-        // underside of the head and the base plate sits on the bench.
+        // Compact bench-mounted barcode scanner. No overhead gantry, tall posts
+        // or crossbar: the operator brings the parcel's visible top label to
+        // the scanner window before moving it to the inspection scale.
         CreateLinePart(transform, "RETURNS_BARCODE_SCAN_BASE",
-            new Vector3(-6.55f,.9775f,-7.47f), new Vector3(.18f,.035f,.18f), darkSteel);
+            new Vector3(-6.55f,.985f,-7.47f), new Vector3(.19f,.035f,.18f), darkSteel);
+        CreateLinePart(transform, "RETURNS_BARCODE_SCAN_HEAD",
+            new Vector3(-6.55f,1.065f,-7.47f), new Vector3(.16f,.12f,.14f), incomingBlue);
+        CreateLinePart(transform, "RETURNS_BARCODE_SCAN_WINDOW",
+            new Vector3(-6.55f,1.128f,-7.47f), new Vector3(.105f,.006f,.085f), rejectMaterial);
 
-        // Condition-inspection task light is supported from the rear edge of the
-        // existing weighing/inspection bench, not suspended over the worker.
-        CreateLinePart(transform, "RETURNS_INSPECTION_LAMP_LEFT_POST",
-            new Vector3(-5.95f,1.31f,-7.53f), new Vector3(.035f,.70f,.035f), darkSteel);
-        CreateLinePart(transform, "RETURNS_INSPECTION_LAMP_RIGHT_POST",
-            new Vector3(-4.95f,1.31f,-7.53f), new Vector3(.035f,.70f,.035f), darkSteel);
-        CreateLinePart(transform, "RETURNS_INSPECTION_LAMP_CROSSBAR",
-            new Vector3(-5.45f,1.66f,-7.53f), new Vector3(1.05f,.045f,.06f), darkSteel);
-        CreateLinePart(transform, "RETURNS_INSPECTION_LAMP_DIFFUSER",
-            new Vector3(-5.45f,1.625f,-7.53f), new Vector3(.82f,.018f,.045f), stainless);
-
-        // A magnifier and a small defect/accessory tray sit beside the scale so
-        // the worker can turn the product, check all faces and account for parts.
-        GameObject magnifierBase = CreateLinePart(transform, "RETURNS_CONDITION_MAGNIFIER_BASE",
-            new Vector3(-5.05f,.9775f,-6.55f), new Vector3(.20f,.035f,.18f), darkSteel);
-        GameObject magnifierArm = CreateLinePart(transform, "RETURNS_CONDITION_MAGNIFIER_ARM",
-            new Vector3(-5.05f,1.21f,-6.55f), new Vector3(.035f,.43f,.035f), darkSteel);
-        GameObject magnifierLens = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-        magnifierLens.name = "RETURNS_CONDITION_MAGNIFIER_LENS";
-        magnifierLens.transform.SetParent(transform, false);
-        magnifierLens.transform.position = new Vector3(-5.05f,1.44f,-6.55f);
-        magnifierLens.transform.rotation = Quaternion.Euler(90f,0f,0f);
-        magnifierLens.transform.localScale = new Vector3(.18f,.025f,.18f);
-        magnifierLens.GetComponent<Renderer>().sharedMaterial = stainless;
-        Collider lensCollider = magnifierLens.GetComponent<Collider>();
-        if (lensCollider != null) lensCollider.enabled = false;
+        // Keep the inspection bench open and unobstructed. A compact task lamp
+        // and a small parts tray replace the intrusive full-width overhead frame.
+        CreateLinePart(transform, "RETURNS_INSPECTION_TASK_LAMP_BASE",
+            new Vector3(-5.88f,.985f,-7.53f), new Vector3(.12f,.025f,.12f), darkSteel);
+        CreateLinePart(transform, "RETURNS_INSPECTION_TASK_LAMP_STEM",
+            new Vector3(-5.88f,1.105f,-7.53f), new Vector3(.025f,.22f,.025f), darkSteel);
+        CreateLinePart(transform, "RETURNS_INSPECTION_TASK_LAMP_HEAD",
+            new Vector3(-5.78f,1.225f,-7.53f), new Vector3(.22f,.035f,.10f), stainless);
         CreateLinePart(transform, "RETURNS_ACCESSORY_CHECK_TRAY",
-            new Vector3(-5.75f,.9725f,-6.55f), new Vector3(.48f,.025f,.30f), incomingBlue);
+            new Vector3(-5.75f,.9775f,-6.55f), new Vector3(.42f,.025f,.28f), incomingBlue);
 
-        // Existing functional-test base/connector is completed with a visible
-        // diagnostic screen and cable. The product remains supported on the dock.
-        CreateLinePart(transform, "RETURNS_TEST_MONITOR_STAND",
-            new Vector3(-4.45f,1.27f,-7.55f), new Vector3(.055f,.62f,.055f), darkSteel);
-        CreateLinePart(transform, "RETURNS_TEST_MONITOR_HOUSING",
-            new Vector3(-4.45f,1.62f,-7.55f), new Vector3(.48f,.30f,.065f), darkSteel);
-        CreateLinePart(transform, "RETURNS_TEST_MONITOR_SCREEN",
-            new Vector3(-4.45f,1.62f,-7.512f), new Vector3(.40f,.22f,.012f), passMaterial);
-        CreateLinePart(transform, "RETURNS_TEST_LEAD",
-            new Vector3(-4.18f,1.13f,-7.34f), new Vector3(.34f,.025f,.025f), darkSteel);
+        // Functional test dock: low connector block plus one small status lamp.
+        // No desktop monitor or upright screen blocks the operator's sightline.
+        CreateLinePart(transform, "RETURNS_TEST_DOCK_BASE",
+            new Vector3(-4.45f,1.035f,-7.34f), new Vector3(.38f,.12f,.34f), darkSteel);
+        CreateLinePart(transform, "RETURNS_FUNCTION_TEST_CONNECTOR",
+            new Vector3(-4.18f,1.115f,-7.34f), new Vector3(.08f,.06f,.08f), stainless);
+        GameObject status = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+        status.name = "RETURNS_TEST_STATUS_INDICATOR";
+        status.transform.SetParent(transform, false);
+        status.transform.position = new Vector3(-4.45f,1.145f,-7.52f);
+        status.transform.localScale = Vector3.one * .055f;
+        status.GetComponent<Renderer>().sharedMaterial = passMaterial;
+        Collider statusCollider = status.GetComponent<Collider>();
+        if (statusCollider != null) statusCollider.enabled = false;
 
-        // Reconditioning tools are mounted at the front edge of the same bench:
-        // a cloth pad, cleaning bottle and fresh-label dispenser. These are
-        // physical props for the documented clean/relabel/repack branch.
+        // Reconditioning tools sit at the front edge of the worktop and remain
+        // below elbow height: cloth, solution bottle and fresh-label dispenser.
         CreateLinePart(transform, "RETURNS_CLEANING_CLOTH_PAD",
             new Vector3(-4.95f,.969f,-6.92f), new Vector3(.42f,.018f,.28f), incomingBlue);
         GameObject bottle = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
         bottle.name = "RETURNS_CLEANING_SOLUTION_BOTTLE";
         bottle.transform.SetParent(transform, false);
-        bottle.transform.position = new Vector3(-5.0f,1.11f,-6.58f);
-        bottle.transform.localScale = new Vector3(.075f,.15f,.075f);
+        bottle.transform.position = new Vector3(-5.0f,1.075f,-6.58f);
+        bottle.transform.localScale = new Vector3(.055f,.075f,.055f);
         bottle.GetComponent<Renderer>().sharedMaterial = restockGreen;
         Collider bottleCollider = bottle.GetComponent<Collider>();
         if (bottleCollider != null) bottleCollider.enabled = false;
         CreateLinePart(transform, "RETURNS_FRESH_LABEL_DISPENSER",
-            new Vector3(-4.55f,1.05f,-6.58f), new Vector3(.28f,.18f,.20f), darkSteel);
+            new Vector3(-4.55f,1.045f,-6.58f), new Vector3(.22f,.12f,.16f), darkSteel);
         CreateLinePart(transform, "RETURNS_FRESH_LABEL_OUTPUT",
-            new Vector3(-4.55f,1.15f,-6.46f), new Vector3(.20f,.018f,.08f), stainless);
+            new Vector3(-4.55f,1.11f,-6.47f), new Vector3(.16f,.012f,.06f), stainless);
     }
 
     void CreateFlowChevron(string name, Vector3 position, Material material)
@@ -1130,6 +1113,34 @@ public class OCRAProductionLineController : MonoBehaviour
             -7.0f + ((index / 2) % 2 == 0 ? -.13f : .13f));
         product.transform.localScale = new Vector3(.20f,.12f,.16f);
         product.GetComponent<Renderer>().sharedMaterial = returnsProductMaterial;
+
+        // A real scannable-looking return label is fixed to the top face of each
+        // carton so the operator can orient it toward the bench scanner.
+        Material labelWhite = MakeMaterial("Return barcode label white", new Color(.94f,.94f,.90f));
+        Material barcodeBlack = MakeMaterial("Return barcode ink", new Color(.025f,.025f,.025f));
+        GameObject barcodeLabel = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        barcodeLabel.name = "RETURN_BARCODE_LABEL";
+        barcodeLabel.transform.SetParent(product.transform, false);
+        barcodeLabel.transform.localPosition = new Vector3(0f,.0615f,0f);
+        barcodeLabel.transform.localRotation = Quaternion.identity;
+        barcodeLabel.transform.localScale = new Vector3(.135f,.002f,.070f);
+        barcodeLabel.GetComponent<Renderer>().sharedMaterial = labelWhite;
+        Collider labelCollider = barcodeLabel.GetComponent<Collider>();
+        if (labelCollider != null) labelCollider.enabled = false;
+        for (int stripe = 0; stripe < 11; stripe++)
+        {
+            GameObject bar = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            bar.name = "RETURN_BARCODE_STRIPE";
+            bar.transform.SetParent(barcodeLabel.transform, false);
+            float x = -.43f + stripe * .086f;
+            float width = stripe % 3 == 0 ? .045f : .022f;
+            bar.transform.localPosition = new Vector3(x,1.1f,0f);
+            bar.transform.localScale = new Vector3(width,.25f,.82f);
+            bar.GetComponent<Renderer>().sharedMaterial = barcodeBlack;
+            Collider barCollider = bar.GetComponent<Collider>();
+            if (barCollider != null) barCollider.enabled = false;
+        }
+
         Rigidbody body = product.AddComponent<Rigidbody>();
         body.mass = 1.2f;
         body.interpolation = RigidbodyInterpolation.Interpolate;
