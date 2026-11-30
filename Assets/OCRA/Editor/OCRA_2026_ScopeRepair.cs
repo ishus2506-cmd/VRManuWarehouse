@@ -75,6 +75,7 @@ public static class OCRA_2026_ScopeRepair
         BuildProcessWayfinding(factory);
         ConfigureProductionLine(factory);
         ConfigureDesktopWorkerPreview(factory);
+        RestorePalletizerStackLightColors(factory);
         OpenOperatorAccessGate(factory);
         RemoveLegacyProcessText(factory);
         AddCollisionAuditComponents(factory);
@@ -989,6 +990,31 @@ public static class OCRA_2026_ScopeRepair
         EditorUtility.SetDirty(line);
     }
 
+    static void RestorePalletizerStackLightColors(GameObject factory)
+    {
+        // The palletiser tower was accidentally authored with three red lenses.
+        // Restore the standard red / amber / green order without moving its mast
+        // or altering the separate conveyor emergency-stop stack lights.
+        Material redLens = Mat("Palletizer stack light red lens", new Color(.82f,.025f,.02f));
+        Material amberLens = Mat("Palletizer stack light amber lens", new Color(1f,.58f,.015f));
+        Material greenLens = Mat("Palletizer stack light green lens", new Color(.02f,.62f,.12f));
+
+        List<Transform> lenses = new List<Transform>();
+        foreach (Transform t in factory.GetComponentsInChildren<Transform>(true))
+            if (t != null && t.name == "Palletizer stack light segment")
+                lenses.Add(t);
+        lenses.Sort((a,b) => b.position.y.CompareTo(a.position.y));
+
+        Material[] order = { redLens, amberLens, greenLens };
+        for (int i = 0; i < lenses.Count && i < order.Length; i++)
+        {
+            Renderer renderer = lenses[i].GetComponent<Renderer>();
+            if (renderer == null) continue;
+            Undo.RecordObject(renderer, "Restore palletiser stack light lens colour");
+            renderer.sharedMaterial = order[i];
+        }
+    }
+
     static void ConfigureDesktopWorkerPreview(GameObject factory)
     {
         Transform rig = FindChild(factory.transform, "XR_ORIGIN_QUEST_FIRST_PERSON");
@@ -1005,6 +1031,25 @@ public static class OCRA_2026_ScopeRepair
             controller = Undo.AddComponent<OCRAFirstPersonWorkerController>(rig.gameObject);
         Undo.RecordObject(controller, "Configure desktop returns task worker");
         controller.workerCamera = workerCamera;
+
+        // Start the desktop operator at the near side of the infeed tote, not at
+        // the warehouse builder's old generic aisle spawn. The tote is 1.35 m
+        // left of the cell origin; the operator stands 0.20 m in front of the cell
+        // and faces +Z, giving a clear standing reach to the actual SKU grid.
+        Transform assignedCell = FindChild(factory.transform, "PACK_CELL_A");
+        if (assignedCell == null) assignedCell = FindChild(factory.transform, "PACK_CELL_B");
+        if (assignedCell != null)
+        {
+            Undo.RecordObject(rig, "Place operator at returns infeed station");
+            rig.SetPositionAndRotation(
+                assignedCell.TransformPoint(new Vector3(-1.35f, 0f, -.20f)),
+                assignedCell.rotation);
+        }
+        controller.pickReach = 1.85f;
+        controller.pickConeDegrees = 88f;
+        controller.walkSpeed = 1.25f;
+        controller.slowWalkSpeed = .55f;
+
         QuestTrackingRig tracking = rig.GetComponent<QuestTrackingRig>();
         if (tracking != null)
         {
