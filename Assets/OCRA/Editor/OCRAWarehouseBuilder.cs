@@ -768,22 +768,22 @@ public static class OCRAWarehouseBuilder
         // Dedicated OCRA observation envelope around the two manual packing cells.
         // The workbenches and 5 kg test cartons are created by BuildProcessFlow/PackingStation.
         // This method adds measurable reference geometry and task-location markers only.
-        Box("OCRA workcell observation boundary front", new Vector3(7, .045f, -2.35f), new Vector3(14.5f, .035f, .06f), safetyYellow);
-        Box("OCRA workcell observation boundary rear", new Vector3(7, .045f, 4.55f), new Vector3(14.5f, .035f, .06f), safetyYellow);
-        Box("OCRA workcell observation boundary left", new Vector3(-.25f, .045f, 1.1f), new Vector3(.06f, .035f, 6.9f), safetyYellow);
-        Box("OCRA workcell observation boundary right", new Vector3(14.25f, .045f, 1.1f), new Vector3(.06f, .035f, 6.9f), safetyYellow);
+        Box("OCRA workcell observation boundary front", new Vector3(7, .0175f, -2.35f), new Vector3(14.5f, .035f, .06f), safetyYellow);
+        Box("OCRA workcell observation boundary rear", new Vector3(7, .0175f, 4.55f), new Vector3(14.5f, .035f, .06f), safetyYellow);
+        Box("OCRA workcell observation boundary left", new Vector3(-.25f, .0175f, 1.1f), new Vector3(.06f, .035f, 6.9f), safetyYellow);
+        Box("OCRA workcell observation boundary right", new Vector3(14.25f, .0175f, 1.1f), new Vector3(.06f, .035f, 6.9f), safetyYellow);
 
         // Floor reference grid at 0.5 m spacing for camera/mocap calibration and reach analysis.
         for (int i = 0; i <= 12; i++)
         {
             float x = .5f + i * 1.0f;
-            Box("OCRA floor calibration longitudinal", new Vector3(x, .035f, 1.1f),
+            Box("OCRA floor calibration longitudinal", new Vector3(x, .006f, 1.1f),
                 new Vector3(.012f, .012f, 5.8f), white);
         }
         for (int j = 0; j <= 6; j++)
         {
             float z = -1.8f + j * 1.0f;
-            Box("OCRA floor calibration transverse", new Vector3(7f, .036f, z),
+            Box("OCRA floor calibration transverse", new Vector3(7f, .006f, z),
                 new Vector3(13.0f, .012f, .012f), white);
         }
 
@@ -816,11 +816,11 @@ public static class OCRAWarehouseBuilder
         foreach (float x in new float[] { 4f, 10f })
         {
             // Floor reach-distance bands around the operator's standing position.
-            Cylinder("OCRA neutral reach reference", new Vector3(x, .045f, -.25f),
+            Cylinder("OCRA neutral reach reference", new Vector3(x, .018f, -.25f),
                 new Vector3(1.0f, .018f, 1.0f), green);
-            Cylinder("OCRA extended reach reference", new Vector3(x, .048f, -.25f),
+            Cylinder("OCRA extended reach reference", new Vector3(x, .018f, -.25f),
                 new Vector3(1.65f, .018f, 1.65f), safetyYellow);
-            Box("OCRA operator standing mat", new Vector3(x, .055f, -1.15f),
+            Box("OCRA operator standing mat", new Vector3(x, .0175f, -1.15f),
                 new Vector3(.85f, .035f, .65f), darkSteel);
             // Adjustable lift table / source tote platform to reduce low-level pickup.
             Box("Height adjustable source lift platform", new Vector3(x - 1.35f, .56f, 0f),
