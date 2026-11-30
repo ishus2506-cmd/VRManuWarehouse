@@ -1,0 +1,203 @@
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.XR.Hands;
+
+/// <summary>
+/// Renders the real Quest hand skeleton when the OpenXR hand-tracking provider
+/// supplies joint poses. This is separate from controller-grip animation:
+/// every visible phalanx is placed between two measured anatomical joints.
+/// If hand tracking is unavailable, the existing controller glove remains visible.
+/// </summary>
+[DefaultExecutionOrder(1200)]
+[DisallowMultipleComponent]
+public sealed class OCRAQuestTrackedHandVisual : MonoBehaviour
+{
+    [SerializeField] Transform trackingOrigin;
+    [SerializeField] bool leftHand;
+    [SerializeField, Min(.003f)] float fingerBoneRadius = .0075f;
+    [SerializeField, Min(.006f)] float palmRadius = .012f;
+
+    static readonly XRHandJointID[][] Chains =
+    {
+        new[] { XRHandJointID.ThumbMetacarpal, XRHandJointID.ThumbProximal, XRHandJointID.ThumbDistal, XRHandJointID.ThumbTip },
+        new[] { XRHandJointID.IndexMetacarpal, XRHandJointID.IndexProximal, XRHandJointID.IndexIntermediate, XRHandJointID.IndexDistal, XRHandJointID.IndexTip },
+        new[] { XRHandJointID.MiddleMetacarpal, XRHandJointID.MiddleProximal, XRHandJointID.MiddleIntermediate, XRHandJointID.MiddleDistal, XRHandJointID.MiddleTip },
+        new[] { XRHandJointID.RingMetacarpal, XRHandJointID.RingProximal, XRHandJointID.RingIntermediate, XRHandJointID.RingDistal, XRHandJointID.RingTip },
+        new[] { XRHandJointID.LittleMetacarpal, XRHandJointID.LittleProximal, XRHandJointID.LittleIntermediate, XRHandJointID.LittleDistal, XRHandJointID.LittleTip }
+    };
+
+    static readonly XRHandJointID[] KeyJoints =
+    {
+        XRHandJointID.Wrist, XRHandJointID.Palm,
+        XRHandJointID.ThumbMetacarpal, XRHandJointID.ThumbProximal, XRHandJointID.ThumbDistal, XRHandJointID.ThumbTip,
+        XRHandJointID.IndexMetacarpal, XRHandJointID.IndexProximal, XRHandJointID.IndexIntermediate, XRHandJointID.IndexDistal, XRHandJointID.IndexTip,
+        XRHandJointID.MiddleMetacarpal, XRHandJointID.MiddleProximal, XRHandJointID.MiddleIntermediate, XRHandJointID.MiddleDistal, XRHandJointID.MiddleTip,
+        XRHandJointID.RingMetacarpal, XRHandJointID.RingProximal, XRHandJointID.RingIntermediate, XRHandJointID.RingDistal, XRHandJointID.RingTip,
+        XRHandJointID.LittleMetacarpal, XRHandJointID.LittleProximal, XRHandJointID.LittleIntermediate, XRHandJointID.LittleDistal, XRHandJointID.LittleTip
+    };
+
+    readonly List<XRHandSubsystem> subsystems = new List<XRHandSubsystem>();
+    readonly Dictionary<XRHandJointID, Transform> jointVisuals = new Dictionary<XRHandJointID, Transform>();
+    readonly List<Transform> boneVisuals = new List<Transform>();
+    Material handMaterial;
+    Material jointMaterial;
+    OCRAQuestHandArticulation procedural;
+    bool wasTracked;
+
+    public void Configure(Transform origin, bool isLeft)
+    {
+        trackingOrigin = origin;
+        leftHand = isLeft;
+        if (Application.isPlaying) EnsureBuilt();
+    }
+
+    void Awake()
+    {
+        procedural = GetComponent<OCRAQuestHandArticulation>();
+        EnsureBuilt();
+    }
+
+    void EnsureBuilt()
+    {
+        if (handMaterial != null || !Application.isPlaying) return;
+        Shader shader = Shader.Find("Universal Render Pipeline/Lit");
+        if (shader == null) shader = Shader.Find("Standard");
+        if (shader == null) return;
+
+        handMaterial = new Material(shader)
+        {
+            name = leftHand ? "Tracked left hand - matte graphite" : "Tracked right hand - matte graphite",
+            color = new Color(.16f, .19f, .21f)
+        };
+        jointMaterial = new Material(shader)
+        {
+            name = "Tracked hand joint pads",
+            color = new Color(.075f, .09f, .10f)
+        };
+
+        Transform root = new GameObject(leftHand ? "OCRA_TRACKED_LEFT_HAND" : "OCRA_TRACKED_RIGHT_HAND").transform;
+        root.SetParent(trackingOrigin != null ? trackingOrigin : transform, false);
+        root.localPosition = Vector3.zero;
+        root.localRotation = Quaternion.identity;
+        root.localScale = Vector3.one;
+
+        foreach (XRHandJointID id in KeyJoints)
+        {
+            GameObject marker = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            marker.name = id.ToString();
+            marker.transform.SetParent(root, false);
+            marker.transform.localScale = Vector3.one * (id == XRHandJointID.Palm ? palmRadius * 2f : fingerBoneRadius * 1.65f);
+            MakeVisual(marker, jointMaterial);
+            jointVisuals[id] = marker.transform;
+        }
+
+        for (int chain = 0; chain < Chains.Length; chain++)
+        {
+            XRHandJointID[] ids = Chains[chain];
+            for (int i = 0; i < ids.Length - 1; i++)
+            {
+                GameObject bone = GameObject.CreatePrimitive(PrimitiveType.Capsule);
+                bone.name = ids[i] + "_TO_" + ids[i + 1];
+                bone.transform.SetParent(root, false);
+                MakeVisual(bone, handMaterial);
+                boneVisuals.Add(bone.transform);
+            }
+        }
+        root.gameObject.SetActive(false);
+    }
+
+    static void MakeVisual(GameObject item, Material material)
+    {
+        Collider c = item.GetComponent<Collider>();
+        if (c != null) c.enabled = false;
+        Renderer r = item.GetComponent<Renderer>();
+        if (r != null) r.sharedMaterial = material;
+    }
+
+    void LateUpdate()
+    {
+        if (handMaterial == null) return;
+        subsystems.Clear();
+        SubsystemManager.GetSubsystems(subsystems);
+
+        XRHand hand = default;
+        bool tracked = false;
+        foreach (XRHandSubsystem subsystem in subsystems)
+        {
+            if (subsystem == null || !subsystem.running) continue;
+            XRHand candidate = leftHand ? subsystem.leftHand : subsystem.rightHand;
+            if (!candidate.isTracked) continue;
+            hand = candidate;
+            tracked = true;
+            break;
+        }
+
+        Transform root = jointVisuals[XRHandJointID.Palm].parent;
+        if (!tracked)
+        {
+            if (wasTracked)
+            {
+                root.gameObject.SetActive(false);
+                procedural?.SetProceduralVisualsVisible(true);
+                wasTracked = false;
+            }
+            return;
+        }
+
+        if (!wasTracked)
+        {
+            root.gameObject.SetActive(true);
+            procedural?.SetProceduralVisualsVisible(false);
+            wasTracked = true;
+        }
+
+        foreach (KeyValuePair<XRHandJointID, Transform> entry in jointVisuals)
+        {
+            XRHandJoint joint = hand.GetJoint(entry.Key);
+            if (!joint.TryGetPose(out Pose pose))
+            {
+                entry.Value.gameObject.SetActive(false);
+                continue;
+            }
+            entry.Value.gameObject.SetActive(true);
+            entry.Value.SetPositionAndRotation(
+                trackingOrigin != null ? trackingOrigin.TransformPoint(pose.position) : pose.position,
+                trackingOrigin != null ? trackingOrigin.rotation * pose.rotation : pose.rotation);
+        }
+
+        int boneIndex = 0;
+        foreach (XRHandJointID[] chain in Chains)
+        {
+            for (int i = 0; i < chain.Length - 1; i++)
+            {
+                Transform bone = boneVisuals[boneIndex++];
+                XRHandJoint a = hand.GetJoint(chain[i]);
+                XRHandJoint b = hand.GetJoint(chain[i + 1]);
+                if (!a.TryGetPose(out Pose poseA) || !b.TryGetPose(out Pose poseB))
+                {
+                    bone.gameObject.SetActive(false);
+                    continue;
+                }
+
+                Vector3 p0 = trackingOrigin != null ? trackingOrigin.TransformPoint(poseA.position) : poseA.position;
+                Vector3 p1 = trackingOrigin != null ? trackingOrigin.TransformPoint(poseB.position) : poseB.position;
+                Vector3 delta = p1 - p0;
+                float length = delta.magnitude;
+                if (length < .001f)
+                {
+                    bone.gameObject.SetActive(false);
+                    continue;
+                }
+                bone.gameObject.SetActive(true);
+                bone.SetPositionAndRotation((p0 + p1) * .5f, Quaternion.FromToRotation(Vector3.up, delta / length));
+                bone.localScale = new Vector3(fingerBoneRadius * 1.55f, length * .5f + fingerBoneRadius * .25f, fingerBoneRadius * 1.55f);
+            }
+        }
+    }
+
+    void OnDestroy()
+    {
+        if (handMaterial != null) Destroy(handMaterial);
+        if (jointMaterial != null) Destroy(jointMaterial);
+    }
+}
