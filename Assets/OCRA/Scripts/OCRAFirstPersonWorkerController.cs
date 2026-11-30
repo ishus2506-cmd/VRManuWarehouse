@@ -651,41 +651,48 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         Rigidbody body = item.GetComponent<Rigidbody>();
         if (body != null)
         {
-            body.constraints = RigidbodyConstraints.None;
+            body.linearVelocity = Vector3.zero;
+            body.angularVelocity = Vector3.zero;
             body.isKinematic = true;
             body.detectCollisions = true;
         }
 
-        // The operator physically establishes a two-hand grip before turning
-        // the returned product. The hands follow the same rotation every frame.
+        // Reach to the two side faces first. The wrists remain body-oriented;
+        // the hands move around the carton as it is turned, rather than inheriting
+        // the carton's rotation as their own wrist rotation.
+        GetSideGripPose(item, true, out Vector3 leftTarget, out Quaternion leftRotation);
+        GetSideGripPose(item, false, out Vector3 rightTarget, out Quaternion rightRotation);
         Vector3 leftStart = leftGlove.position;
         Vector3 rightStart = rightGlove.position;
-        Quaternion leftStartRot = leftGlove.rotation;
-        Quaternion rightStartRot = rightGlove.rotation;
-        GetSideGripPose(item, true, out Vector3 leftGrip, out Quaternion leftGripRot);
-        GetSideGripPose(item, false, out Vector3 rightGrip, out Quaternion rightGripRot);
-        float reach = 0f;
-        while (reach < 1f)
+        Quaternion leftStartRotation = leftGlove.rotation;
+        Quaternion rightStartRotation = rightGlove.rotation;
+        float reachT = 0f;
+        while (reachT < 1f)
         {
-            reach += Time.deltaTime / .22f;
-            float e = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(reach));
-            leftGlove.SetPositionAndRotation(Vector3.Lerp(leftStart, leftGrip, e),
-                Quaternion.Slerp(leftStartRot, leftGripRot, e));
-            rightGlove.SetPositionAndRotation(Vector3.Lerp(rightStart, rightGrip, e),
-                Quaternion.Slerp(rightStartRot, rightGripRot, e));
+            reachT += Time.deltaTime / .25f;
+            float e = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(reachT));
+            leftGlove.SetPositionAndRotation(Vector3.Lerp(leftStart, leftTarget, e),
+                Quaternion.Slerp(leftStartRotation, leftRotation, e));
+            rightGlove.SetPositionAndRotation(Vector3.Lerp(rightStart, rightTarget, e),
+                Quaternion.Slerp(rightStartRotation, rightRotation, e));
             UpdateArmGeometry();
             yield return null;
         }
 
         Quaternion from = item.transform.rotation;
         Quaternion to = from * Quaternion.Euler(0f, 90f, 0f);
-        float t = 0f;
-        while (t < 1f)
+        Vector3 pivot = item.transform.position;
+        float turnT = 0f;
+        while (turnT < 1f)
         {
-            t += Time.deltaTime / .42f;
-            Quaternion current = Quaternion.Slerp(from, to, Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(t)));
+            turnT += Time.deltaTime / .65f;
+            float e = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(turnT));
+            Quaternion current = Quaternion.Slerp(from, to, e);
             if (body != null) body.MoveRotation(current);
             else item.transform.rotation = current;
+
+            // Hands stay at the side-contact points and retain the worker's
+            // wrist orientation throughout the turn.
             GetSideGripPose(item, true, out Vector3 lp, out Quaternion lr);
             GetSideGripPose(item, false, out Vector3 rp, out Quaternion rr);
             leftGlove.SetPositionAndRotation(lp, lr);
@@ -693,9 +700,11 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
             UpdateArmGeometry();
             yield return null;
         }
+
         if (body != null)
         {
-            body.MoveRotation(to);
+            body.position = pivot;
+            body.rotation = to;
             body.constraints = RigidbodyConstraints.FreezeRotationX |
                                RigidbodyConstraints.FreezeRotationY |
                                RigidbodyConstraints.FreezeRotationZ;
@@ -711,34 +720,30 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
     IEnumerator RunFunctionalTest()
     {
         if (activeReturnItem == null || actionBusy) yield break;
+
+        // The functional test is performed at the inspection station. Never
+        // animate or teleport the product to a hidden test point: the operator
+        // connects the test leads and observes the station result in place.
         actionBusy = true;
         workCycleRecorder?.RegisterPhase("FUNCTIONAL_TEST_CONNECT_AND_START");
-        Vector3 start = activeReturnItem.transform.position;
-        Vector3 testPosition = new Vector3(-4.45f, 1.192f, -7.34f);
-        Quaternion startRotation = activeReturnItem.transform.rotation;
-        Quaternion testRotation = Quaternion.Euler(0f, 90f, 0f);
         Rigidbody body = activeReturnItem.GetComponent<Rigidbody>();
-        if (body != null) body.isKinematic = true;
-        float t = 0f;
-        while (t < 1f)
+        if (body != null)
         {
-            t += Time.deltaTime / .28f;
-            float e = Mathf.SmoothStep(0f,1f,t);
-            activeReturnItem.transform.SetPositionAndRotation(
-                Vector3.Lerp(start,testPosition,e), Quaternion.Slerp(startRotation,testRotation,e));
-            yield return null;
+            body.linearVelocity = Vector3.zero;
+            body.angularVelocity = Vector3.zero;
+            body.isKinematic = true;
         }
-        yield return new WaitForSeconds(.45f);
-        t = 0f;
-        while (t < 1f)
+
+        // Allow the station's test cycle to complete while the returned product
+        // remains visibly supported on the inspection surface.
+        yield return new WaitForSeconds(1.0f);
+
+        if (activeReturnItem == null)
         {
-            t += Time.deltaTime / .28f;
-            float e = Mathf.SmoothStep(0f,1f,t);
-            activeReturnItem.transform.SetPositionAndRotation(
-                Vector3.Lerp(testPosition,start,e), Quaternion.Slerp(testRotation,startRotation,e));
-            yield return null;
+            actionBusy = false;
+            yield break;
         }
-        activeReturnItem.transform.SetPositionAndRotation(start,startRotation);
+
         activeReturnItem.functionalTestComplete = true;
         GameObject passLamp = GameObject.Find("RETURNS_TEST_PASS_INDICATOR");
         GameObject failLamp = GameObject.Find("RETURNS_TEST_FAIL_INDICATOR");
@@ -988,38 +993,22 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
     {
         Bounds bounds = GetBoxBounds(box);
 
-        // Use the operator's lateral axis for bilateral placement. The carton may have
-        // been spawned with a different yaw; using box.forward here caused the first
-        // pickup to visibly roll both wrists by roughly 90 degrees.
-        // Place the two hands on the worker-left and worker-right carton faces.
-        // The source tote is open towards the worker, while the lateral hand path
-        // remains inside its 840 mm clear width and does not cross the tote walls.
-        // Grip the two opposing side faces of the product itself. Do not use
-        // camera-right: looking around must never make the hands slide around or
-        // stretch away from the carton.
-        Vector3 productRight = Vector3.ProjectOnPlane(box.transform.right, Vector3.up).normalized;
-        if (productRight.sqrMagnitude < .001f) productRight = Vector3.right;
-        Vector3 outward = productRight * (left ? -1f : 1f);
-        Vector3 fingerDirection = Vector3.ProjectOnPlane(box.transform.forward, Vector3.up).normalized;
-        if (fingerDirection.sqrMagnitude < .001f) fingerDirection = Vector3.forward;
+        // Desktop hands belong to the worker, not to the carton. Keep their
+        // wrist axes aligned with the operator's body while the palms contact
+        // opposite carton sides. Looking around or turning the carton cannot
+        // independently spin the wrists.
+        Vector3 bodyRight = Vector3.ProjectOnPlane(transform.right, Vector3.up).normalized;
+        Vector3 bodyForward = Vector3.ProjectOnPlane(transform.forward, Vector3.up).normalized;
+        if (bodyRight.sqrMagnitude < .001f) bodyRight = Vector3.right;
+        if (bodyForward.sqrMagnitude < .001f) bodyForward = Vector3.forward;
 
-        // Project the actual carton bounds onto its side and front axes. The
-        // palm is 22 mm thick (local Y), so its centre sits 10 mm outside the
-        // carton: the palm's inner surface is in contact, not floating 38 mm away.
-        float halfWidth = Mathf.Abs(productRight.x) * bounds.extents.x
-                        + Mathf.Abs(productRight.z) * bounds.extents.z;
-        float halfDepth = Mathf.Abs(fingerDirection.x) * bounds.extents.x
-                        + Mathf.Abs(fingerDirection.z) * bounds.extents.z;
-
-        // Place the palm near the leading edge. The existing curved fingers
-        // then curl around that edge instead of disappearing into the broad side.
-        position = bounds.center
-                 + outward * (halfWidth + .010f)
-                 + fingerDirection * Mathf.Max(0f, halfDepth - .075f);
+        Vector3 outward = bodyRight * (left ? -1f : 1f);
+        float halfWidth = Mathf.Abs(bodyRight.x) * bounds.extents.x
+                        + Mathf.Abs(bodyRight.z) * bounds.extents.z;
+        // Glove palm thickness is 22 mm. Its inner face meets the carton side.
+        position = bounds.center + outward * (halfWidth + .011f);
         position.y = bounds.center.y;
-
-        // Local +Y is the outward palm normal; local -Y faces and contacts carton.
-        rotation = Quaternion.LookRotation(fingerDirection, outward);
+        rotation = Quaternion.LookRotation(bodyForward, outward);
     }
 
     Bounds GetBoxBounds(OCRABox box)
@@ -1114,7 +1103,7 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
 
     void SetHandsForCarry()
     {
-        if (heldBox == null) return;
+        if (heldBox == null || leftGlove == null || rightGlove == null) return;
         GetSideGripPose(heldBox, true, out Vector3 leftPos, out Quaternion leftRot);
         GetSideGripPose(heldBox, false, out Vector3 rightPos, out Quaternion rightRot);
         leftGlove.SetPositionAndRotation(leftPos, leftRot);
