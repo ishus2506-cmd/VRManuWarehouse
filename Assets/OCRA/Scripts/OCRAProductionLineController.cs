@@ -707,6 +707,17 @@ public class OCRAProductionLineController : MonoBehaviour
         Material indicatorGreen = MakeMaterial("Functional test pass lamp", new Color(.08f,.8f,.22f));
         Material indicatorRed = MakeMaterial("Functional test fail lamp", new Color(.9f,.05f,.025f));
 
+        // Remove the low legacy task-light frame from the manual reach envelope.
+        foreach (string lightPart in new string[] {
+            "Inspection task light left foot","Inspection task light right foot",
+            "Inspection task light left upright","Inspection task light right upright",
+            "Inspection task light crossbar","Inspection task light diffuser"
+        })
+        {
+            GameObject oldLightPart = GameObject.Find(lightPart);
+            if (oldLightPart != null) oldLightPart.SetActive(false);
+        }
+
         // Reuse the existing weighing scale as the inspection surface. Remove
         // legacy scanner and reject-bin props that would overlap the new workflow.
         foreach (string obsoletePart in new string[] {
@@ -718,21 +729,21 @@ public class OCRAProductionLineController : MonoBehaviour
             GameObject oldPart = GameObject.Find(obsoletePart);
             if (oldPart != null) oldPart.SetActive(false);
         }
-        CreateReturnsTote("RETURNS_INCOMING_TOTE", new Vector3(-6.12f,1.10f,-7.0f), toteBlue);
+        CreateReturnsTote("RETURNS_INCOMING_TOTE", new Vector3(-6.12f,.99f,-7.0f), toteBlue);
         CreateLinePart(transform, "RETURNS_FUNCTION_TEST_BASE",
-            new Vector3(-4.45f,1.06f,-7.34f), new Vector3(.42f,.16f,.38f), darkSteel);
+            new Vector3(-4.45f,1.04f,-7.34f), new Vector3(.42f,.16f,.38f), darkSteel);
         CreateLinePart(transform, "RETURNS_FUNCTION_TEST_CONNECTOR",
-            new Vector3(-4.45f,1.20f,-7.22f), new Vector3(.10f,.10f,.10f), stainless);
+            new Vector3(-4.18f,1.17f,-7.34f), new Vector3(.10f,.10f,.10f), stainless);
         GameObject passLamp = CreateLinePart(transform, "RETURNS_TEST_PASS_INDICATOR",
-            new Vector3(-4.32f,1.25f,-7.42f), new Vector3(.09f,.07f,.09f), indicatorGreen);
+            new Vector3(-4.32f,1.30f,-7.52f), new Vector3(.09f,.07f,.09f), indicatorGreen);
         GameObject failLamp = CreateLinePart(transform, "RETURNS_TEST_FAIL_INDICATOR",
-            new Vector3(-4.57f,1.25f,-7.42f), new Vector3(.09f,.07f,.09f), indicatorRed);
+            new Vector3(-4.57f,1.30f,-7.52f), new Vector3(.09f,.07f,.09f), indicatorRed);
         if (passLamp != null) passLamp.SetActive(false);
         if (failLamp != null) failLamp.SetActive(false);
 
-        CreateReturnsTote("RETURNS_RESTOCK_TOTE", new Vector3(-3.98f,1.10f,-7.48f), toteGreen);
-        CreateReturnsTote("RETURNS_REWORK_TOTE", new Vector3(-3.98f,1.10f,-7.00f), toteAmber);
-        CreateReturnsTote("RETURNS_RECYCLE_TOTE", new Vector3(-3.98f,1.10f,-6.52f), toteRed);
+        CreateReturnsTote("RETURNS_RESTOCK_TOTE", new Vector3(-3.98f,.99f,-7.48f), toteGreen);
+        CreateReturnsTote("RETURNS_REWORK_TOTE", new Vector3(-3.98f,.99f,-7.00f), toteAmber);
+        CreateReturnsTote("RETURNS_RECYCLE_TOTE", new Vector3(-3.98f,.99f,-6.52f), toteRed);
         BuildReturnsTransferConveyor(workSteel, darkSteel);
         BuildReworkDispositionBranch();
 
@@ -842,7 +853,7 @@ public class OCRAProductionLineController : MonoBehaviour
         product.name = "RETURN_PRODUCT_" + (index + 1).ToString("00");
         product.transform.position = new Vector3(
             -6.12f + (index % 2 == 0 ? -.105f : .105f),
-            1.205f,
+            1.095f,
             -7.0f + ((index / 2) % 2 == 0 ? -.085f : .085f));
         product.transform.localScale = new Vector3(.20f,.12f,.16f);
         product.GetComponent<Renderer>().sharedMaterial = returnsProductMaterial;
