@@ -1481,15 +1481,13 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         // shoulder anchors. In this first-person view those caps read as huge
         // spherical joints and visibly detach from the glove. Use a straight
         // sleeve segment; PositionArm sizes it to the exact endpoint distance.
-        GameObject g = new GameObject(name);
+        GameObject g = GameObject.CreatePrimitive(PrimitiveType.Capsule);
+        g.name = name;
         g.transform.SetParent(parent, false);
-        // Taper the sleeve from the upper arm toward the wrist. The old
-        // cylinder read as a hard, uniform pipe in first-person view.
-        Mesh sleeveMesh = BuildTaperedTube(Vector3.up, 1f, .78f, 12);
-        g.AddComponent<MeshFilter>().sharedMesh = sleeveMesh;
-        g.AddComponent<MeshRenderer>().sharedMaterial = sleeveMat;
+        RemoveCollider(g);
+        g.GetComponent<Renderer>().sharedMaterial = sleeveMat;
         g.transform.localPosition = shoulder;
-        g.transform.localScale = new Vector3(.030f,.12f,.030f);
+        g.transform.localScale = new Vector3(.032f,.12f,.032f);
         return g.transform;
     }
 
@@ -1656,7 +1654,10 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
 
     void UpdateOneArm(bool left, Transform upper, Transform elbow, Transform forearm, Transform glove)
     {
-        Vector3 shoulder = new Vector3(left ? -.17f : .17f, -.12f, .015f);
+        // Shoulder anchors sit lower and slightly behind the camera so the
+        // first-person sleeves read as arms attached to the torso, not pipes
+        // emerging beside the eyes.
+        Vector3 shoulder = new Vector3(left ? -.18f : .18f, -.235f, .055f);
         // The mesh wrist is at the palm heel (local -Y). The old -Z anchor
         // attached the forearm to the side of the palm, which made it visibly
         // cut through the hand and carton as the hand rotated for a grip.
@@ -1669,14 +1670,15 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         // Bend outward and slightly upward while pulling the elbow back toward
         // the torso; this gives the forearm a clear, visible two-segment path.
         Vector3 elbowWorld = midWorld
-            + Vector3.up * .105f
-            + workerCamera.transform.right * (left ? -.105f : .105f)
-            - workerCamera.transform.forward * .115f;
+            + Vector3.up * .035f
+            + workerCamera.transform.right * (left ? -.075f : .075f)
+            - workerCamera.transform.forward * .055f;
         Vector3 elbowPoint = workerCamera.transform.InverseTransformPoint(elbowWorld);
         Vector3 wrist = workerCamera.transform.InverseTransformPoint(wristWorld);
-        PositionArm(upper, shoulder, elbowPoint, .026f);
-        PositionArm(forearm, elbowPoint, wrist, .024f);
+        PositionArm(upper, shoulder, elbowPoint, .020f);
+        PositionArm(forearm, elbowPoint, wrist, .017f);
         elbow.localPosition = elbowPoint;
+        elbow.localScale = Vector3.one * .030f;
     }
 
     static void PositionArm(Transform arm, Vector3 start, Vector3 end, float radius)
@@ -1687,9 +1689,9 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         // Primitive cylinders are exactly 2 units tall. Half the endpoint
         // distance makes the sleeve terminate precisely at shoulder/elbow/
         // wrist instead of protruding through the palm or elbow joint.
-        // Mesh spans one unit along local Y, so its Y scale is the full
-        // endpoint distance (unlike the previous two-unit cylinder).
-        arm.localScale = new Vector3(radius, Mathf.Max(.01f, delta.magnitude), radius);
+        // Unity's capsule is two units high; half-distance makes its
+        // rounded sleeve terminate at the shoulder/elbow/wrist anchors.
+        arm.localScale = new Vector3(radius, Mathf.Max(.01f, delta.magnitude * .5f), radius);
     }
 
     void OnGUI() { }
