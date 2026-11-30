@@ -8,7 +8,7 @@ using UnityEngine.XR.Hands;
 /// every visible phalanx is placed between two measured anatomical joints.
 /// If hand tracking is unavailable, the existing controller glove remains visible.
 /// </summary>
-[DefaultExecutionOrder(1200)]
+[DefaultExecutionOrder(1050)]
 [DisallowMultipleComponent]
 public sealed class OCRAQuestTrackedHandVisual : MonoBehaviour
 {
