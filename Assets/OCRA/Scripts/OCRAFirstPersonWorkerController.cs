@@ -1320,7 +1320,7 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
     void CreateDesktopArms()
     {
         // Restrained industrial PPE palette: charcoal nitrile gloves and navy work sleeves.
-        sleeveMat = MakeMat("OCRA navy workwear", new Color(.075f, .105f, .135f));
+        sleeveMat = MakeMat("OCRA navy workwear", new Color(.12f, .17f, .22f));
         gloveMat = MakeMat("OCRA charcoal nitrile glove", new Color(.105f, .12f, .13f));
         gloveDetailMat = MakeMat("OCRA glove grip coating", new Color(.035f, .045f, .05f));
         Transform root = workerCamera.transform;
@@ -1329,20 +1329,18 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         rightUpperArm = CreateArm("RIGHT_UPPER_ARM", root, new Vector3(.19f,-.16f,.04f));
         leftArm = CreateArm("LEFT_FOREARM", root, new Vector3(-.22f,-.22f,.12f));
         rightArm = CreateArm("RIGHT_FOREARM", root, new Vector3(.22f,-.22f,.12f));
-        leftElbow = CreateEllipsoid("LEFT_ELBOW", root, new Vector3(-.22f,-.22f,.12f), new Vector3(.078f,.078f,.078f), sleeveMat).transform;
+        leftElbow = CreateEllipsoid("LEFT_ELBOW", root, new Vector3(-.22f,-.22f,.12f), new Vector3(.064f,.064f,.064f), sleeveMat).transform;
         rightElbow = CreateEllipsoid("RIGHT_ELBOW", root, new Vector3(.22f,-.22f,.12f), new Vector3(.078f,.078f,.078f), sleeveMat).transform;
         leftGlove = CreateGlove("LEFT_GLOVE", root, true);
         rightGlove = CreateGlove("RIGHT_GLOVE", root, false);
 
-        // The old camera-to-wrist capsules read as metre-long black pipes in the
-        // first-person view. Keep compact gloves as the visible hands; the wrist
-        // positions still follow the product and both arms remain in the OCRA data.
-        leftUpperArm.gameObject.SetActive(false);
-        rightUpperArm.gameObject.SetActive(false);
-        leftArm.gameObject.SetActive(false);
-        rightArm.gameObject.SetActive(false);
-        leftElbow.gameObject.SetActive(false);
-        rightElbow.gameObject.SetActive(false);
+        // Keep the forearms connected to the palms from the first rendered frame.
+        leftUpperArm.gameObject.SetActive(true);
+        rightUpperArm.gameObject.SetActive(true);
+        leftArm.gameObject.SetActive(true);
+        rightArm.gameObject.SetActive(true);
+        leftElbow.gameObject.SetActive(true);
+        rightElbow.gameObject.SetActive(true);
         // CreateGlove already assigns the intended hand dimensions in metres.
         // Do not overwrite them with a uniform 0.72 m scale: that creates
         // enormous camera-filling capsules in the first-person view.
@@ -1521,8 +1519,8 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         // Slight outward elbow bend gives the arm a human joint profile rather than one straight capsule.
         Vector3 elbowPoint = Vector3.Lerp(shoulder, wrist, .53f) +
             new Vector3(left ? -.045f : .045f, -.025f, -.035f);
-        PositionArm(upper, shoulder, elbowPoint, .043f);
-        PositionArm(forearm, elbowPoint, wrist, .038f);
+        PositionArm(upper, shoulder, elbowPoint, .032f);
+        PositionArm(forearm, elbowPoint, wrist, .030f);
         elbow.localPosition = elbowPoint;
     }
 
@@ -1544,17 +1542,18 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
 
     void SetDesktopArmsVisible(bool visible)
     {
-        // Do not render the procedural camera-to-wrist capsules: in first person
-        // they become oversized black rods. Keep only the compact articulated
-        // gloves visible; tracked Quest hands use their own glove meshes.
-        if (leftUpperArm != null) leftUpperArm.gameObject.SetActive(false);
-        if (rightUpperArm != null) rightUpperArm.gameObject.SetActive(false);
-        if (leftArm != null) leftArm.gameObject.SetActive(false);
-        if (rightArm != null) rightArm.gameObject.SetActive(false);
-        if (leftElbow != null) leftElbow.gameObject.SetActive(false);
-        if (rightElbow != null) rightElbow.gameObject.SetActive(false);
+        // The forearms are the physical connection between the first-person
+        // worker and the gloves. Keep the segmented sleeve/elbow/wrist chain
+        // enabled; hiding it made the palms appear as detached floating props.
+        if (leftUpperArm != null) leftUpperArm.gameObject.SetActive(visible);
+        if (rightUpperArm != null) rightUpperArm.gameObject.SetActive(visible);
+        if (leftArm != null) leftArm.gameObject.SetActive(visible);
+        if (rightArm != null) rightArm.gameObject.SetActive(visible);
+        if (leftElbow != null) leftElbow.gameObject.SetActive(visible);
+        if (rightElbow != null) rightElbow.gameObject.SetActive(visible);
         if (leftGlove != null) leftGlove.gameObject.SetActive(visible);
         if (rightGlove != null) rightGlove.gameObject.SetActive(visible);
+        if (visible) UpdateArmGeometry();
     }
 
     static Material MakeMat(string name, Color c)
