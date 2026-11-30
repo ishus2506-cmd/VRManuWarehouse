@@ -894,40 +894,32 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         actionRecorder?.BeginPick(heldBox);
         workCycleRecorder?.RegisterPhase("BILATERAL_GRIP_ESTABLISHED");
 
+        // Lift the product and keep both palms registered to its side faces.
+        // Do not move the hands independently and then rebase the box offset:
+        // that creates a second displacement on the first UpdateHeldBox frame.
+        // The carton is the grasp reference throughout the lift; hand poses are
+        // recomputed from its actual collider bounds every frame.
+        Vector3 liftStart = candidate.transform.position;
+        Vector3 liftEnd = liftStart + Vector3.up * .12f;
+        float liftT = 0f;
+        while (liftT < 1f)
+        {
+            liftT += Time.deltaTime / .45f;
+            float blend = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(liftT));
+            SetHeldPose(Vector3.Lerp(liftStart, liftEnd, blend), startRotation);
+            SetHandsForCarry(Mathf.Lerp(.85f, 1f, blend));
+            yield return null;
+        }
+        SetHeldPose(liftEnd, startRotation);
+        SetHandsForCarry(1f);
+
+        // Capture the exact final relationship used by UpdateHeldBox. This
+        // makes its first frame position-continuous instead of snapping the
+        // product relative to the already-raised wrists.
         heldLeftHandCameraLocal = workerCamera.transform.InverseTransformPoint(leftGlove.position);
         heldRightHandCameraLocal = workerCamera.transform.InverseTransformPoint(rightGlove.position);
         heldLeftHandCameraRotation = Quaternion.Inverse(workerCamera.transform.rotation) * leftGlove.rotation;
         heldRightHandCameraRotation = Quaternion.Inverse(workerCamera.transform.rotation) * rightGlove.rotation;
-        Vector3 initialPalmMidpoint = (leftGlove.position + rightGlove.position) * .5f;
-        heldBoxFromGripOffsetCameraLocal =
-            workerCamera.transform.InverseTransformVector(startPosition - initialPalmMidpoint);
-
-        Vector3 startLeft = leftGlove.position;
-        Vector3 startRight = rightGlove.position;
-        Vector3 startMid = (startLeft + startRight) * .5f;
-        Vector3 boxOffsetFromMid = startPosition - startMid;
-        float t = 0f;
-        while (t < 1f)
-        {
-            t += Time.deltaTime / .45f;
-            float e = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(t));
-            leftGlove.position = startLeft + Vector3.up * (.12f * e);
-            rightGlove.position = startRight + Vector3.up * (.12f * e);
-            UpdateArmGeometry();
-            Vector3 mid = (leftGlove.position + rightGlove.position) * .5f;
-            Vector3 boxCenter = mid + workerCamera.transform.TransformVector(heldBoxFromGripOffsetCameraLocal);
-            SetHeldPose(boxCenter, startRotation);
-            yield return null;
-        }
-        // Rebase the carried-item offset AFTER the hands have completed the
-        // lift. The previous code saved the box-to-palm offset before the
-        // 120 mm lift, then saved the raised hand positions here. On the first
-        // UpdateHeldBox frame it combined raised wrists with the old offset,
-        // moving the box a second 120 mm and making it visibly float/snap into
-        // the hands. Capture both sides of the relationship from this exact
-        // final pose so the next frame is position-continuous.
-        heldLeftHandCameraLocal = workerCamera.transform.InverseTransformPoint(leftGlove.position);
-        heldRightHandCameraLocal = workerCamera.transform.InverseTransformPoint(rightGlove.position);
         Vector3 finalPalmMidpoint = (leftGlove.position + rightGlove.position) * .5f;
         heldBoxFromGripOffsetCameraLocal =
             workerCamera.transform.InverseTransformVector(heldBox.transform.position - finalPalmMidpoint);
