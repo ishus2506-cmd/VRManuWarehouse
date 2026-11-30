@@ -54,6 +54,10 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
     string taskPrompt = "Approach the light SKU in the infeed tote and press E to pick";
     Transform leftFinger1, leftFinger2, leftFinger3, rightFinger1, rightFinger2, rightFinger3;
     Material sleeveMat, gloveMat, gloveDetailMat;
+    Transform ringScannerEmitter;
+    Renderer ringScannerLed;
+    LineRenderer ringScanBeam;
+    Material ringScannerIdleMaterial, ringScannerActiveMaterial, ringScannerConfirmedMaterial;
     Vector3 leftHandRestLocal, rightHandRestLocal;
     Quaternion leftHandRestRotation, rightHandRestRotation;
 
@@ -81,6 +85,9 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         // Movement still uses capsule casts to prevent tunnelling through static equipment.
         playerTrigger = GetComponent<CapsuleCollider>();
         rigBody = GetComponent<Rigidbody>();
+        if (rigBody != null)
+            rigBody.constraints = (rigBody.constraints & ~RigidbodyConstraints.FreezeRotationY) |
+                                  RigidbodyConstraints.FreezeRotationX | RigidbodyConstraints.FreezeRotationZ;
 
         cameraHeight = standingCameraHeight;
         var lp = workerCamera.transform.localPosition; lp.y = standingCameraHeight; workerCamera.transform.localPosition = lp;
@@ -155,7 +162,9 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
 
         if (Cursor.lockState != CursorLockMode.Locked) return;
         Vector2 d = mouse.delta.ReadValue() * mouseSensitivity;
-        transform.Rotate(0f, d.x, 0f, Space.World);
+        Quaternion yaw = Quaternion.Euler(0f, transform.eulerAngles.y + d.x, 0f);
+        if (rigBody != null && rigBody.isKinematic) rigBody.MoveRotation(yaw);
+        else transform.rotation = yaw;
         pitch = Mathf.Clamp(pitch - d.y, -78f, 78f);
         workerCamera.transform.localRotation = Quaternion.Euler(pitch, 0f, 0f);
     }
@@ -238,36 +247,42 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
 
     void HandleTaskInput()
     {
-        var k = Keyboard.current;
+        Keyboard k = Keyboard.current;
         if (k == null || actionBusy) return;
 
-        if (heldBox != null && k.rKey.wasPressedThisFrame)
+        if (heldBox != null)
         {
-            if (!cartonOrientedForScan) StartCoroutine(OrientCartonForScan());
-            return;
-        }
-        if (heldBox != null && k.fKey.wasPressedThisFrame)
-        {
-            if (!barcodeScanConfirmed)
+            if (k.rKey.wasPressedThisFrame)
             {
-                barcodeScanConfirmed = true;
-                workCycleRecorder?.RegisterPhase("RING_SCAN_CONFIRM");
-                taskPrompt = "Ring scan accepted — place the SKU in the illuminated order tote";
-                Debug.Log("[OCRA Task] Simulated wearable ring-scan confirmation. No physical scanner SDK is connected.", this);
+                StartCoroutine(OrientCartonForScan());
+                return;
+            }
+
+            if (k.fKey.wasPressedThisFrame)
+            {
+                if (!cartonOrientedForScan)
+                {
+                    taskPrompt = "Turn the SKU once with R before scanning";
+                    return;
+                }
+                if (!barcodeScanConfirmed) StartCoroutine(ScanHeldSku());
+                return;
+            }
+
+            if (k.eKey.wasPressedThisFrame)
+            {
+                if (!barcodeScanConfirmed)
+                {
+                    taskPrompt = "Scan the barcode with F before placing the SKU";
+                    return;
+                }
+                StartCoroutine(PlaceSequence());
             }
             return;
         }
-        if (!k.eKey.wasPressedThisFrame) return;
 
-        if (heldBox == null)
+        if (k.eKey.wasPressedThisFrame)
             StartCoroutine(PickSequence());
-        else if (!barcodeScanConfirmed)
-        {
-            taskPrompt = "Use F to confirm the wearable ring scan before placing";
-            Debug.Log("[OCRA Task] Confirm the SKU using the simulated ring scan before placement.", this);
-        }
-        else
-            StartCoroutine(PlaceSequence());
     }
 
     IEnumerator PickSequence()
@@ -275,63 +290,272 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         OCRABox candidate = FindReachableBox();
         if (candidate == null)
         {
-            Debug.Log("OCRA: no light SKU is within reach. Walk closer and face the source tote.", this);
+            taskPrompt = "No SKU in reach — approach the open source tote";
+            Debug.Log("OCRA: no light SKU is within reach. Walk closer to the open source tote.", this);
             yield break;
         }
+
         actionBusy = true;
         cartonOrientedForScan = false;
         barcodeScanConfirmed = false;
-        taskPrompt = "Bilateral grip established — transfer the light SKU to the order tote";
+        if (ringScannerLed != null) ringScannerLed.sharedMaterial = ringScannerIdleMaterial;
+        taskPrompt = "Bilateral grip — lifting the SKU clear of the tote";
         workCycleRecorder?.RegisterPickStart(candidate);
-        // Hands approach the two side faces; fingertips stop at the carton surface.
+
+        Vector3 startPosition = candidate.transform.position;
+        Quaternion startRotation = candidate.transform.rotation;
         yield return MoveHandsToWorldBox(candidate, reachDuration);
-        workCycleRecorder?.RegisterPhase("BILATERAL_GRIP_ESTABLISHED");
+
         heldBox = candidate;
         heldBody = heldBox.GetComponent<Rigidbody>();
-        if (heldBody != null) { heldBody.linearVelocity = Vector3.zero; heldBody.angularVelocity = Vector3.zero; heldBody.isKinematic = true; }
+        if (heldBody != null)
+        {
+            heldBody.linearVelocity = Vector3.zero;
+            heldBody.angularVelocity = Vector3.zero;
+            heldBody.isKinematic = true;
+            heldBody.useGravity = false;
+            heldBody.detectCollisions = true;
+        }
         heldBox.held = true;
         actionRecorder?.BeginPick(heldBox);
-        Vector3 startPos = heldBox.transform.position;
-        Quaternion startRot = heldBox.transform.rotation;
-        Vector3 endPos = workerCamera.transform.TransformPoint(carryOffset);
-        Quaternion endRot = Quaternion.Euler(0f, transform.eulerAngles.y, 0f);
-        carriedYawOffset = Quaternion.identity;
-        float t = 0f;
-        while (t < 1f)
+        workCycleRecorder?.RegisterPhase("BILATERAL_GRIP_ESTABLISHED");
+
+        Bounds itemBounds = GetBoxBounds(heldBox);
+        Transform sourceTote = heldBox.transform.parent != null
+            ? heldBox.transform.parent.Find("Infeed tote") : null;
+        float toteRim = sourceTote != null
+            ? sourceTote.position.y + sourceTote.lossyScale.y * .5f
+            : startPosition.y + .16f;
+
+        // Lift vertically through the open top before moving towards the operator.
+        // This prevents the carton crossing the tote wall or bench on a diagonal.
+        Vector3 liftPosition = startPosition;
+        liftPosition.y = Mathf.Max(startPosition.y + .18f, toteRim + itemBounds.extents.y + .055f);
+        yield return MoveHeldBoxSmooth(liftPosition, startRotation, .28f);
+        if (heldBox == null || Vector3.Distance(heldBox.transform.position, liftPosition) > .055f)
         {
-            t += Time.deltaTime / Mathf.Max(.05f, liftDuration);
-            float eased = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(t));
-            heldBox.transform.SetPositionAndRotation(Vector3.Lerp(startPos, endPos, eased), Quaternion.Slerp(startRot, endRot, eased));
-            SetHandsForCarry();
-            yield return null;
+            actionBusy = false;
+            taskPrompt = "Lift path obstructed — keep the SKU clear of the tote rim";
+            Debug.LogWarning("[OCRA Task] SKU lift was obstructed; the item remains held.", this);
+            yield break;
         }
-        heldBox.transform.SetPositionAndRotation(endPos, endRot);
-        workCycleRecorder?.RegisterPhase("PICK_TRANSFER_START");
+
+        Vector3 carryPosition = workerCamera.transform.TransformPoint(carryOffset);
+        Quaternion carryRotation = Quaternion.Euler(0f, transform.eulerAngles.y, 0f);
+        carriedYawOffset = Quaternion.identity;
+        yield return MoveHeldBoxSmooth(carryPosition, carryRotation, .42f);
+        if (heldBox == null || Vector3.Distance(heldBox.transform.position, carryPosition) > .065f)
+        {
+            actionBusy = false;
+            taskPrompt = "Carry path obstructed — reposition before continuing";
+            Debug.LogWarning("[OCRA Task] Carry path was obstructed; the item remains held.", this);
+            yield break;
+        }
+
+        workCycleRecorder?.RegisterPhase("PICK_TRANSFER_COMPLETE");
+        taskPrompt = "SKU held — turn it with R, then scan its barcode with F";
         actionBusy = false;
     }
 
     IEnumerator OrientCartonForScan()
     {
-        if (heldBox == null) yield break;
+        if (heldBox == null || actionBusy) yield break;
         actionBusy = true;
+
         Quaternion from = heldBox.transform.rotation;
-        Quaternion to = from * Quaternion.Euler(0f, 18f, 0f);
-        Vector3 pos = heldBox.transform.position;
-        float t = 0f;
-        while (t < 1f)
+        Quaternion to = from * Quaternion.Euler(0f, 90f, 0f);
+        Vector3 fixedPosition = heldBox.transform.position;
+        float elapsed = 0f;
+        while (elapsed < .65f)
         {
-            t += Time.deltaTime / .55f;
-            float e = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(t));
-            heldBox.transform.SetPositionAndRotation(pos, Quaternion.Slerp(from, to, e));
+            elapsed += Time.deltaTime;
+            float blend = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(elapsed / .65f));
+            heldBox.transform.SetPositionAndRotation(fixedPosition, Quaternion.Slerp(from, to, blend));
             SetHandsForCarry();
             yield return null;
         }
-        heldBox.transform.rotation = to;
+
+        heldBox.transform.SetPositionAndRotation(fixedPosition, to);
         carriedYawOffset = Quaternion.Inverse(Quaternion.Euler(0f, transform.eulerAngles.y, 0f)) * to;
         SetHandsForCarry();
         cartonOrientedForScan = true;
-        workCycleRecorder?.RegisterPhase("CARTON_ORIENTED_FOR_SCAN");
-        taskPrompt = "Optional item presentation complete — F ring-scan is still available";
+        workCycleRecorder?.RegisterPhase("MANUAL_SKU_REORIENTATION_90_DEGREES");
+        taskPrompt = "SKU turned — scan the visible barcode with F";
+        actionBusy = false;
+    }
+
+    IEnumerator ScanHeldSku()
+    {
+        if (heldBox == null || !cartonOrientedForScan || actionBusy) yield break;
+        actionBusy = true;
+
+        Bounds bounds = GetBoxBounds(heldBox);
+        Transform label = heldBox.transform.Find("OCRA_BARCODE_LABEL");
+        Vector3 barcodePoint = label != null
+            ? label.position
+            : new Vector3(bounds.center.x, bounds.max.y + .002f, bounds.center.z);
+        Vector3 emitterPoint = ringScannerEmitter != null
+            ? ringScannerEmitter.position : leftGlove.position;
+
+        workCycleRecorder?.RegisterPhase("RING_SCAN_START");
+        if (ringScanBeam != null)
+        {
+            ringScanBeam.positionCount = 2;
+            ringScanBeam.SetPosition(0, emitterPoint);
+            ringScanBeam.SetPosition(1, barcodePoint);
+            ringScanBeam.enabled = true;
+        }
+        if (ringScannerLed != null) ringScannerLed.sharedMaterial = ringScannerActiveMaterial;
+
+        yield return new WaitForSeconds(.28f);
+
+        if (ringScanBeam != null) ringScanBeam.enabled = false;
+        if (ringScannerLed != null) ringScannerLed.sharedMaterial = ringScannerConfirmedMaterial;
+        barcodeScanConfirmed = true;
+        workCycleRecorder?.RegisterPhase("RING_SCAN_CONFIRM");
+        taskPrompt = "Barcode read — place the SKU in the outfeed tote with E";
+        actionBusy = false;
+    }
+
+    IEnumerator MoveHeldBoxSmooth(Vector3 targetPosition, Quaternion targetRotation, float duration)
+    {
+        if (heldBox == null) yield break;
+        Vector3 startPosition = heldBox.transform.position;
+        Quaternion startRotation = heldBox.transform.rotation;
+        float elapsed = 0f;
+        while (elapsed < duration && heldBox != null)
+        {
+            elapsed += Time.deltaTime;
+            float blend = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(elapsed / duration));
+            SetHeldPose(Vector3.Lerp(startPosition, targetPosition, blend),
+                Quaternion.Slerp(startRotation, targetRotation, blend));
+            SetHandsForCarry();
+            yield return null;
+        }
+        if (heldBox != null)
+        {
+            SetHeldPose(targetPosition, targetRotation);
+            SetHandsForCarry();
+        }
+    }
+
+    void SetHeldPose(Vector3 targetPosition, Quaternion targetRotation)
+    {
+        if (heldBox == null) return;
+
+        Vector3 currentPosition = heldBox.transform.position;
+        Vector3 delta = targetPosition - currentPosition;
+        float distance = delta.magnitude;
+        float safeDistance = distance;
+        BoxCollider boxCollider = heldBox.GetComponent<BoxCollider>();
+
+        if (boxCollider != null && distance > .001f)
+        {
+            Vector3 halfExtents = Vector3.Scale(boxCollider.size * .5f, heldBox.transform.lossyScale);
+            Vector3 castCentre = heldBox.transform.TransformPoint(boxCollider.center);
+            RaycastHit[] hits = Physics.BoxCastAll(castCentre, halfExtents,
+                delta / distance, heldBox.transform.rotation, distance + .002f,
+                Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+
+            foreach (RaycastHit hit in hits)
+            {
+                if (hit.collider == null || hit.collider.isTrigger) continue;
+                Transform hitTransform = hit.collider.transform;
+                if (hitTransform == heldBox.transform || hitTransform.IsChildOf(heldBox.transform)) continue;
+                if (hitTransform == transform || hitTransform.IsChildOf(transform)) continue;
+                if (heldBody != null && hit.collider.attachedRigidbody == heldBody) continue;
+                if (hit.distance <= .008f) continue;
+                safeDistance = Mathf.Min(safeDistance, Mathf.Max(0f, hit.distance - .012f));
+            }
+        }
+
+        Vector3 safePosition = distance > .001f
+            ? currentPosition + delta.normalized * safeDistance
+            : targetPosition;
+        heldBox.transform.SetPositionAndRotation(safePosition, targetRotation);
+        if (heldBody != null)
+        {
+            heldBody.position = safePosition;
+            heldBody.rotation = targetRotation;
+        }
+    }
+
+    IEnumerator PlaceSequence()
+    {
+        if (heldBox == null || actionBusy) yield break;
+        Vector3 target = FindDestinationToteCenter(heldBox);
+        if ((target - heldBox.transform.position).sqrMagnitude < .000001f) yield break;
+        actionBusy = true;
+
+        Transform destination = heldBox.transform.parent != null
+            ? heldBox.transform.parent.Find("Outfeed tote") : null;
+        if (destination == null)
+        {
+            actionBusy = false;
+            taskPrompt = "Outfeed tote missing — placement cancelled";
+            yield break;
+        }
+
+        Bounds itemBounds = GetBoxBounds(heldBox);
+        float rimTop = destination.position.y + destination.lossyScale.y * .5f;
+        float clearHeight = rimTop + itemBounds.extents.y + .075f;
+        Quaternion placeRotation = heldBox.transform.rotation;
+
+        // Three clear stages: lift above the current hand position, translate over
+        // the tote opening, then lower vertically. Never drag the SKU through a wall.
+        Vector3 liftAboveHands = heldBox.transform.position;
+        liftAboveHands.y = Mathf.Max(liftAboveHands.y, clearHeight);
+        yield return MoveHeldBoxSmooth(liftAboveHands, placeRotation, .22f);
+        if (heldBox == null || Vector3.Distance(heldBox.transform.position, liftAboveHands) > .055f)
+        {
+            actionBusy = false;
+            taskPrompt = "Clear the obstruction before placing";
+            yield break;
+        }
+
+        Vector3 aboveTote = new Vector3(target.x, clearHeight, target.z);
+        yield return MoveHeldBoxSmooth(aboveTote, placeRotation, .38f);
+        if (heldBox == null || Vector3.Distance(heldBox.transform.position, aboveTote) > .055f)
+        {
+            actionBusy = false;
+            taskPrompt = "Outfeed approach obstructed — item remains held";
+            yield break;
+        }
+
+        yield return MoveHeldBoxSmooth(target, placeRotation, .34f);
+        if (heldBox == null || Vector3.Distance(heldBox.transform.position, target) > .045f)
+        {
+            actionBusy = false;
+            taskPrompt = "Placement obstructed — item remains held";
+            Debug.LogWarning("[OCRA Task] Placement was obstructed; the SKU remains in the operator's hands.", this);
+            yield break;
+        }
+
+        OCRABox placed = heldBox;
+        if (heldBody != null)
+        {
+            heldBody.linearVelocity = Vector3.zero;
+            heldBody.angularVelocity = Vector3.zero;
+            heldBody.useGravity = true;
+            heldBody.isKinematic = false;
+            heldBody.detectCollisions = true;
+            heldBody.constraints = RigidbodyConstraints.FreezeRotationX | RigidbodyConstraints.FreezeRotationZ;
+            heldBody.WakeUp();
+        }
+
+        placed.held = false;
+        workCycleRecorder?.RegisterPhase("PLACE_AND_RELEASE");
+        actionRecorder?.EndPlace(placed);
+        workCycleRecorder?.RegisterPlaceComplete(placed);
+
+        heldBox = null;
+        heldBody = null;
+        cartonOrientedForScan = false;
+        barcodeScanConfirmed = false;
+        if (ringScanBeam != null) ringScanBeam.enabled = false;
+        if (ringScannerLed != null) ringScannerLed.sharedMaterial = ringScannerIdleMaterial;
+        taskPrompt = "Cycle complete — pick the next SKU with E";
+        yield return ReturnHandsToRest(.24f);
         actionBusy = false;
     }
 
@@ -464,28 +688,55 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
 
     Vector3 FindDestinationToteCenter(OCRABox box)
     {
-        // Explicit tote-to-tote placement. Never raycast to the first arbitrary
-        // collider below the carried object (the old method could hit benches,
-        // legs, floors or unrelated machinery).
         Transform cell = box != null ? box.transform.parent : null;
-        Transform destination = null;
-        if (cell != null)
-        {
-            foreach (Transform child in cell)
-                if (child != null && child.name == "Outfeed tote") { destination = child; break; }
-        }
+        Transform destination = cell != null ? cell.Find("Outfeed tote") : null;
         if (destination == null)
         {
-            Debug.LogError("[OCRA Task] Destination order tote was not found in the same packing cell. Placement cancelled.", this);
+            Debug.LogError("[OCRA Task] Outfeed tote missing from this packing cell. Placement cancelled.", this);
             return box != null ? box.transform.position : transform.position;
         }
 
         Bounds bounds = GetBoxBounds(box);
         Vector3 slot = destination.TransformPoint(box.outputToteLocalOffset);
-        float toteFloorY = destination.position.y - destination.lossyScale.y * .5f + .04f;
-        return new Vector3(slot.x,
-            toteFloorY + bounds.extents.y + .008f,
-            slot.z);
+        float toteFloorTop = destination.position.y - destination.lossyScale.y * .5f + .04f;
+        return new Vector3(slot.x, toteFloorTop + bounds.extents.y + .008f, slot.z);
+    }
+
+    OCRABox FindReachableBox()
+    {
+        OCRABox[] boxes = FindObjectsByType<OCRABox>(FindObjectsSortMode.None);
+        OCRABox best = null;
+        float bestScore = float.MaxValue;
+        Vector3 origin = workerCamera.transform.position;
+        Vector3 forward = Vector3.ProjectOnPlane(transform.forward, Vector3.up).normalized;
+        Vector3 right = Vector3.ProjectOnPlane(transform.right, Vector3.up).normalized;
+
+        foreach (OCRABox item in boxes)
+        {
+            if (item == null || !item.gameObject.activeInHierarchy || item.held ||
+                !item.name.StartsWith("OCRA_PICK_UNIT_0_5KG_")) continue;
+            Transform cell = item.transform.parent;
+            if (cell == null || cell.Find("Infeed tote") == null) continue;
+
+            Bounds bounds = GetBoxBounds(item);
+            Vector3 toItem = bounds.center - origin;
+            float forwardDistance = Vector3.Dot(toItem, forward);
+            float lateralDistance = Mathf.Abs(Vector3.Dot(toItem, right));
+            float verticalDistance = Mathf.Abs(toItem.y);
+            float surfaceDistance = Vector3.Distance(origin, bounds.ClosestPoint(origin));
+
+            if (forwardDistance < -.15f || forwardDistance > pickReach ||
+                lateralDistance > .85f || verticalDistance > 1.15f ||
+                surfaceDistance > pickReach) continue;
+
+            float score = surfaceDistance + lateralDistance * .25f + verticalDistance * .15f;
+            if (score < bestScore)
+            {
+                bestScore = score;
+                best = item;
+            }
+        }
+        return best;
     }
 
     OCRABox FindReachableBox()
@@ -543,6 +794,7 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         rightElbow = CreateEllipsoid("RIGHT_ELBOW", root, new Vector3(.22f,-.22f,.12f), new Vector3(.078f,.078f,.078f), sleeveMat).transform;
         leftGlove = CreateGlove("LEFT_GLOVE", root, true);
         rightGlove = CreateGlove("RIGHT_GLOVE", root, false);
+        CreateRingScanner();
 
         leftGlove.localPosition = new Vector3(-.245f,-.345f,.56f);
         rightGlove.localPosition = new Vector3(.245f,-.345f,.56f);
@@ -551,6 +803,45 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         leftHandRestRotation = leftGlove.localRotation;
         rightHandRestRotation = rightGlove.localRotation;
         UpdateArmGeometry();
+    }
+
+    void CreateRingScanner()
+    {
+        ringScannerIdleMaterial = MakeMat("Ring scanner idle indicator", new Color(.8f,.12f,.02f));
+        ringScannerActiveMaterial = MakeMat("Ring scanner active indicator", new Color(1f,.32f,.015f));
+        ringScannerConfirmedMaterial = MakeMat("Ring scanner confirmed indicator", new Color(.02f,.8f,.12f));
+
+        GameObject scanner = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        scanner.name = "WEARABLE_RING_SCANNER";
+        scanner.transform.SetParent(leftGlove, false);
+        scanner.transform.localPosition = new Vector3(-.012f,.016f,.035f);
+        scanner.transform.localRotation = Quaternion.identity;
+        scanner.transform.localScale = new Vector3(.028f,.012f,.030f);
+        RemoveCollider(scanner);
+        scanner.GetComponent<Renderer>().sharedMaterial = gloveDetailMat;
+        ringScannerEmitter = scanner.transform;
+
+        GameObject led = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+        led.name = "RING_SCANNER_STATUS_LED";
+        led.transform.SetParent(scanner.transform, false);
+        led.transform.localPosition = new Vector3(0f,.58f,.18f);
+        led.transform.localScale = new Vector3(.22f,.25f,.22f);
+        RemoveCollider(led);
+        ringScannerLed = led.GetComponent<Renderer>();
+        ringScannerLed.sharedMaterial = ringScannerIdleMaterial;
+
+        GameObject beamObject = new GameObject("RING_SCANNER_BEAM");
+        beamObject.transform.SetParent(scanner.transform, false);
+        ringScanBeam = beamObject.AddComponent<LineRenderer>();
+        ringScanBeam.useWorldSpace = true;
+        ringScanBeam.positionCount = 2;
+        ringScanBeam.startWidth = .008f;
+        ringScanBeam.endWidth = .003f;
+        ringScanBeam.numCapVertices = 2;
+        ringScanBeam.startColor = new Color(1f,.04f,.015f,.95f);
+        ringScanBeam.endColor = new Color(1f,.16f,.025f,.75f);
+        ringScanBeam.material = MakeMat("Ring scanner visible red beam", new Color(1f,.04f,.015f));
+        ringScanBeam.enabled = false;
     }
 
     Transform CreateArm(string name, Transform parent, Vector3 shoulder)
@@ -684,8 +975,8 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         // Slight outward elbow bend gives the arm a human joint profile rather than one straight capsule.
         Vector3 elbowPoint = Vector3.Lerp(shoulder, wrist, .53f) +
             new Vector3(left ? -.045f : .045f, -.025f, -.035f);
-        PositionArm(upper, shoulder, elbowPoint, .061f);
-        PositionArm(forearm, elbowPoint, wrist, .054f);
+        PositionArm(upper, shoulder, elbowPoint, .044f);
+        PositionArm(forearm, elbowPoint, wrist, .036f);
         elbow.localPosition = elbowPoint;
     }
 
@@ -717,13 +1008,11 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
 
     void OnGUI()
     {
-        if (!enabled || (XRSettings.isDeviceActive)) return;
-        GUI.Box(new Rect(12, Screen.height - 154, 390, 142), "OCRA — GOODS-TO-PERSON SKU PICK");
-        GUI.Label(new Rect(24, Screen.height - 124, 366, 22), "WASD: walk   Hold right mouse: look   C: crouch   Shift: slow");
-        GUI.Label(new Rect(24, Screen.height - 102, 366, 22), "E: pick / put     F: wearable ring-scan confirmation");
-        GUI.Label(new Rect(24, Screen.height - 74, 366, 38), taskPrompt);
-        GUI.Label(new Rect(24, Screen.height - 40, 366, 22), "SKU: 0.5 kg   |   Experimental maximum load: 5.0 kg");
-        GUI.Label(new Rect(24, Screen.height - 20, 366, 18), "R: optional small-angle item presentation (not required)");
+        if (!enabled || XRSettings.isDeviceActive) return;
+        GUI.Box(new Rect(12, Screen.height - 112, 360, 100), "GOODS-TO-PERSON SKU HANDLING");
+        GUI.Label(new Rect(24, Screen.height - 86, 336, 20), "WASD move   |   Hold RMB look   |   C crouch   |   Shift slow");
+        GUI.Label(new Rect(24, Screen.height - 64, 336, 20), "E pick / place   |   R turn 90°   |   F ring scan");
+        GUI.Label(new Rect(24, Screen.height - 42, 336, 28), taskPrompt);
     }
 
     static Material MakeMat(string name, Color c)
