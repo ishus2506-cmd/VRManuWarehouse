@@ -80,6 +80,7 @@ public class OCRAProductionLineController : MonoBehaviour
 
         CacheConveyorRollers();
         SuppressWarehouseText();
+        SuppressCalibrationClutter();
         BuildOrderToteLabels();
         BuildPhysicalOperatorPanel();
         RefreshStatusLamps();
@@ -349,6 +350,8 @@ public class OCRAProductionLineController : MonoBehaviour
 
         ConfigurePackingWorkcell("PACK_CELL_A");
         ConfigurePackingWorkcell("PACK_CELL_B");
+        BuildSourceBSupport("PACK_CELL_A");
+        BuildSourceBSupport("PACK_CELL_B");
         BuildOrderHandoffSpur();
     }
 
@@ -364,12 +367,12 @@ public class OCRAProductionLineController : MonoBehaviour
         Material dark = MakeMaterial("Order handoff support steel", new Color(.08f, .10f, .12f));
 
         CreateLinePart(root.transform, "Order handoff roller bed",
-            new Vector3(5.65f, .735f, 2.24f), new Vector3(.70f, .12f, 1.60f), frame);
+            new Vector3(5.65f, .655f, 2.24f), new Vector3(.70f, .08f, 1.60f), frame);
 
         foreach (int side in new int[] { -1, 1 })
         {
             CreateLinePart(root.transform, "Order handoff side guide",
-                new Vector3(5.65f + side * .36f, .87f, 2.24f),
+                new Vector3(5.65f + side * .36f, .93f, 2.24f),
                 new Vector3(.055f, .17f, 1.60f), frame);
         }
 
@@ -380,7 +383,7 @@ public class OCRAProductionLineController : MonoBehaviour
             GameObject r = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
             r.name = "Completed order handoff steel roller";
             r.transform.SetParent(root.transform, false);
-            r.transform.localPosition = new Vector3(5.65f, .845f, z);
+            r.transform.localPosition = new Vector3(5.65f, .77f, z);
             r.transform.localRotation = Quaternion.FromToRotation(Vector3.up, Vector3.right);
             r.transform.localScale = new Vector3(.075f, .62f, .075f);
             Renderer rr = r.GetComponent<Renderer>();
@@ -392,8 +395,8 @@ public class OCRAProductionLineController : MonoBehaviour
             foreach (int side in new int[] { -1, 1 })
             {
                 CreateLinePart(root.transform, "Order handoff support leg",
-                    new Vector3(5.65f + side * .27f, .36f, z),
-                    new Vector3(.07f, .72f, .07f), dark);
+                    new Vector3(5.65f + side * .27f, .365f, z),
+                    new Vector3(.07f, .57f, .07f), dark);
                 CreateLinePart(root.transform, "Order handoff anchor foot",
                     new Vector3(5.65f + side * .27f, .045f, z),
                     new Vector3(.18f, .07f, .18f), frame);
@@ -484,7 +487,7 @@ public class OCRAProductionLineController : MonoBehaviour
             Transform itemSource = (i % 2 == 0) ? sourceTote : sourceToteB;
             box.transform.localPosition = new Vector3(
                 itemSource.localPosition.x + slots[(i / 2) % 4, 0],
-                itemSource.localPosition.y - .22f + .06f + .14f + .01f,
+                itemSource.localPosition.y - .22f + .03f + .14f + .006f,
                 itemSource.localPosition.z + slots[(i / 2) % 4, 1]);
             int cycle;
             workcellOrderCycles.TryGetValue(cell.GetEntityId(), out cycle);
@@ -500,6 +503,8 @@ public class OCRAProductionLineController : MonoBehaviour
                 body.mass = 5f;
                 body.useGravity = true;
                 body.isKinematic = false;
+                body.interpolation = RigidbodyInterpolation.Interpolate;
+                body.constraints = RigidbodyConstraints.FreezeRotationX | RigidbodyConstraints.FreezeRotationZ;
                 body.linearVelocity = Vector3.zero;
                 body.angularVelocity = Vector3.zero;
             }
@@ -599,7 +604,7 @@ public class OCRAProductionLineController : MonoBehaviour
             Transform itemSource = (index % 2 == 0) ? sourceA : sourceB;
             box.transform.localPosition = new Vector3(
                 itemSource.localPosition.x + slots[(index / 2) % 4, 0],
-                itemSource.localPosition.y - .22f + .06f + .14f + .01f,
+                itemSource.localPosition.y - .22f + .03f + .14f + .006f,
                 itemSource.localPosition.z + slots[(index / 2) % 4, 1]);
             box.transform.localRotation = Quaternion.identity;
             int cycle;
@@ -614,6 +619,9 @@ public class OCRAProductionLineController : MonoBehaviour
             {
                 body.linearVelocity = Vector3.zero;
                 body.angularVelocity = Vector3.zero;
+                body.useGravity = true;
+                body.interpolation = RigidbodyInterpolation.Interpolate;
+                body.constraints = RigidbodyConstraints.FreezeRotationX | RigidbodyConstraints.FreezeRotationZ;
                 body.isKinematic = false;
             }
             index++;
@@ -662,6 +670,63 @@ public class OCRAProductionLineController : MonoBehaviour
         }
     }
 
+    void BuildSourceBSupport(string cellName)
+    {
+        GameObject cellObject = GameObject.Find(cellName);
+        if (cellObject == null) return;
+        Transform cell = cellObject.transform;
+        Transform sourceB = FindChildByName(cell, "Infeed tote B");
+        if (sourceB == null) return;
+
+        string prefix = cellName + " Source B lift";
+        Vector3 centre = sourceB.position;
+        if (GameObject.Find(prefix + " platform") == null)
+            CreateLinePart(transform, prefix + " platform",
+                new Vector3(centre.x, .56f, centre.z), new Vector3(.94f, .10f, .90f),
+                MakeMaterial(prefix + " stainless platform", new Color(.48f, .52f, .55f)));
+        if (GameObject.Find(prefix + " left support") == null)
+            CreateLinePart(transform, prefix + " left support",
+                new Vector3(centre.x - .25f, .30f, centre.z), new Vector3(.07f, .52f, .07f),
+                MakeMaterial(prefix + " support steel", new Color(.12f, .15f, .18f)));
+        if (GameObject.Find(prefix + " right support") == null)
+            CreateLinePart(transform, prefix + " right support",
+                new Vector3(centre.x + .25f, .30f, centre.z), new Vector3(.07f, .52f, .07f),
+                MakeMaterial(prefix + " support steel", new Color(.12f, .15f, .18f)));
+        if (GameObject.Find(prefix + " anchor feet") == null)
+        {
+            Material footMaterial = MakeMaterial(prefix + " anchor feet material", new Color(.28f, .31f, .34f));
+            foreach (int side in new int[] { -1, 1 })
+                CreateLinePart(transform, prefix + " anchor feet",
+                    new Vector3(centre.x + side * .25f, .045f, centre.z),
+                    new Vector3(.18f, .07f, .18f), footMaterial);
+        }
+    }
+
+    void SuppressCalibrationClutter()
+    {
+        // These were temporary reach/mocap visual aids, not production equipment.
+        // Keep safety zones, conveyor guarding, the green pedestrian lane and all
+        // load-bearing structures; hide only the loose calibration props.
+        string[] exactNames = {
+            "Mocap calibration mast",
+            "Mocap calibration target upper",
+            "Mocap calibration target lower"
+        };
+        foreach (Transform item in FindObjectsByType<Transform>(FindObjectsSortMode.None))
+        {
+            if (item == null) continue;
+            bool hide = false;
+            foreach (string exact in exactNames)
+                if (item.name == exact) { hide = true; break; }
+            if (item.name.StartsWith("OCRA floor calibration ") ||
+                item.name.StartsWith("Hand approach marker ") ||
+                item.name.StartsWith("OCRA neutral reach reference") ||
+                item.name.StartsWith("OCRA extended reach reference"))
+                hide = true;
+            if (hide) item.gameObject.SetActive(false);
+        }
+    }
+
     void BuildOrderToteLabels()
     {
         foreach (string cellName in new string[] { "PACK_CELL_A", "PACK_CELL_B" })
@@ -673,22 +738,38 @@ public class OCRAProductionLineController : MonoBehaviour
             Transform sourceB = FindChildByName(cell, "Infeed tote B");
             Transform destination = FindChildByName(cell, "Outfeed tote");
             if (sourceA != null)
-                CreateOrderLabel(cell, cellName + " SKU A label", "SOURCE A  /  SKU 01",
-                    sourceA.localPosition + new Vector3(0f, .43f, -.34f));
+                CreateOrderLabel(cell, cellName + " PICK 01 plaque", "PICK 01  |  SKU A",
+                    sourceA.localPosition + new Vector3(0f, .12f, -.44f),
+                    new Color(.62f, .32f, .08f));
             if (sourceB != null)
-                CreateOrderLabel(cell, cellName + " SKU B label", "SOURCE B  /  SKU 02",
-                    sourceB.localPosition + new Vector3(0f, .43f, -.34f));
+                CreateOrderLabel(cell, cellName + " PICK 02 plaque", "PICK 02  |  SKU B",
+                    sourceB.localPosition + new Vector3(0f, .12f, -.44f),
+                    new Color(.08f, .28f, .62f));
             if (destination != null)
-                CreateOrderLabel(cell, cellName + " order tote label", "CUSTOMER ORDER  /  CONSOLIDATE HERE",
-                    destination.localPosition + new Vector3(0f, .43f, -.34f));
+                CreateOrderLabel(cell, cellName + " CUSTOMER ORDER plaque", "CUSTOMER ORDER TOTE",
+                    destination.localPosition + new Vector3(0f, .12f, -.44f),
+                    new Color(.08f, .38f, .20f));
         }
     }
 
-    void CreateOrderLabel(Transform parent, string objectName, string value, Vector3 localPosition)
+    void CreateOrderLabel(Transform parent, string objectName, string value,
+        Vector3 localPosition, Color plaqueColor)
     {
-        GameObject labelObject = new GameObject(objectName);
+        GameObject plaque = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        plaque.name = objectName;
+        plaque.transform.SetParent(parent, false);
+        plaque.transform.localPosition = localPosition;
+        plaque.transform.localScale = new Vector3(.78f, .18f, .035f);
+        plaque.transform.localRotation = Quaternion.identity;
+        Collider plaqueCollider = plaque.GetComponent<Collider>();
+        if (plaqueCollider != null) plaqueCollider.enabled = false;
+        Renderer plaqueRenderer = plaque.GetComponent<Renderer>();
+        if (plaqueRenderer != null)
+            plaqueRenderer.sharedMaterial = MakeMaterial(objectName + " material", plaqueColor);
+
+        GameObject labelObject = new GameObject(objectName + " text");
         labelObject.transform.SetParent(parent, false);
-        labelObject.transform.localPosition = localPosition;
+        labelObject.transform.localPosition = localPosition + new Vector3(0f, 0f, -.021f);
         labelObject.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
         TextMesh label = labelObject.AddComponent<TextMesh>();
         label.text = value;
