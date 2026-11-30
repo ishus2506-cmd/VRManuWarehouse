@@ -35,7 +35,7 @@ The return ID scanner, weighing readout, and label application are represented a
 
 ## Desktop controls
 
-Move with **W/A/S/D**, look with the mouse while holding the right mouse button, and use:
+Move with **W/A/S/D**, click inside the Game view once to capture the mouse, then look by moving the mouse (press Escape to release), and use:
 
 | Input | Action |
 |---|---|
@@ -48,7 +48,7 @@ Move with **W/A/S/D**, look with the mouse while holding the right mouse button,
 | `Left Shift` | Slow / precise walk |
 | `C` | Crouch |
 
-There is no in-game instruction paragraph or wall-mounted sequence board. The sequence is represented by the physical scanner, turntable, scale, tape/label equipment, destination bins, equipment plaques and work-surface route arrows.
+There is no in-game instruction paragraph or text-heavy wall board. The sequence is represented by the physical scanner, turntable, scale, tape/label equipment, colour-coded destination bins and work-surface route arrows.
 
 ## Quest hand interaction
 
