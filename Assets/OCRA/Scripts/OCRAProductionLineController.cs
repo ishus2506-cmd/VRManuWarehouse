@@ -1069,8 +1069,20 @@ public class OCRAProductionLineController : MonoBehaviour
 
     void CreateReturnsTote(string name, Vector3 floorCentre, Material material)
     {
-        if (GameObject.Find(name) != null) return;
         bool incoming = name == "RETURNS_INCOMING_TOTE";
+        GameObject existingTote = GameObject.Find(name);
+        if (existingTote != null)
+        {
+            // A previously saved scene may already contain the old closed
+            // output tote. Re-open its +X discharge face instead of silently
+            // retaining a wall across the roller-transfer path.
+            if (!incoming)
+            {
+                GameObject oldDischargeWall = GameObject.Find(name + "_RIGHT");
+                if (oldDischargeWall != null) oldDischargeWall.SetActive(false);
+            }
+            return;
+        }
         float width = incoming ? .82f : .48f;
         float depth = incoming ? .66f : .40f;
         float wallHeight = incoming ? .08f : .24f;
