@@ -1044,11 +1044,20 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
     OCRABox FindReachableBox()
     {
         if (workerCamera == null) return null;
+
+        // Aim at the product with the centre of the view, but allow a small
+        // acquisition radius so a carton inside the open tote can be selected
+        // without forcing the operator to aim at a mathematically exact pixel.
         Ray ray = workerCamera.ViewportPointToRay(new Vector3(.5f, .5f, 0f));
-        RaycastHit[] hits = Physics.RaycastAll(ray, .85f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+        RaycastHit[] hits = Physics.SphereCastAll(ray, .10f, 1.15f,
+            Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
         System.Array.Sort(hits, (a, b) => a.distance.CompareTo(b.distance));
-        Vector3 leftShoulder = transform.TransformPoint(new Vector3(-.19f, 1.42f, .04f));
-        Vector3 rightShoulder = transform.TransformPoint(new Vector3(.19f, 1.42f, .04f));
+
+        // These are the actual shoulder anchors used by UpdateOneArm: they are
+        // camera-relative, so crouching moves the shoulders with the torso.
+        Vector3 leftShoulder = workerCamera.transform.TransformPoint(new Vector3(-.19f, -.16f, .04f));
+        Vector3 rightShoulder = workerCamera.transform.TransformPoint(new Vector3(.19f, -.16f, .04f));
+
         foreach (RaycastHit hit in hits)
         {
             if (hit.collider == null) continue;
@@ -1057,14 +1066,25 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
             if (item.held || !item.availableForPicking || item.processed) return null;
             if (returnsStage == 0 && item.transform.position.x > -5.7f) return null;
             if (returnsStage == 4 && item != activeReturnItem) return null;
+
             Bounds bounds = GetBoxBounds(item);
             Vector3 leftContact = bounds.ClosestPoint(leftShoulder);
             Vector3 rightContact = bounds.ClosestPoint(rightShoulder);
-            if (Vector3.Distance(leftShoulder, leftContact) > .68f ||
-                Vector3.Distance(rightShoulder, rightContact) > .68f)
+
+            // A normal two-hand carton lift allows the elbows to extend forward.
+            // Measure from the same shoulder anchors used to render the arms;
+            // do not use a fixed world-height shoulder that breaks when crouching.
+            const float maximumArmReach = 1.05f;
+            if (Vector3.Distance(leftShoulder, leftContact) > maximumArmReach ||
+                Vector3.Distance(rightShoulder, rightContact) > maximumArmReach)
                 return null;
-            float shoulderHeight = (leftShoulder.y + rightShoulder.y) * .5f;
-            if (Mathf.Abs(bounds.center.y - shoulderHeight) > .48f) return null;
+
+            // The carton must be in the operator's forward working envelope,
+            // not below the floor or behind the torso. Crouch is accounted for
+            // by the camera-relative shoulder positions above.
+            Vector3 toProduct = bounds.center - workerCamera.transform.position;
+            if (Vector3.Dot(toProduct, transform.forward) < .05f) return null;
+            if (Mathf.Abs(toProduct.y) > .95f) return null;
             return item;
         }
         return null;
