@@ -871,8 +871,8 @@ public static class OCRAWarehouseBuilder
         Box("MAIN_GREEN_PEDESTRIAN_SPINE",new Vector3(0,.025f,-12.0f),new Vector3(39,.05f,1.6f),green);
         for(int x=-19;x<=19;x+=2)
         {
-            Box("Walkway edge marking",new Vector3(x,.0375f,-11.12f),new Vector3(1.1f,.025f,.07f),white);
-            Box("Walkway edge marking",new Vector3(x,.0375f,-12.88f),new Vector3(1.1f,.025f,.07f),white);
+            Box("Walkway edge marking",new Vector3(x,.0155f,-11.12f),new Vector3(1.1f,.025f,.07f),white);
+            Box("Walkway edge marking",new Vector3(x,.0155f,-12.88f),new Vector3(1.1f,.025f,.07f),white);
         }
         Label("PEDESTRIAN ONLY  /  KEEP CLEAR",new Vector3(0,.08f,-12),new Vector3(90,0,0),.18f,Color.white);
         // Marked pedestrian crossings across conveyor transfer route.
