@@ -114,6 +114,19 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         var lp = workerCamera.transform.localPosition; lp.y = standingCameraHeight; workerCamera.transform.localPosition = lp;
         cameraBaseLocalPosition = workerCamera.transform.localPosition;
         CreateDesktopArms();
+        OCRAExposureMonitor exposure = FindFirstObjectByType<OCRAExposureMonitor>();
+        if (exposure != null)
+        {
+            exposure.headOrUpperTrunkProxy = workerCamera.transform;
+            exposure.leftHand = leftGlove;
+            exposure.rightHand = rightGlove;
+        }
+        if (actionRecorder != null)
+        {
+            actionRecorder.head = workerCamera.transform;
+            actionRecorder.leftHand = leftGlove;
+            actionRecorder.rightHand = rightGlove;
+        }
         CaptureMouseForLook();
         xrWasActive = XRSettings.isDeviceActive;
         SetXRProxyVisibility(xrWasActive);
