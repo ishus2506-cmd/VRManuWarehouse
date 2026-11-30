@@ -1732,14 +1732,17 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         // toward the carton, creating the long straight rods seen in Game view.
         // Bend outward and slightly upward while pulling the elbow back toward
         // the torso; this gives the forearm a clear, visible two-segment path.
+        // Give the elbow a visible lateral and rearward bend. A shallow
+        // offset made both sleeves read as long rigid rods reaching from the
+        // camera directly into the carton and work surface.
         Vector3 elbowWorld = midWorld
-            + Vector3.up * .035f
-            + workerCamera.transform.right * (left ? -.055f : .055f)
-            - workerCamera.transform.forward * .105f;
+            + Vector3.up * .045f
+            + workerCamera.transform.right * (left ? -.125f : .125f)
+            - workerCamera.transform.forward * .185f;
         Vector3 elbowPoint = workerCamera.transform.InverseTransformPoint(elbowWorld);
         Vector3 wrist = workerCamera.transform.InverseTransformPoint(wristWorld);
-        PositionArm(upper, shoulder, elbowPoint, .024f);
-        PositionArm(forearm, elbowPoint, wrist, .021f);
+        PositionArm(upper, shoulder, elbowPoint, .034f);
+        PositionArm(forearm, elbowPoint, wrist, .029f);
         elbow.localPosition = elbowPoint;
         elbow.localScale = new Vector3(.030f, .030f, .030f);
     }
