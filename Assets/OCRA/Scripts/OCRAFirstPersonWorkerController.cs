@@ -63,6 +63,7 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
     int completedOrdersThisSession;
     Transform leftArm, rightArm, leftUpperArm, rightUpperArm, leftElbow, rightElbow, leftGlove, rightGlove;
     OCRAQuestHandArticulation leftXRHandArticulation, rightXRHandArticulation;
+    OCRAQuestTrackedHandVisual leftTrackedHandVisual, rightTrackedHandVisual;
     bool itemReorientedForTote;
     int returnsStage; // 0 incoming; 1 inspection; 2 inspected; 3 tested; 4 carry to disposition
     OCRABox activeReturnItem;
@@ -143,15 +144,15 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         Transform xrTrackingOrigin = trackingRig != null ? trackingRig.transform : transform;
         if (leftTrackedHand != null)
         {
-            OCRAQuestTrackedHandVisual tracked = leftTrackedHand.GetComponent<OCRAQuestTrackedHandVisual>() ??
+            leftTrackedHandVisual = leftTrackedHand.GetComponent<OCRAQuestTrackedHandVisual>() ??
                 leftTrackedHand.gameObject.AddComponent<OCRAQuestTrackedHandVisual>();
-            tracked.Configure(xrTrackingOrigin, true);
+            leftTrackedHandVisual.Configure(xrTrackingOrigin, true);
         }
         if (rightTrackedHand != null)
         {
-            OCRAQuestTrackedHandVisual tracked = rightTrackedHand.GetComponent<OCRAQuestTrackedHandVisual>() ??
+            rightTrackedHandVisual = rightTrackedHand.GetComponent<OCRAQuestTrackedHandVisual>() ??
                 rightTrackedHand.gameObject.AddComponent<OCRAQuestTrackedHandVisual>();
-            tracked.Configure(xrTrackingOrigin, false);
+            rightTrackedHandVisual.Configure(xrTrackingOrigin, false);
         }
 
         // Preserve the existing trigger capsule and kinematic Rigidbody because safety-zone
@@ -654,6 +655,8 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         heldBox = candidate;
         rightXRHandArticulation?.SetIgnoredObject(candidate.transform);
         leftXRHandArticulation?.SetIgnoredObject(candidate.transform);
+        rightTrackedHandVisual?.SetIgnoredObject(candidate.transform);
+        leftTrackedHandVisual?.SetIgnoredObject(candidate.transform);
         heldBody = candidate.GetComponent<Rigidbody>();
         if (heldBody != null)
         {
@@ -793,6 +796,8 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         xrHoldingHand = null;
         rightXRHandArticulation?.SetIgnoredObject(null);
         leftXRHandArticulation?.SetIgnoredObject(null);
+        rightTrackedHandVisual?.SetIgnoredObject(null);
+        leftTrackedHandVisual?.SetIgnoredObject(null);
         rightXRHandArticulation?.SetGrip(0f);
         leftXRHandArticulation?.SetGrip(0f);
         UpdateXRArmGeometry();
