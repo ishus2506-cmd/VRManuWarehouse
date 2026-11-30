@@ -650,6 +650,9 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
             return;
         }
         incomingBarcodeScanned = true;
+        GameObject scanWindow = GameObject.Find("RETURNS_BARCODE_SCAN_WINDOW");
+        Renderer scanRenderer = scanWindow != null ? scanWindow.GetComponent<Renderer>() : null;
+        if (scanRenderer != null) scanRenderer.material.color = new Color(.08f,.9f,.22f);
         workCycleRecorder?.RegisterPhase("INCOMING_PARCEL_BARCODE_LABEL_SCANNED");
         Debug.Log("[Returns] Barcode scanned. The parcel can now be decanted.", this);
     }
@@ -670,6 +673,9 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         if (reconditioningStep == 0)
         {
             reconditioningStep = 1;
+            GameObject cloth = GameObject.Find("RETURNS_CLEANING_CLOTH_PAD");
+            Renderer clothRenderer = cloth != null ? cloth.GetComponent<Renderer>() : null;
+            if (clothRenderer != null) clothRenderer.material.color = new Color(.12f,.62f,.34f);
             workCycleRecorder?.RegisterPhase("SURFACE_CLEANING_AND_OLD_LABEL_RESIDUE_REMOVAL");
             Debug.Log("[Returns] Surface cleaned. Move to the fresh-label and repack station.", this);
             return;
@@ -677,6 +683,9 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
 
         reconditioningStep = 2;
         returnsStage = 4;
+        GameObject freshLabel = GameObject.Find("RETURNS_FRESH_LABEL_OUTPUT");
+        Renderer labelRenderer = freshLabel != null ? freshLabel.GetComponent<Renderer>() : null;
+        if (labelRenderer != null) labelRenderer.material.color = new Color(.92f,.92f,.78f);
         workCycleRecorder?.RegisterPhase("FRESH_SECURITY_LABEL_AND_REPACKAGING_COMPLETE");
         Debug.Log("[Returns] Reconditioning complete. Select the appropriate physical disposition tote.", this);
     }
@@ -1211,6 +1220,11 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         GameObject failLamp = GameObject.Find("RETURNS_TEST_FAIL_INDICATOR");
         if (passLamp != null) passLamp.SetActive(activeReturnItem.functionalTestPass);
         if (failLamp != null) failLamp.SetActive(!activeReturnItem.functionalTestPass);
+        GameObject testScreen = GameObject.Find("RETURNS_TEST_MONITOR_SCREEN");
+        Renderer testScreenRenderer = testScreen != null ? testScreen.GetComponent<Renderer>() : null;
+        if (testScreenRenderer != null)
+            testScreenRenderer.material.color = activeReturnItem.functionalTestPass
+                ? new Color(.08f,.85f,.24f) : new Color(.9f,.06f,.025f);
         returnsStage = 3;
         workCycleRecorder?.RegisterPhase(activeReturnItem.functionalTestPass
             ? "FUNCTIONAL_TEST_PASS" : "FUNCTIONAL_TEST_FAIL");
