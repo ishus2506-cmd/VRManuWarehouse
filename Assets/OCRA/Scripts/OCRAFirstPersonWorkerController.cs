@@ -1090,12 +1090,15 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         Vector3 outward = bodyRight * (left ? -1f : 1f);
         float halfWidth = Mathf.Abs(bodyRight.x) * bounds.extents.x
                         + Mathf.Abs(bodyRight.z) * bounds.extents.z;
-        // Fingers extend from the knuckles along local +Y. Palm spans XY;
-        // the wrist and forearm leave the heel along local -Y.
-        position = bounds.center + outward * (halfWidth + .006f);
+        // Local +Y is the finger axis, local -Y exits through the wrist,
+        // and local +Z is the palm normal. The old rotation pointed the palm
+        // upward (Z -> world up), so the fingers looked like dangling claws.
+        // Face the palm toward the operator's forward view while the fingers
+        // close inward around the carton side.
+        position = bounds.center + outward * (halfWidth + .004f);
         position.y = bounds.center.y;
         Vector3 fingersIntoLoad = left ? bodyRight : -bodyRight;
-        rotation = Quaternion.LookRotation(Vector3.up, fingersIntoLoad);
+        rotation = Quaternion.LookRotation(bodyForward, fingersIntoLoad);
     }
 
     Bounds GetBoxBounds(OCRABox box)
