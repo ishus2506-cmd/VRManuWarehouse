@@ -12,3 +12,12 @@
 6. **Unity — XR Plug-in Management / OpenXR documentation.** Official reference for configuring XR providers and Android/Quest builds.  
    https://docs.unity3d.com/Packages/com.unity.xr.management@4.5/manual/index.html  
    https://docs.unity3d.com/Packages/com.unity.xr.openxr@1.14/manual/index.html
+
+7. **ASCM / APICS — CSCP 2026 Module 4, “Strategic Management of Resources”, section “Disposition of Returned Products”.** Current reverse-logistics flow reference covering receipt, condition/defect assessment, repair/reuse decisions and stock/manufacturer/liquidation/donation/recycle/disposal dispositions.  
+   https://learnhrm.hclspdev.com/assets/ascm-common/files/cscp1/pdf/CSCP_2026_Mod4.pdf
+8. **Opendock — “How a Reverse Logistics Warehouse Works” (10 Jun 2026).** Current warehouse process overview covering returns receiving, inspection, disposition and routing to resale, refurbishment, vendor return, recycling, liquidation or disposal. Industry article; used for current process context, not as an ergonomic standard.  
+   https://blog.opendock.com/reverse-logistics-warehouse-operations
+9. **FHI — “Designing Reverse Logistics Workflows That Don’t Disrupt Forward Fulfillment” (26 Feb 2026).** Current workflow-design reference discussing standard inspection/grading work, disposition rules and defined hand-offs to inventory control. Industry article; used for process context, not as an ergonomic standard.  
+   https://www.fhiworks.com/designing-reverse-logistics-workflows-that-dont-disrupt-forward-fulfillment
+
+The current Unity task is manual returned-product inspection, functional testing and disposition. The earlier Galaxus 2024 order-consolidation video remains a historical reference only and is not the active task.
