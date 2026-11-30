@@ -1121,7 +1121,10 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         // Place the palm at the vertical centre of each opposing side face.
         // The four fingers extend toward the front/back edges of the carton;
         // they do NOT hang down like claws or reach underneath the base.
-        float palmClearance = .006f;
+        // Keep the palm shell outside the carton: its local-Z half-depth is
+        // 8 mm and the proximal finger pads need a few mm to close onto the
+        // face without starting embedded in the collider.
+        float palmClearance = .014f;
         position = bounds.center + outward * (halfWidth + palmClearance);
 
         // This is a true opposed side-face pinch/power grip: the palm is
