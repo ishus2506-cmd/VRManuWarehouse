@@ -774,10 +774,16 @@ public class OCRAProductionLineController : MonoBehaviour
 
         // The saved weighing scale was too far left and physically overlapped
         // the incoming tote. Move it into its own clear work zone between intake
-        // and test equipment; its top remains at the measured 1.09 m datum.
+        // and test equipment. Keep its saved height; RepairInspectionFixtures
+        // later restores the measured 1.01 m centre / 1.06 m top datum.
         GameObject returnsScale = GameObject.Find("Industrial weighing scale");
         if (returnsScale != null)
-            returnsScale.transform.position = new Vector3(-5.0f, 1.04f, -7.0f);
+        {
+            Vector3 scalePosition = returnsScale.transform.position;
+            scalePosition.x = -5.0f;
+            scalePosition.z = -7.0f;
+            returnsScale.transform.position = scalePosition;
+        }
 
         foreach (string legacyCell in new string[] { "PACK_CELL_A", "PACK_CELL_B" })
         {
