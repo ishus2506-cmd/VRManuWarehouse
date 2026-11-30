@@ -1114,7 +1114,7 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         {
             float fingerCurl = i == 4 ? 62f : (i == 0 ? 72f : 82f);
             if (leftDigitRoots[i] != null)
-                leftDigitRoots[i].localRotation = Quaternion.Euler(-fingerCurl * curl, 0f, i == 4 ? -18f * curl : 0f);
+                leftDigitRoots[i].localRotation = Quaternion.Euler(fingerCurl * curl, 0f, i == 4 ? 18f * curl : 0f);
             if (rightDigitRoots[i] != null)
                 rightDigitRoots[i].localRotation = Quaternion.Euler(-fingerCurl * curl, 0f, i == 4 ? 18f * curl : 0f);
         }
