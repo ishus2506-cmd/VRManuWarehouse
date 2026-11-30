@@ -9,6 +9,7 @@ using UnityEngine.InputSystem;
 /// WASD move, mouse look, E pick/place, Left Shift slow/precise walk, C crouch.
 /// Does not replace the XR rig: it yields control when an XR HMD is active.
 /// </summary>
+[DefaultExecutionOrder(1100)]
 [DisallowMultipleComponent]
 public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
 {
@@ -212,6 +213,16 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
             UpdateHeldBox();
             UpdateArms();
         }
+    }
+
+    // Quest glove contact correction runs at execution order 1000. Rebuild
+    // the shared forearm segments after that correction so the visible sleeves
+    // terminate at the final collision-safe glove wrist, not last frame's pose.
+    void LateUpdate()
+    {
+        if (UnityEngine.XR.XRSettings.isDeviceActive &&
+            UnityEngine.XR.XRSettings.loadedDeviceName != "")
+            UpdateXRArmGeometry();
     }
 
     // Standard first-person mouse look: the cursor is captured when Play starts.
