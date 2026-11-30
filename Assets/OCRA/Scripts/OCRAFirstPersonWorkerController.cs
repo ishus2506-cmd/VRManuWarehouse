@@ -4,8 +4,8 @@ using UnityEngine.InputSystem;
 using UnityEngine.XR;
 
 /// <summary>
-/// Desktop first-person rehearsal for the OCRA worker task, before Quest approval.
-/// WASD move, mouse look, E pick/place, Left Shift slow/precise walk, C crouch.
+/// Desktop first-person rehearsal for the e-commerce returns inspection task, before Quest approval.
+/// WASD move, mouse look, E pick/release, Left Shift slow/precise walk, C crouch.
 /// Does not replace the XR rig: it yields control when an XR HMD is active.
 /// </summary>
 [DisallowMultipleComponent]
@@ -56,6 +56,9 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
     Transform tapeDispenser;
     Transform labelPrinter;
     Quaternion carriedYawOffset = Quaternion.identity;
+    Vector3 heldWorkPosition;
+    Quaternion heldWorkRotation = Quaternion.identity;
+    bool hasWorkSurfaceAnchor;
     Transform leftFinger1, leftFinger2, leftFinger3, rightFinger1, rightFinger2, rightFinger3;
     Material sleeveMat, gloveMat, gloveDetailMat;
     Vector3 leftHandRestLocal, rightHandRestLocal;
@@ -295,11 +298,11 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
 
     IEnumerator InspectItemTurn()
     {
-        if (heldBox == null) yield break;
+        if (heldBox == null || actionBusy) yield break;
         actionBusy = true;
-        Quaternion start = heldBox.transform.rotation;
+        Quaternion start = heldWorkRotation;
         Quaternion target = start * Quaternion.Euler(0f, 90f, 0f);
-        Vector3 position = heldBox.transform.position;
+        Vector3 position = heldWorkPosition;
         float elapsed = 0f;
         const float duration = .42f;
         while (elapsed < duration)
@@ -307,12 +310,12 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
             elapsed += Time.deltaTime;
             float blend = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(elapsed / duration));
             heldBox.transform.SetPositionAndRotation(position, Quaternion.Slerp(start, target, blend));
-            carriedYawOffset = Quaternion.Inverse(Quaternion.Euler(0f, transform.eulerAngles.y, 0f)) * heldBox.transform.rotation;
+            heldWorkRotation = Quaternion.Slerp(start, target, blend);
             SetHandsForCarry();
             yield return null;
         }
-        heldBox.transform.rotation = target;
-        carriedYawOffset = Quaternion.Inverse(Quaternion.Euler(0f, transform.eulerAngles.y, 0f)) * target;
+        heldWorkRotation = target;
+        heldBox.transform.SetPositionAndRotation(heldWorkPosition, heldWorkRotation);
         inspectionTurnCount++;
         workCycleRecorder?.RegisterPhase("INSPECTION_TURN_90");
         actionBusy = false;
@@ -369,7 +372,7 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         OCRABox candidate = FindReachableBox();
         if (candidate == null)
         {
-            Debug.Log("OCRA: no light SKU is within reach. Walk closer and face the source tote.", this);
+            Debug.Log("OCRA Returns: no item is within reach of the infeed tote.", this);
             yield break;
         }
         actionBusy = true;
@@ -377,31 +380,56 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         barcodeScanConfirmed = false;
         inspectionTurnCount = 0;
         currentGrade = "";
+        hasWorkSurfaceAnchor = false;
         workCycleRecorder?.RegisterPickStart(candidate);
-        // Hands approach the two side faces; fingertips stop at the carton surface.
+
+        // Reach from the actual infeed tote with both hands. The item then travels
+        // in front of the torso and is set down on the inspection turntable.
         yield return MoveHandsToWorldBox(candidate, reachDuration);
         workCycleRecorder?.RegisterPhase("BILATERAL_GRIP_ESTABLISHED");
         heldBox = candidate;
         heldBody = heldBox.GetComponent<Rigidbody>();
-        if (heldBody != null) { heldBody.linearVelocity = Vector3.zero; heldBody.angularVelocity = Vector3.zero; heldBody.isKinematic = true; }
+        if (heldBody != null)
+        {
+            heldBody.linearVelocity = Vector3.zero;
+            heldBody.angularVelocity = Vector3.zero;
+            heldBody.isKinematic = true;
+        }
         heldBox.held = true;
         actionRecorder?.BeginPick(heldBox);
+
         Vector3 startPos = heldBox.transform.position;
         Quaternion startRot = heldBox.transform.rotation;
-        Vector3 endPos = workerCamera.transform.TransformPoint(carryOffset);
-        Quaternion endRot = Quaternion.Euler(0f, transform.eulerAngles.y, 0f);
-        carriedYawOffset = Quaternion.identity;
-        float t = 0f;
-        while (t < 1f)
+        Vector3 clearancePoint = currentCell != null
+            ? currentCell.TransformPoint(new Vector3(-.42f, 1.22f, -.10f))
+            : startPos + Vector3.up * .20f;
+        Vector3 tablePosition = currentCell != null
+            ? currentCell.TransformPoint(new Vector3(0f, 1.105f, 0f))
+            : startPos + Vector3.up * .16f;
+        Quaternion tableRotation = currentCell != null
+            ? currentCell.rotation
+            : Quaternion.Euler(0f, transform.eulerAngles.y, 0f);
+
+        const float duration = .72f;
+        float elapsed = 0f;
+        while (elapsed < duration)
         {
-            t += Time.deltaTime / Mathf.Max(.05f, liftDuration);
-            float eased = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(t));
-            heldBox.transform.SetPositionAndRotation(Vector3.Lerp(startPos, endPos, eased), Quaternion.Slerp(startRot, endRot, eased));
+            elapsed += Time.deltaTime;
+            float blend = Mathf.Clamp01(elapsed / duration);
+            Vector3 position = blend < .48f
+                ? Vector3.Lerp(startPos, clearancePoint, Mathf.SmoothStep(0f, 1f, blend / .48f))
+                : Vector3.Lerp(clearancePoint, tablePosition, Mathf.SmoothStep(0f, 1f, (blend - .48f) / .52f));
+            Quaternion rotation = Quaternion.Slerp(startRot, tableRotation, Mathf.SmoothStep(0f, 1f, blend));
+            heldBox.transform.SetPositionAndRotation(position, rotation);
             SetHandsForCarry();
             yield return null;
         }
-        heldBox.transform.SetPositionAndRotation(endPos, endRot);
-        workCycleRecorder?.RegisterPhase("PICK_TRANSFER_START");
+
+        heldWorkPosition = tablePosition;
+        heldWorkRotation = tableRotation;
+        hasWorkSurfaceAnchor = true;
+        heldBox.transform.SetPositionAndRotation(heldWorkPosition, heldWorkRotation);
+        workCycleRecorder?.RegisterPhase("ITEM_SET_ON_INSPECTION_TURNTABLE");
         actionBusy = false;
     }
 
@@ -415,7 +443,7 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         actionBusy = true;
         Vector3 start = heldBox.transform.position;
         Quaternion startRot = heldBox.transform.rotation;
-        Quaternion endRot = startRot; // no forced carton twist on a standard SKU put
+        Quaternion endRot = startRot;
         float t = 0f;
         while (t < 1f)
         {
@@ -427,6 +455,9 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         }
         var placed = heldBox;
         placed.transform.position = target;
+        heldWorkPosition = target;
+        heldWorkRotation = endRot;
+        hasWorkSurfaceAnchor = false;
         if (heldBody != null)
         {
             heldBody.position = target;
@@ -442,6 +473,7 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         actionRecorder?.EndPlace(placed);
         workCycleRecorder?.RegisterPlaceComplete(placed);
         heldBox = null; heldBody = null;
+        hasWorkSurfaceAnchor = false;
         cartonOrientedForScan = false;
         barcodeScanConfirmed = false;
         inspectionTurnCount = 0;
@@ -588,8 +620,14 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
     void UpdateHeldBox()
     {
         if (heldBox == null || actionBusy) return;
-        Quaternion operatorYaw = Quaternion.Euler(0f, transform.eulerAngles.y, 0f);
-        heldBox.transform.SetPositionAndRotation(workerCamera.transform.TransformPoint(carryOffset), operatorYaw * carriedYawOffset);
+        if (!hasWorkSurfaceAnchor)
+        {
+            // Defensive fallback only during the short reach/lift transition.
+            heldWorkPosition = heldBox.transform.position;
+            heldWorkRotation = heldBox.transform.rotation;
+            hasWorkSurfaceAnchor = true;
+        }
+        heldBox.transform.SetPositionAndRotation(heldWorkPosition, heldWorkRotation);
         SetHandsForCarry();
     }
 
@@ -620,8 +658,6 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         rightElbow = CreateEllipsoid("RIGHT_ELBOW", root, new Vector3(.22f,-.22f,.12f), new Vector3(.078f,.078f,.078f), sleeveMat).transform;
         leftGlove = CreateGlove("LEFT_GLOVE", root, true);
         rightGlove = CreateGlove("RIGHT_GLOVE", root, false);
-        ConfigureFingerRig(leftGlove, true);
-        ConfigureFingerRig(rightGlove, false);
         ConfigureFingerRig(leftGlove, true);
         ConfigureFingerRig(rightGlove, false);
 
