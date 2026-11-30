@@ -16,6 +16,9 @@ public sealed class OCRAQuestHandArticulation : MonoBehaviour
     Transform[][] fingerJoints = new Transform[5][];
     static readonly float[] FingerBend = { 34f, 48f, 38f };
     Transform palm;
+    Transform forearm;
+    Transform wristCuff;
+    public bool isLeftHand;
     float targetGrip;
     float smoothedGrip;
     Material gloveMaterial;
@@ -24,6 +27,11 @@ public sealed class OCRAQuestHandArticulation : MonoBehaviour
     void Awake()
     {
         BuildHand();
+    }
+
+    public void SetHandedness(bool left)
+    {
+        isLeftHand = left;
     }
 
     public void SetGrip(float value)
@@ -48,33 +56,58 @@ public sealed class OCRAQuestHandArticulation : MonoBehaviour
         gloveMaterial = new Material(shader) { name = "OCRA Quest glove - charcoal", color = new Color(.075f, .09f, .105f) };
         seamMaterial = new Material(shader) { name = "OCRA Quest glove - grip pads", color = new Color(.025f, .032f, .038f) };
 
+        // QuestTrackingRig supplies the controller grip pose. +Z is the
+        // fingertip direction and -Z runs back toward the forearm.
+        GameObject sleeve = GameObject.CreatePrimitive(PrimitiveType.Capsule);
+        sleeve.name = "OCRA_QUEST_FOREARM_SLEEVE";
+        sleeve.transform.SetParent(transform, false);
+        sleeve.transform.localPosition = new Vector3(0f, 0f, -.155f);
+        sleeve.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+        sleeve.transform.localScale = new Vector3(.064f, .092f, .064f);
+        SetVisual(sleeve, gloveMaterial);
+        forearm = sleeve.transform;
+
+        GameObject cuff = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+        cuff.name = "OCRA_QUEST_WRIST_CUFF";
+        cuff.transform.SetParent(transform, false);
+        cuff.transform.localPosition = new Vector3(0f, 0f, -.070f);
+        cuff.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+        cuff.transform.localScale = new Vector3(.067f, .010f, .067f);
+        SetVisual(cuff, seamMaterial);
+        wristCuff = cuff.transform;
+
         GameObject palmObject = GameObject.CreatePrimitive(PrimitiveType.Sphere);
         palmObject.name = "OCRA_QUEST_GLOVE_PALM";
         palmObject.transform.SetParent(transform, false);
-        palmObject.transform.localPosition = new Vector3(0f, -.006f, .018f);
+        palmObject.transform.localPosition = new Vector3(0f, 0f, .018f);
         palmObject.transform.localRotation = Quaternion.identity;
-        palmObject.transform.localScale = new Vector3(.078f, .024f, .080f);
+        palmObject.transform.localScale = new Vector3(.082f, .026f, .088f);
         SetVisual(palmObject, gloveMaterial);
         palm = palmObject.transform;
 
-        // Human-scale fingers, extending from the palm edge toward the carton.
+        // Four separate fingers emerge from the distal palm edge. Each has
+        // three phalanges and a contact pad; all bend toward the palm.
         float[] x = { -.030f, -.010f, .010f, .030f };
-        float[] lengths = { .070f, .078f, .076f, .064f };
+        float[] lengths = { .067f, .075f, .073f, .064f };
         for (int i = 0; i < 4; i++)
         {
             Transform root = new GameObject("OCRA_QUEST_FINGER_" + i).transform;
             root.SetParent(transform, false);
-            root.localPosition = new Vector3(x[i], -.006f, .058f);
+            root.localPosition = new Vector3(x[i], 0f, .060f);
             fingerRoots[i] = root;
             fingerJoints[i] = BuildFingerChain(root, lengths[i], i == 0 ? .010f : .0085f, 3);
         }
 
+        // The thumb starts on the radial edge and crosses the palm toward
+        // the index finger, creating a genuine opposing pinch rather than
+        // five parallel digits.
         Transform thumb = new GameObject("OCRA_QUEST_THUMB").transform;
         thumb.SetParent(transform, false);
-        thumb.localPosition = new Vector3(transform.localPosition.x < 0f ? -.043f : .043f, -.004f, .012f);
-        thumb.localRotation = Quaternion.Euler(0f, transform.localPosition.x < 0f ? -32f : 32f, 0f);
+        float inward = isLeftHand ? 1f : -1f;
+        thumb.localPosition = new Vector3(isLeftHand ? -.040f : .040f, 0f, -.006f);
+        thumb.localRotation = Quaternion.Euler(0f, inward * 48f, inward * 28f);
         fingerRoots[4] = thumb;
-        fingerJoints[4] = BuildFingerChain(thumb, .030f, .011f, 2);
+        fingerJoints[4] = BuildFingerChain(thumb, .060f, .011f, 2);
     }
 
     Transform[] BuildFingerChain(Transform root, float totalLength, float radius, int segments)
@@ -137,7 +170,7 @@ public sealed class OCRAQuestHandArticulation : MonoBehaviour
         if (thumb != null)
         {
             for (int j = 0; j < thumb.Length; j++)
-                thumb[j].localRotation = Quaternion.Euler((j == 0 ? 34f : 48f) * amount, 0f, 0f);
+                thumb[j].localRotation = Quaternion.Euler((j == 0 ? 42f : 58f) * amount, 0f, 0f);
         }
     }
 
