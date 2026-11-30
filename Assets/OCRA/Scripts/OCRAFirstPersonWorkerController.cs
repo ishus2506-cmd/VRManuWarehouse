@@ -554,6 +554,8 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
             workCycleRecorder?.RegisterPhase("REACH_TO_DISPOSITION_TOTE_START");
 
         heldBox = candidate;
+        rightXRHandArticulation?.SetIgnoredObject(candidate.transform);
+        leftXRHandArticulation?.SetIgnoredObject(candidate.transform);
         heldBody = candidate.GetComponent<Rigidbody>();
         if (heldBody != null)
         {
@@ -665,6 +667,8 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         heldBox = null;
         heldBody = null;
         xrHoldingHand = null;
+        rightXRHandArticulation?.SetIgnoredObject(null);
+        leftXRHandArticulation?.SetIgnoredObject(null);
     }
 
     void HandleTaskInput()
@@ -738,6 +742,8 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         if (activeReturnItem == null || actionBusy) yield break;
         actionBusy = true;
         OCRABox item = activeReturnItem;
+        rightXRHandArticulation?.SetIgnoredObject(item.transform);
+        leftXRHandArticulation?.SetIgnoredObject(item.transform);
         Rigidbody body = item.GetComponent<Rigidbody>();
         if (body != null)
         {
@@ -1132,6 +1138,8 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
             rightXRHandArticulation.ResetVisualPose();
             leftXRHandArticulation.SetGrip(0f);
             rightXRHandArticulation.SetGrip(0f);
+            leftXRHandArticulation.SetIgnoredObject(null);
+            rightXRHandArticulation.SetIgnoredObject(null);
             UpdateXRArmGeometry();
             yield break;
         }
