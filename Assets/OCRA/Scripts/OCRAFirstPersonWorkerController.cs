@@ -1401,13 +1401,17 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
 
     Transform CreateArm(string name, Transform parent, Vector3 shoulder)
     {
-        GameObject g = GameObject.CreatePrimitive(PrimitiveType.Capsule);
+        // A Unity capsule has rounded ends that extend beyond the wrist and
+        // shoulder anchors. In this first-person view those caps read as huge
+        // spherical joints and visibly detach from the glove. Use a straight
+        // sleeve segment; PositionArm sizes it to the exact endpoint distance.
+        GameObject g = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
         g.name = name;
         g.transform.SetParent(parent, false);
         RemoveCollider(g);
         g.GetComponent<Renderer>().sharedMaterial = sleeveMat;
         g.transform.localPosition = shoulder;
-        g.transform.localScale = new Vector3(.072f,.25f,.072f);
+        g.transform.localScale = new Vector3(.030f,.12f,.030f);
         return g.transform;
     }
 
@@ -1597,7 +1601,10 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         Vector3 delta = end - start;
         arm.localPosition = (start + end) * .5f;
         arm.localRotation = Quaternion.FromToRotation(Vector3.up, delta.normalized);
-        arm.localScale = new Vector3(radius, Mathf.Max(.045f, delta.magnitude * .55f), radius);
+        // Primitive cylinders are exactly 2 units tall. Half the endpoint
+        // distance makes the sleeve terminate precisely at shoulder/elbow/
+        // wrist instead of protruding through the palm or elbow joint.
+        arm.localScale = new Vector3(radius, Mathf.Max(.01f, delta.magnitude * .5f), radius);
     }
 
     void OnGUI() { }
