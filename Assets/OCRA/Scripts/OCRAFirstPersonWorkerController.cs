@@ -1321,9 +1321,13 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         if (ownCollider is BoxCollider ownBox)
         {
             Vector3 localHalf = ownBox.size * .5f;
-            Vector3 axisX = rotation * ownBox.transform.TransformVector(Vector3.right * localHalf.x);
-            Vector3 axisY = rotation * ownBox.transform.TransformVector(Vector3.up * localHalf.y);
-            Vector3 axisZ = rotation * ownBox.transform.TransformVector(Vector3.forward * localHalf.z);
+            // Convert the child collider's local basis into the product root's
+            // local frame first, then apply the intended final root rotation.
+            Quaternion childToRoot = Quaternion.Inverse(heldBox.transform.rotation) * ownBox.transform.rotation;
+            Vector3 scale = ownBox.transform.lossyScale;
+            Vector3 axisX = rotation * (childToRoot * Vector3.right) * (localHalf.x * scale.x);
+            Vector3 axisY = rotation * (childToRoot * Vector3.up) * (localHalf.y * scale.y);
+            Vector3 axisZ = rotation * (childToRoot * Vector3.forward) * (localHalf.z * scale.z);
             extents = new Vector3(
                 Mathf.Abs(axisX.x)+Mathf.Abs(axisY.x)+Mathf.Abs(axisZ.x),
                 Mathf.Abs(axisX.y)+Mathf.Abs(axisY.y)+Mathf.Abs(axisZ.y),
@@ -1477,11 +1481,13 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         // shoulder anchors. In this first-person view those caps read as huge
         // spherical joints and visibly detach from the glove. Use a straight
         // sleeve segment; PositionArm sizes it to the exact endpoint distance.
-        GameObject g = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-        g.name = name;
+        GameObject g = new GameObject(name);
         g.transform.SetParent(parent, false);
-        RemoveCollider(g);
-        g.GetComponent<Renderer>().sharedMaterial = sleeveMat;
+        // Taper the sleeve from the upper arm toward the wrist. The old
+        // cylinder read as a hard, uniform pipe in first-person view.
+        Mesh sleeveMesh = BuildTaperedTube(Vector3.up, 1f, .78f, 12);
+        g.AddComponent<MeshFilter>().sharedMesh = sleeveMesh;
+        g.AddComponent<MeshRenderer>().sharedMaterial = sleeveMat;
         g.transform.localPosition = shoulder;
         g.transform.localScale = new Vector3(.030f,.12f,.030f);
         return g.transform;
@@ -1681,7 +1687,9 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         // Primitive cylinders are exactly 2 units tall. Half the endpoint
         // distance makes the sleeve terminate precisely at shoulder/elbow/
         // wrist instead of protruding through the palm or elbow joint.
-        arm.localScale = new Vector3(radius, Mathf.Max(.01f, delta.magnitude * .5f), radius);
+        // Mesh spans one unit along local Y, so its Y scale is the full
+        // endpoint distance (unlike the previous two-unit cylinder).
+        arm.localScale = new Vector3(radius, Mathf.Max(.01f, delta.magnitude), radius);
     }
 
     void OnGUI() { }
