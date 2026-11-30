@@ -771,6 +771,14 @@ public class OCRAProductionLineController : MonoBehaviour
     void ConfigureReturnsWorkcell()
     {
         DisableObsoleteReturnsFixtures();
+
+        // The saved weighing scale was too far left and physically overlapped
+        // the incoming tote. Move it into its own clear work zone between intake
+        // and test equipment; its top remains at the measured 1.09 m datum.
+        GameObject returnsScale = GameObject.Find("Industrial weighing scale");
+        if (returnsScale != null)
+            returnsScale.transform.position = new Vector3(-5.0f, 1.04f, -7.0f);
+
         foreach (string legacyCell in new string[] { "PACK_CELL_A", "PACK_CELL_B" })
         {
             GameObject oldCell = GameObject.Find(legacyCell);
@@ -829,9 +837,9 @@ public class OCRAProductionLineController : MonoBehaviour
         CreateLinePart(transform, "RETURNS_FUNCTION_TEST_CONNECTOR",
             new Vector3(-4.18f,1.17f,-7.34f), new Vector3(.10f,.10f,.10f), stainless);
         GameObject passLamp = CreateLinePart(transform, "RETURNS_TEST_PASS_INDICATOR",
-            new Vector3(-4.32f,1.30f,-7.52f), new Vector3(.09f,.07f,.09f), indicatorGreen);
+            new Vector3(-4.37f,1.19f,-6.55f), new Vector3(.07f,.05f,.07f), indicatorGreen);
         GameObject failLamp = CreateLinePart(transform, "RETURNS_TEST_FAIL_INDICATOR",
-            new Vector3(-4.57f,1.30f,-7.52f), new Vector3(.09f,.07f,.09f), indicatorRed);
+            new Vector3(-4.62f,1.19f,-6.55f), new Vector3(.07f,.05f,.07f), indicatorRed);
         if (passLamp != null) passLamp.SetActive(false);
         if (failLamp != null) failLamp.SetActive(false);
 
@@ -879,6 +887,7 @@ public class OCRAProductionLineController : MonoBehaviour
                 objectName.StartsWith("returns_inspection_lamp_") ||
                 objectName.StartsWith("returns_barcode_scan_post") ||
                 objectName.StartsWith("returns_physical_process_sign") ||
+                objectName.StartsWith("flow_") ||
                 objectName == "barcode scanner pedestal" ||
                 objectName == "barcode scanner head";
             if (obsolete) item.gameObject.SetActive(false);
@@ -896,16 +905,9 @@ public class OCRAProductionLineController : MonoBehaviour
         CreateReturnsToteLabel("REWORK", new Vector3(-3.98f, 1.16f, -6.795f), reworkAmber);
         CreateReturnsToteLabel("RECYCLE", new Vector3(-3.98f, 1.16f, -6.315f), recycleRed);
 
-        // Low-profile floor chevrons communicate the actual material sequence:
-        // receiving -> inspection/test -> the three physically adjacent output totes.
-        // They are flush, non-colliding markings rather than floating instruction text.
-        CreateFlowChevron("FLOW_RECEIVE_TO_INSPECT", new Vector3(-5.72f,.012f,-8.05f), incomingBlue);
-        CreateFlowChevron("FLOW_INSPECT_TO_TEST", new Vector3(-4.98f,.012f,-8.05f), stainless);
-        CreateFlowChevron("FLOW_TEST_TO_DISPOSITION", new Vector3(-4.24f,.012f,-8.05f), darkSteel);
-        // Each branch arrow sits just outside its tote and points into its opening.
-        CreateFlowChevron("FLOW_RESTOCK_BRANCH", new Vector3(-4.34f,.012f,-7.48f), restockGreen);
-        CreateFlowChevron("FLOW_REWORK_BRANCH", new Vector3(-4.34f,.012f,-7.00f), reworkAmber);
-        CreateFlowChevron("FLOW_RECYCLE_BRANCH", new Vector3(-4.34f,.012f,-6.52f), recycleRed);
+        // The process is communicated by the actual sequence of equipment on
+        // the bench. Floor arrows from earlier iterations were visually detached
+        // from the workcell and are intentionally not recreated.
 
         // Physical tools make the current manual returns workflow legible by
         // equipment, not by a floating tutorial: scan the incoming return,
@@ -920,34 +922,41 @@ public class OCRAProductionLineController : MonoBehaviour
         // Compact bench-mounted barcode scanner. No overhead gantry, tall posts
         // or crossbar: the operator brings the parcel's visible top label to
         // the scanner window before moving it to the inspection scale.
+        // Compact barcode cradle at the front edge of the bench, between the
+        // incoming tote and scale. The cyan glass is visibly distinct from reject
+        // indicators and the operator can present the parcel without a tall arch.
         CreateLinePart(transform, "RETURNS_BARCODE_SCAN_BASE",
-            new Vector3(-6.55f,.985f,-7.47f), new Vector3(.19f,.035f,.18f), darkSteel);
+            new Vector3(-5.75f,.985f,-7.47f), new Vector3(.22f,.035f,.18f), darkSteel);
         CreateLinePart(transform, "RETURNS_BARCODE_SCAN_HEAD",
-            new Vector3(-6.55f,1.065f,-7.47f), new Vector3(.16f,.12f,.14f), incomingBlue);
+            new Vector3(-5.75f,1.065f,-7.47f), new Vector3(.18f,.12f,.15f), incomingBlue);
+        Material scannerGlass = MakeMaterial("Barcode scanner cyan glass", new Color(.02f,.72f,.92f));
         CreateLinePart(transform, "RETURNS_BARCODE_SCAN_WINDOW",
-            new Vector3(-6.55f,1.128f,-7.47f), new Vector3(.105f,.006f,.085f), rejectMaterial);
+            new Vector3(-5.75f,1.128f,-7.47f), new Vector3(.13f,.008f,.105f), scannerGlass);
+        CreateLinePart(transform, "RETURNS_BARCODE_SCAN_STATUS",
+            new Vector3(-5.61f,1.13f,-7.47f), new Vector3(.025f,.018f,.025f), indicatorGreen);
 
-        // Keep the inspection bench open and unobstructed. A compact task lamp
-        // and a small parts tray replace the intrusive full-width overhead frame.
+        // A compact task light and accessory tray occupy the rear bench row.
+        // The lamp is outside the tote and scale footprints, not over the hand path.
         CreateLinePart(transform, "RETURNS_INSPECTION_TASK_LAMP_BASE",
-            new Vector3(-5.88f,.985f,-7.53f), new Vector3(.12f,.025f,.12f), darkSteel);
+            new Vector3(-5.95f,.985f,-6.55f), new Vector3(.12f,.025f,.12f), darkSteel);
         CreateLinePart(transform, "RETURNS_INSPECTION_TASK_LAMP_STEM",
-            new Vector3(-5.88f,1.105f,-7.53f), new Vector3(.025f,.22f,.025f), darkSteel);
-        CreateLinePart(transform, "RETURNS_INSPECTION_TASK_LAMP_HEAD",
-            new Vector3(-5.78f,1.225f,-7.53f), new Vector3(.22f,.035f,.10f), stainless);
+            new Vector3(-5.95f,1.105f,-6.55f), new Vector3(.025f,.22f,.025f), darkSteel);
+        GameObject taskLampHead = CreateLinePart(transform, "RETURNS_INSPECTION_TASK_LAMP_HEAD",
+            new Vector3(-5.85f,1.225f,-6.55f), new Vector3(.22f,.035f,.10f), stainless);
+        taskLampHead.transform.rotation = Quaternion.Euler(0f,0f,-18f);
         CreateLinePart(transform, "RETURNS_ACCESSORY_CHECK_TRAY",
-            new Vector3(-5.75f,.9775f,-6.55f), new Vector3(.42f,.025f,.28f), incomingBlue);
+            new Vector3(-5.45f,.9775f,-6.55f), new Vector3(.36f,.025f,.24f), incomingBlue);
 
-        // Functional test dock: low connector block plus one small status lamp.
-        // No desktop monitor or upright screen blocks the operator's sightline.
+        // Functional test dock is on the rear-right bench row, clear of the scale
+        // and all three open disposition totes.
         CreateLinePart(transform, "RETURNS_TEST_DOCK_BASE",
-            new Vector3(-4.45f,1.035f,-7.34f), new Vector3(.38f,.12f,.34f), darkSteel);
+            new Vector3(-4.50f,1.035f,-6.55f), new Vector3(.38f,.12f,.34f), darkSteel);
         CreateLinePart(transform, "RETURNS_FUNCTION_TEST_CONNECTOR",
-            new Vector3(-4.18f,1.115f,-7.34f), new Vector3(.08f,.06f,.08f), stainless);
+            new Vector3(-4.25f,1.115f,-6.55f), new Vector3(.08f,.06f,.08f), stainless);
         GameObject status = GameObject.CreatePrimitive(PrimitiveType.Sphere);
         status.name = "RETURNS_TEST_STATUS_INDICATOR";
         status.transform.SetParent(transform, false);
-        status.transform.position = new Vector3(-4.45f,1.145f,-7.52f);
+        status.transform.position = new Vector3(-4.50f,1.145f,-6.73f);
         status.transform.localScale = Vector3.one * .055f;
         status.GetComponent<Renderer>().sharedMaterial = passMaterial;
         Collider statusCollider = status.GetComponent<Collider>();
@@ -956,19 +965,19 @@ public class OCRAProductionLineController : MonoBehaviour
         // Reconditioning tools sit at the front edge of the worktop and remain
         // below elbow height: cloth, solution bottle and fresh-label dispenser.
         CreateLinePart(transform, "RETURNS_CLEANING_CLOTH_PAD",
-            new Vector3(-4.95f,.969f,-6.92f), new Vector3(.42f,.018f,.28f), incomingBlue);
+            new Vector3(-4.95f,.969f,-6.55f), new Vector3(.42f,.018f,.28f), incomingBlue);
         GameObject bottle = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
         bottle.name = "RETURNS_CLEANING_SOLUTION_BOTTLE";
         bottle.transform.SetParent(transform, false);
-        bottle.transform.position = new Vector3(-5.0f,1.075f,-6.58f);
+        bottle.transform.position = new Vector3(-4.90f,1.075f,-7.47f);
         bottle.transform.localScale = new Vector3(.055f,.075f,.055f);
         bottle.GetComponent<Renderer>().sharedMaterial = restockGreen;
         Collider bottleCollider = bottle.GetComponent<Collider>();
         if (bottleCollider != null) bottleCollider.enabled = false;
         CreateLinePart(transform, "RETURNS_FRESH_LABEL_DISPENSER",
-            new Vector3(-4.55f,1.045f,-6.58f), new Vector3(.22f,.12f,.16f), darkSteel);
+            new Vector3(-4.50f,1.045f,-7.47f), new Vector3(.22f,.12f,.16f), darkSteel);
         CreateLinePart(transform, "RETURNS_FRESH_LABEL_OUTPUT",
-            new Vector3(-4.55f,1.11f,-6.47f), new Vector3(.16f,.012f,.06f), stainless);
+            new Vector3(-4.50f,1.11f,-7.36f), new Vector3(.16f,.012f,.06f), stainless);
     }
 
     void CreateFlowChevron(string name, Vector3 position, Material material)
