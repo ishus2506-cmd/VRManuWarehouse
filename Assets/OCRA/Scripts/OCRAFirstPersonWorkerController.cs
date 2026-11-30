@@ -1082,8 +1082,11 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
             if (returnsStage == 4 && item != activeReturnItem) return null;
             if (returnsStage != 0 && returnsStage != 4) return null;
 
-            Transform cell = item.transform.parent;
-            if (cell == null || cell.Find("Infeed tote") == null) return null;
+            // Incoming returns are staged on the inbound pallet at the west
+            // receiving area. After inspection, the same identified item is
+            // carried to one of the disposition totes; it is no longer infeed stock.
+            if (returnsStage == 0 && item.transform.position.x > -5.7f) return null;
+            if (returnsStage == 4 && item != activeReturnItem) return null;
 
             Bounds bounds = GetBoxBounds(item);
             Vector3 leftShoulder = workerCamera.transform.TransformPoint(new Vector3(-.19f, -.16f, .04f));
