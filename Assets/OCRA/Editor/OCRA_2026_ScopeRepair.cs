@@ -720,6 +720,7 @@ public static class OCRA_2026_ScopeRepair
         string[] legacyExact = {
             "RECEIVING / INBOUND", "QUALITY INSPECTION", "PICK / COMPONENT FEED",
             "FINISHED GOODS / OUTBOUND", "MANUAL HANDLING CELL  /  5 kg TEST LOAD",
+            "PACK_CELL_A  /  5 kg HANDLING STUDY", "PACK_CELL_B  /  5 kg HANDLING STUDY",
             "MOCAP ORIGIN / CALIBRATION", "PICK", "PLACE"
         };
         foreach (TextMesh text in factory.GetComponentsInChildren<TextMesh>(true))
