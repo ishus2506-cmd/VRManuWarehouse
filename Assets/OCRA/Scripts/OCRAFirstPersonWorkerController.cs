@@ -78,6 +78,7 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
     Transform[] leftDigitRoots = new Transform[5];
     Transform[] rightDigitRoots = new Transform[5];
     bool handsGripping = false;
+    Vector3 heldBoxFromGripOffsetCameraLocal;
     Material sleeveMat, gloveMat, gloveDetailMat;
     Vector3 leftHandRestLocal, rightHandRestLocal;
     Quaternion leftHandRestRotation, rightHandRestRotation;
@@ -764,12 +765,9 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
     IEnumerator PickSequence()
     {
         OCRABox candidate = FindReachableBox();
-        if (candidate == null)
-        {
-            Debug.Log("[Returns] No product within a clear two-hand reach. Move closer and aim at the carton.", this);
-            yield break;
-        }
+        if (candidate == null) yield break;
         if (returnsStage == 4 && candidate != activeReturnItem) yield break;
+
         actionBusy = true;
         itemReorientedForTote = false;
         if (returnsStage == 0) inspectionRotations = 0;
@@ -780,6 +778,8 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         Quaternion startRotation = candidate.transform.rotation;
         yield return MoveHandsToWorldBox(candidate, reachDuration);
 
+        // Close the existing articulated digits only after both palms reach
+        // opposite carton faces. The product remains on its support during grip.
         SetFingerCurl(true, .25f);
         yield return new WaitForSeconds(.08f);
         SetFingerCurl(true, .65f);
@@ -805,18 +805,28 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         actionRecorder?.BeginPick(heldBox);
         workCycleRecorder?.RegisterPhase("BILATERAL_GRIP_ESTABLISHED");
 
-        Vector3 liftEnd = startPosition + Vector3.up * .22f;
+        // The wrists are now fixed to the worker's camera/body frame. The box
+        // follows the midpoint of the two palms; the hands never chase the box.
+        Vector3 palmMidpoint = (leftGlove.position + rightGlove.position) * .5f;
+        heldBoxFromGripOffsetCameraLocal =
+            workerCamera.transform.InverseTransformVector(startPosition - palmMidpoint);
+        Vector3 liftEnd = startPosition + Vector3.up * .12f;
         float t = 0f;
         while (t < 1f)
         {
-            t += Time.deltaTime / .42f;
+            t += Time.deltaTime / .45f;
             float e = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(t));
-            SetHeldPose(Vector3.Lerp(startPosition, liftEnd, e), startRotation);
-            SetHandsForCarry();
+            Vector3 leftTarget = workerCamera.transform.TransformPoint(
+                workerCamera.transform.InverseTransformPoint(leftGlove.position));
+            Vector3 rightTarget = workerCamera.transform.TransformPoint(
+                workerCamera.transform.InverseTransformPoint(rightGlove.position));
+            Vector3 targetMid = (leftTarget + rightTarget) * .5f;
+            Vector3 targetBox = targetMid + workerCamera.transform.TransformVector(heldBoxFromGripOffsetCameraLocal);
+            Vector3 desired = Vector3.Lerp(startPosition, targetBox + Vector3.up * .12f, e);
+            SetHeldPose(desired, startRotation);
             yield return null;
         }
         SetHeldPose(liftEnd, startRotation);
-        SetHandsForCarry();
         workCycleRecorder?.RegisterPhase("LIFT_FROM_SUPPORT_SURFACE");
         actionBusy = false;
     }
@@ -1092,11 +1102,19 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
 
     void UpdateHeldBox()
     {
-        if (heldBox == null || actionBusy) return;
-        Quaternion workerYaw = Quaternion.Euler(0f,transform.eulerAngles.y,0f);
-        Quaternion fixedProductRotation = workerYaw * heldBoxRotationOffset;
-        SetHeldPose(workerCamera.transform.TransformPoint(carryOffset),fixedProductRotation);
-        SetHandsForCarry();
+        if (heldBox == null || actionBusy || workerCamera == null) return;
+
+        // Hands remain attached to the worker. The carton is constrained between
+        // the palms and follows their midpoint instead of pulling the wrists to
+        // a camera carry offset (the previous telekinetic behaviour).
+        Vector3 midpoint = (leftGlove.position + rightGlove.position) * .5f;
+        Vector3 boxPosition = midpoint +
+            workerCamera.transform.TransformVector(heldBoxFromGripOffsetCameraLocal);
+        Quaternion workerYaw = Quaternion.Euler(0f, transform.eulerAngles.y, 0f);
+        Quaternion boxRotation = workerYaw * heldBoxRotationOffset;
+        SetHeldPose(boxPosition, boxRotation);
+        SetFingerCurl(true);
+        UpdateArmGeometry();
     }
 
     void SetHeldPose(Vector3 position, Quaternion rotation)
