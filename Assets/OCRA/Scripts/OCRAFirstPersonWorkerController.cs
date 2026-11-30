@@ -423,14 +423,30 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
 
     void HandleXRTaskInput()
     {
-        InputDevice right = InputDevices.GetDeviceAtXRNode(XRNode.RightHand);
-        InputDevice left = InputDevices.GetDeviceAtXRNode(XRNode.LeftHand);
-        bool grip = right.isValid && right.TryGetFeatureValue(CommonUsages.gripButton,out bool gripValue) && gripValue;
-        bool rightPrimary = right.isValid && right.TryGetFeatureValue(CommonUsages.primaryButton,out bool rightPrimaryValue) && rightPrimaryValue;
-        bool rightSecondary = right.isValid && right.TryGetFeatureValue(CommonUsages.secondaryButton,out bool rightSecondaryValue) && rightSecondaryValue;
-        bool leftTrigger = left.isValid && left.TryGetFeatureValue(CommonUsages.triggerButton,out bool leftTriggerValue) && leftTriggerValue;
-        bool leftPrimary = left.isValid && left.TryGetFeatureValue(CommonUsages.primaryButton,out bool leftPrimaryValue) && leftPrimaryValue;
-        bool leftSecondary = left.isValid && left.TryGetFeatureValue(CommonUsages.secondaryButton,out bool leftSecondaryValue) && leftSecondaryValue;
+        UnityEngine.XR.InputDevice right = InputDevices.GetDeviceAtXRNode(XRNode.RightHand);
+        UnityEngine.XR.InputDevice left = InputDevices.GetDeviceAtXRNode(XRNode.LeftHand);
+
+        // Initialize every feature result before the short-circuit device checks.
+        // This avoids definite-assignment errors when a controller is disconnected.
+        bool gripValue = false;
+        bool rightPrimaryValue = false;
+        bool rightSecondaryValue = false;
+        bool leftTriggerValue = false;
+        bool leftPrimaryValue = false;
+        bool leftSecondaryValue = false;
+
+        bool grip = right.isValid &&
+            right.TryGetFeatureValue(UnityEngine.XR.CommonUsages.gripButton, out gripValue) && gripValue;
+        bool rightPrimary = right.isValid &&
+            right.TryGetFeatureValue(UnityEngine.XR.CommonUsages.primaryButton, out rightPrimaryValue) && rightPrimaryValue;
+        bool rightSecondary = right.isValid &&
+            right.TryGetFeatureValue(UnityEngine.XR.CommonUsages.secondaryButton, out rightSecondaryValue) && rightSecondaryValue;
+        bool leftTrigger = left.isValid &&
+            left.TryGetFeatureValue(UnityEngine.XR.CommonUsages.triggerButton, out leftTriggerValue) && leftTriggerValue;
+        bool leftPrimary = left.isValid &&
+            left.TryGetFeatureValue(UnityEngine.XR.CommonUsages.primaryButton, out leftPrimaryValue) && leftPrimaryValue;
+        bool leftSecondary = left.isValid &&
+            left.TryGetFeatureValue(UnityEngine.XR.CommonUsages.secondaryButton, out leftSecondaryValue) && leftSecondaryValue;
 
         if (grip && !xrRightGripWasPressed && !actionBusy)
         {
