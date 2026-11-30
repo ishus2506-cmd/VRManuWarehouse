@@ -135,7 +135,7 @@ public sealed class XRHandBoxGrab : MonoBehaviour
         for (int i = 0; i < bins.Length; i++)
         {
             Transform target = FindStationObject(cell, bins[i]);
-            if (target == null || HorizontalDistance(actingHandPosition, target.position) > .52f)
+            if (target == null || Vector3.Distance(actingHandPosition, target.position) > .58f)
                 continue;
             if (active.cycleRecorder.SelectGrade(grades[i]))
             {
@@ -173,7 +173,7 @@ public sealed class XRHandBoxGrab : MonoBehaviour
         if (!active.tapePickupRecorded)
         {
             Transform tape = FindStationObject(cell, "Tape dispenser");
-            if (tape != null && HorizontalDistance(actingHandPosition, tape.position) <= .30f)
+            if (tape != null && Vector3.Distance(actingHandPosition, tape.position) <= .30f)
             {
                 active.tapePickupRecorded = true;
                 active.cycleRecorder.RegisterPhase("TAPE_DISPENSER_CONTACT");
@@ -185,7 +185,7 @@ public sealed class XRHandBoxGrab : MonoBehaviour
         if (!active.labelApplyRecorded)
         {
             Transform label = FindStationObject(cell, "Label printer output slot");
-            if (label != null && HorizontalDistance(actingHandPosition, label.position) <= .30f)
+            if (label != null && Vector3.Distance(actingHandPosition, label.position) <= .30f)
             {
                 active.labelApplyRecorded = true;
                 active.cycleRecorder.RegisterPhase("LABEL_APPLY_CONTACT");
