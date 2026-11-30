@@ -2140,10 +2140,13 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         // preserved while the proximal and interphalangeal joints curl.
         roots[4] = new GameObject("Thumb_ROOT").transform;
         roots[4].SetParent(hand.transform, false);
-        roots[4].localPosition = new Vector3(isLeft ? -.030f : .030f, -.012f, 0f);
+        // Both hands use the same anatomical thumb edge in local space.
+        // Because the left/right palm frames are mirrored by their world
+        // rotations, this places the two thumbs on opposite carton corners.
+        roots[4].localPosition = new Vector3(.030f, -.012f, 0f);
         roots[4].localRotation = Quaternion.Euler(0f, 0f, isLeft ? -38f : 38f);
-        Vector3 thumbBase = new Vector3(isLeft ? .020f : -.020f, .040f, 0f);
-        Vector3 thumbTip = new Vector3(isLeft ? .015f : -.015f, .032f, 0f);
+        Vector3 thumbBase = new Vector3(.020f, .040f, 0f);
+        Vector3 thumbTip = new Vector3(.015f, .032f, 0f);
         CreateEllipsoid("Thumb_CMC_Mound", roots[4], Vector3.zero,
             new Vector3(.010f, .013f, .008f), gloveMat);
         CreateTaperedFinger(roots[4], "Thumb_Base", Vector3.zero,
