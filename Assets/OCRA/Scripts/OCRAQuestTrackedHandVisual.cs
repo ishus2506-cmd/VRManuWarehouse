@@ -48,6 +48,7 @@ public sealed class OCRAQuestTrackedHandVisual : MonoBehaviour
     Material jointMaterial;
     OCRAQuestHandArticulation procedural;
     bool wasTracked;
+    GameObject nativeSkinnedHandRoot;
     XRHand currentTrackedHand;
     bool currentTrackedHandValid;
 
@@ -73,7 +74,30 @@ public sealed class OCRAQuestTrackedHandVisual : MonoBehaviour
 
     void EnsureBuilt()
     {
-        if (handMaterial != null || !Application.isPlaying) return;
+        if (handMaterial != null || nativeSkinnedHandRoot != null || !Application.isPlaying) return;
+
+        // Prefer Unity XR Hands' rigged, skinned anatomical model. It has a
+        // continuous palm/skin surface and a real finger bone hierarchy; the
+        // old capsule-per-phalanx renderer is only a fallback for projects
+        // where the package sample assets have not yet been imported.
+        string resourcePath = leftHand
+            ? "OCRA/Hands/Prefabs/Left Hand Tracking"
+            : "OCRA/Hands/Prefabs/Right Hand Tracking";
+        GameObject handPrefab = Resources.Load<GameObject>(resourcePath);
+        if (handPrefab != null)
+        {
+            Transform parent = trackingOrigin != null ? trackingOrigin : transform;
+            nativeSkinnedHandRoot = Instantiate(handPrefab, parent, false);
+            nativeSkinnedHandRoot.name = leftHand
+                ? "OCRA_REAL_SKINNED_LEFT_HAND"
+                : "OCRA_REAL_SKINNED_RIGHT_HAND";
+            nativeSkinnedHandRoot.transform.localPosition = Vector3.zero;
+            nativeSkinnedHandRoot.transform.localRotation = Quaternion.identity;
+            nativeSkinnedHandRoot.transform.localScale = Vector3.one;
+            nativeSkinnedHandRoot.SetActive(true);
+            return;
+        }
+
         Shader shader = Shader.Find("Universal Render Pipeline/Lit");
         if (shader == null) shader = Shader.Find("Standard");
         if (shader == null) return;
@@ -207,8 +231,85 @@ public sealed class OCRAQuestTrackedHandVisual : MonoBehaviour
         return true;
     }
 
+    /// <summary>
+    /// Measures actual finger flexion from tracked proximal/intermediate/distal
+    /// joints. Unlike thumb-tip pinch distance, this recognizes a human power
+    /// grip around a carton using all four fingers.
+    /// </summary>
+    public static float GetPowerGripAmount(bool left)
+    {
+        pinchSubsystems.Clear();
+        SubsystemManager.GetSubsystems(pinchSubsystems);
+        XRHand hand = default;
+        bool found = false;
+        foreach (XRHandSubsystem subsystem in pinchSubsystems)
+        {
+            if (subsystem == null || !subsystem.running) continue;
+            XRHand candidate = left ? subsystem.leftHand : subsystem.rightHand;
+            if (!candidate.isTracked) continue;
+            hand = candidate;
+            found = true;
+            break;
+        }
+        if (!found) return 0f;
+
+        XRHandJointID[][] fingers =
+        {
+            new[] { XRHandJointID.IndexProximal, XRHandJointID.IndexIntermediate, XRHandJointID.IndexDistal },
+            new[] { XRHandJointID.MiddleProximal, XRHandJointID.MiddleIntermediate, XRHandJointID.MiddleDistal },
+            new[] { XRHandJointID.RingProximal, XRHandJointID.RingIntermediate, XRHandJointID.RingDistal },
+            new[] { XRHandJointID.LittleProximal, XRHandJointID.LittleIntermediate, XRHandJointID.LittleDistal }
+        };
+
+        float totalCurl = 0f;
+        int validFingers = 0;
+        foreach (XRHandJointID[] ids in fingers)
+        {
+            if (!hand.GetJoint(ids[0]).TryGetPose(out Pose proximal) ||
+                !hand.GetJoint(ids[1]).TryGetPose(out Pose intermediate) ||
+                !hand.GetJoint(ids[2]).TryGetPose(out Pose distal))
+                continue;
+
+            Vector3 first = (intermediate.position - proximal.position).normalized;
+            Vector3 second = (distal.position - intermediate.position).normalized;
+            float pipFlexion = Vector3.Angle(first, second);
+            totalCurl += Mathf.InverseLerp(12f, 62f, pipFlexion);
+            validFingers++;
+        }
+        return validFingers >= 3 ? totalCurl / validFingers : 0f;
+    }
+
+    public bool TryGetPalmPose(out Vector3 worldPosition, out Quaternion worldRotation)
+    {
+        worldPosition = transform.position;
+        worldRotation = transform.rotation;
+        if (!currentTrackedHandValid ||
+            !currentTrackedHand.GetJoint(XRHandJointID.Palm).TryGetPose(out Pose palm))
+            return false;
+
+        worldPosition = trackingOrigin != null
+            ? trackingOrigin.TransformPoint(palm.position)
+            : palm.position;
+        worldRotation = trackingOrigin != null
+            ? trackingOrigin.rotation * palm.rotation
+            : palm.rotation;
+        return true;
+    }
+
     void LateUpdate()
     {
+        // The imported XR Hands prefab owns its SkinnedMeshRenderer and
+        // XRHandSkeletonDriver. Never replace its bone-driven mesh with
+        // independent capsules or move either hand to a scripted box-side pose.
+        if (nativeSkinnedHandRoot != null)
+        {
+            bool trackedNow = currentTrackedHandValid;
+            if (trackedNow != wasTracked)
+                procedural?.SetProceduralVisualsVisible(!trackedNow);
+            wasTracked = trackedNow;
+            return;
+        }
+
         if (handMaterial == null) return;
         XRHand hand = currentTrackedHand;
         bool tracked = currentTrackedHandValid;
