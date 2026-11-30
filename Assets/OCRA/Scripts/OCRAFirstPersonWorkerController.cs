@@ -57,6 +57,7 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
     float cameraHeight;
     bool crouchHeld;
     bool xrWasActive;
+    QuestTrackingRig trackingRig;
     bool actionBusy;
     int nextRequiredOrderLine = 1;
     int completedOrdersThisSession;
@@ -107,10 +108,14 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         }
         workCycleRecorder.taskId = "Manual_Returns_Inspection_Test_Disposition";
         workCycleRecorder.condition = "Fixed_Inspection_Workstation";
+        trackingRig = GetComponent<QuestTrackingRig>();
         if (leftTrackedHand == null || rightTrackedHand == null)
         {
-            var q = GetComponent<QuestTrackingRig>();
-            if (q != null) { leftTrackedHand = q.leftHand; rightTrackedHand = q.rightHand; }
+            if (trackingRig != null)
+            {
+                leftTrackedHand = trackingRig.leftHand;
+                rightTrackedHand = trackingRig.rightHand;
+            }
         }
 
         // Quest controller models are not hands: their long controller bodies make
@@ -168,40 +173,54 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         if (exposure != null)
         {
             exposure.headOrUpperTrunkProxy = workerCamera.transform;
-            bool usingXRHands = UnityEngine.XR.XRSettings.isDeviceActive && UnityEngine.XR.XRSettings.loadedDeviceName != "";
-            exposure.leftHand = usingXRHands && leftTrackedHand != null ? leftTrackedHand : leftGlove;
-            exposure.rightHand = usingXRHands && rightTrackedHand != null ? rightTrackedHand : rightGlove;
+            // Start with the visible desktop hands. Update switches the
+            // assessment references only after both Quest hands are tracked.
+            exposure.leftHand = leftGlove;
+            exposure.rightHand = rightGlove;
         }
         if (actionRecorder != null)
         {
             actionRecorder.head = workerCamera.transform;
-            bool usingXRHands = UnityEngine.XR.XRSettings.isDeviceActive && UnityEngine.XR.XRSettings.loadedDeviceName != "";
-            actionRecorder.leftHand = usingXRHands && leftTrackedHand != null ? leftTrackedHand : leftGlove;
-            actionRecorder.rightHand = usingXRHands && rightTrackedHand != null ? rightTrackedHand : rightGlove;
+            actionRecorder.leftHand = leftGlove;
+            actionRecorder.rightHand = rightGlove;
         }
         CaptureMouseForLook();
-        xrWasActive = UnityEngine.XR.XRSettings.isDeviceActive;
-        SetXRProxyVisibility(xrWasActive);
+        // Do not hide the visible desktop hands just because an HMD is
+        // connected. Quest hand visuals become active only after both hand
+        // tracking poses have actually arrived.
+        xrWasActive = false;
+        SetXRProxyVisibility(false);
+        SetDesktopArmsVisible(true);
     }
 
     void Update()
     {
-        bool xrActive = UnityEngine.XR.XRSettings.isDeviceActive && UnityEngine.XR.XRSettings.loadedDeviceName != "";
-        if (xrActive != xrWasActive)
-        {
-            SetXRProxyVisibility(xrActive);
-            xrWasActive = xrActive;
-        }
-        // Never render the camera-anchored desktop gloves over live Quest hands.
-        // That editor-only duplicate created two unrelated hand/arm systems:
-        // rigid camera rods plus tiny tracked hands at the actual controllers.
-        SetDesktopArmsVisible(!xrActive);
-        HandleMouseLook();
-        HandleMovement();
-        UpdateWalkingMotion();
-        RefreshTaskHud(xrActive);
+        bool xrSession = UnityEngine.XR.XRSettings.isDeviceActive &&
+            UnityEngine.XR.XRSettings.loadedDeviceName != "";
+        bool xrHandsActive = xrSession && trackingRig != null &&
+            trackingRig.headTracked && trackingRig.leftHandTracked &&
+            trackingRig.rightHandTracked;
 
-        if (xrActive)
+        // A connected headset is not proof that both controllers/hands are
+        // tracked. Fall back to the camera-anchored hands until real poses are
+        // available, and restore them immediately if tracking is lost.
+        if (xrHandsActive != xrWasActive)
+        {
+            SetXRProxyVisibility(xrHandsActive);
+            SetDesktopArmsVisible(!xrHandsActive);
+            xrWasActive = xrHandsActive;
+            UpdateAssessmentHandReferences(xrHandsActive);
+        }
+
+        if (!xrSession)
+        {
+            HandleMouseLook();
+            HandleMovement();
+            UpdateWalkingMotion();
+        }
+        RefreshTaskHud(xrHandsActive);
+
+        if (xrHandsActive)
         {
             HandleXRTaskInput();
             UpdateXRHeldBox();
@@ -220,9 +239,25 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
     // terminate at the final collision-safe glove wrist, not last frame's pose.
     void LateUpdate()
     {
-        if (UnityEngine.XR.XRSettings.isDeviceActive &&
-            UnityEngine.XR.XRSettings.loadedDeviceName != "")
+        if (xrWasActive)
             UpdateXRArmGeometry();
+    }
+
+    void UpdateAssessmentHandReferences(bool useTrackedHands)
+    {
+        Transform left = useTrackedHands && leftTrackedHand != null ? leftTrackedHand : leftGlove;
+        Transform right = useTrackedHands && rightTrackedHand != null ? rightTrackedHand : rightGlove;
+        if (actionRecorder != null)
+        {
+            actionRecorder.leftHand = left;
+            actionRecorder.rightHand = right;
+        }
+        OCRAExposureMonitor exposure = FindFirstObjectByType<OCRAExposureMonitor>();
+        if (exposure != null)
+        {
+            exposure.leftHand = left;
+            exposure.rightHand = right;
+        }
     }
 
     // Standard first-person mouse look: the cursor is captured when Play starts.
