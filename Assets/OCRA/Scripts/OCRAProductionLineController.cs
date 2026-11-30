@@ -939,7 +939,7 @@ public class OCRAProductionLineController : MonoBehaviour
         CreateLinePart(transform, "RETURNS_BARCODE_SCAN_WINDOW",
             new Vector3(-5.48f,1.128f,-7.47f), new Vector3(.13f,.008f,.105f), scannerGlass);
         CreateLinePart(transform, "RETURNS_BARCODE_SCAN_STATUS",
-            new Vector3(-5.34f,1.13f,-7.47f), new Vector3(.025f,.018f,.025f), indicatorGreen);
+            new Vector3(-5.34f,1.13f,-7.47f), new Vector3(.025f,.018f,.025f), scannerGlass);
 
         // A compact task light and accessory tray occupy the rear bench row.
         // The lamp is outside the tote and scale footprints, not over the hand path.
