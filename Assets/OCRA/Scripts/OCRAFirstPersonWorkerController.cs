@@ -457,9 +457,6 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
 
         Vector3 startPos = heldBox.transform.position;
         Quaternion startRot = heldBox.transform.rotation;
-        Vector3 clearancePoint = currentCell != null
-            ? currentCell.TransformPoint(new Vector3(-.42f, 1.22f, -.10f))
-            : startPos + Vector3.up * .20f;
         Vector3 tablePosition = currentCell != null
             ? currentCell.TransformPoint(new Vector3(0f, 1.076f, 0f))
             : startPos + Vector3.up * .16f;
@@ -467,15 +464,24 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
             ? currentCell.rotation
             : Quaternion.Euler(0f, transform.eulerAngles.y, 0f);
 
-        const float duration = .72f;
+        // Lift vertically clear of the tote first, then travel over the clear
+        // workbench approach, then lower onto the turntable. This prevents the
+        // carton being dragged sideways through adjacent rack uprights/stock.
+        Vector3 liftPoint = startPos + Vector3.up * .34f;
+        Vector3 approachPoint = tablePosition + Vector3.up * .30f;
+        const float duration = .92f;
         float elapsed = 0f;
         while (elapsed < duration)
         {
             elapsed += Time.deltaTime;
             float blend = Mathf.Clamp01(elapsed / duration);
-            Vector3 position = blend < .48f
-                ? Vector3.Lerp(startPos, clearancePoint, Mathf.SmoothStep(0f, 1f, blend / .48f))
-                : Vector3.Lerp(clearancePoint, tablePosition, Mathf.SmoothStep(0f, 1f, (blend - .48f) / .52f));
+            Vector3 position;
+            if (blend < .30f)
+                position = Vector3.Lerp(startPos, liftPoint, Mathf.SmoothStep(0f, 1f, blend / .30f));
+            else if (blend < .78f)
+                position = Vector3.Lerp(liftPoint, approachPoint, Mathf.SmoothStep(0f, 1f, (blend - .30f) / .48f));
+            else
+                position = Vector3.Lerp(approachPoint, tablePosition, Mathf.SmoothStep(0f, 1f, (blend - .78f) / .22f));
             Quaternion rotation = Quaternion.Slerp(startRot, tableRotation, Mathf.SmoothStep(0f, 1f, blend));
             heldBox.transform.SetPositionAndRotation(position, rotation);
             SetHandsForCarry();
@@ -656,26 +662,36 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
 
     OCRABox FindReachableBox()
     {
-        if (currentCell == null) ResolveCurrentReturnsCell();
-        if (currentCell == null) return null;
+        if (workerCamera == null) return null;
 
-        // Only pick the individually stocked return units from this worker's
-        // assigned infeed tote. Do not accidentally target cartons on other lines.
-        OCRABox[] boxes = currentCell.GetComponentsInChildren<OCRABox>(false);
-        OCRABox best = null; float bestScore = float.MaxValue;
+        // Search all active study items rather than relying on a cached cell
+        // hierarchy. The previous cell-only lookup could silently return no item
+        // after the worker spawn/cell assignment changed.
+        OCRABox[] boxes = FindObjectsByType<OCRABox>(FindObjectsSortMode.None);
+        OCRABox best = null;
+        float bestScore = float.MaxValue;
         Vector3 origin = workerCamera.transform.position;
-        foreach (var b in boxes)
+        Vector3 forward = Vector3.ProjectOnPlane(workerCamera.transform.forward, Vector3.up).normalized;
+        Vector3 right = Vector3.ProjectOnPlane(workerCamera.transform.right, Vector3.up).normalized;
+        foreach (OCRABox b in boxes)
         {
-            if (b == null || b.held || !b.gameObject.activeInHierarchy ||
+            if (b == null || !b.gameObject.activeInHierarchy || b.held || b.processed ||
                 !b.name.StartsWith("RETURNS_ITEM_0_65KG_")) continue;
+
             Bounds bounds = GetBoxBounds(b);
-            Vector3 closest = bounds.ClosestPoint(origin + workerCamera.transform.forward * .25f);
-            Vector3 delta = closest - origin;
-            float dist = delta.magnitude;
-            if (dist > pickReach) continue;
-            float angle = Vector3.Angle(workerCamera.transform.forward, bounds.center - origin);
-            if (angle > pickConeDegrees) continue;
-            float score = dist + angle * .012f;
+            Vector3 toItem = bounds.center - origin;
+            float forwardDistance = Vector3.Dot(toItem, forward);
+            float lateralDistance = Mathf.Abs(Vector3.Dot(toItem, right));
+            float verticalDistance = Mathf.Abs(toItem.y);
+            float distance = Vector3.Distance(origin, bounds.ClosestPoint(origin));
+
+            // Broad, human-scale envelope: a box directly in front at waist/hand
+            // height remains selectable without pixel-perfect centre aiming.
+            if (forwardDistance < -0.10f || forwardDistance > Mathf.Max(1.25f, pickReach + .35f) ||
+                lateralDistance > .85f || verticalDistance > 1.05f || distance > Mathf.Max(1.35f, pickReach + .35f))
+                continue;
+
+            float score = distance + lateralDistance * .8f + verticalDistance * .35f;
             if (score < bestScore) { bestScore = score; best = b; }
         }
         return best;
