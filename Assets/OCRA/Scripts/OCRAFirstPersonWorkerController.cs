@@ -1718,13 +1718,16 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         leftGlove = CreateGlove("LEFT_GLOVE", root, true);
         rightGlove = CreateGlove("RIGHT_GLOVE", root, false);
 
-        // Keep the forearms connected to the palms from the first rendered frame.
-        leftUpperArm.gameObject.SetActive(true);
-        rightUpperArm.gameObject.SetActive(true);
+        // First-person view shows only the forearms and hands. Upper-arm
+        // capsules and elbow spheres started behind the camera and stretched
+        // across the view as two exposed poles. The proximal forearm end is
+        // intentionally clipped below the Game-view frame instead.
+        leftUpperArm.gameObject.SetActive(false);
+        rightUpperArm.gameObject.SetActive(false);
         leftArm.gameObject.SetActive(true);
         rightArm.gameObject.SetActive(true);
-        leftElbow.gameObject.SetActive(true);
-        rightElbow.gameObject.SetActive(true);
+        leftElbow.gameObject.SetActive(false);
+        rightElbow.gameObject.SetActive(false);
         // CreateGlove already assigns the intended hand dimensions in metres.
         // Do not overwrite them with a uniform 0.72 m scale: that creates
         // enormous camera-filling capsules in the first-person view.
@@ -1951,28 +1954,39 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
     void UpdateArmToTrackedWrist(bool left, Transform upper, Transform elbow,
         Transform forearm, Vector3 wristWorld)
     {
-        if (upper == null || elbow == null || forearm == null || workerCamera == null) return;
-        // The shoulder starts just below/outside the camera's torso line.
-        // Keep the idle wrist close enough that the first-person sleeves do not
-        // project across the whole bench before the operator begins a reach.
-        Vector3 shoulder = new Vector3(left ? -.16f : .16f, -.27f, -.05f);
-        Vector3 shoulderWorld = workerCamera.transform.TransformPoint(shoulder);
-        Vector3 midWorld = Vector3.Lerp(shoulderWorld, wristWorld, .50f);
+        if (forearm == null || workerCamera == null) return;
 
-        // A compact, anatomically placed elbow bend: move slightly outward,
-        // upward and behind the straight shoulder-to-wrist line. The old 85 mm
-        // lateral AND 85 mm rear offsets made long rigid-looking shoulder poles.
-        Vector3 elbowWorld = midWorld
-            + Vector3.up * .025f
-            + workerCamera.transform.right * (left ? -.065f : .065f)
-            - workerCamera.transform.forward * .04f;
+        // A first-person camera does not need a visible shoulder-to-elbow
+        // model. The previous two-capsule chain rendered the entire shoulder
+        // span as long straight poles from the lower corners of the screen.
+        // Render only a forearm sleeve; its proximal end is clipped below the
+        // view, like the operator's real forearm entering the field of view.
+        if (upper != null) upper.gameObject.SetActive(false);
+        if (elbow != null) elbow.gameObject.SetActive(false);
+        forearm.gameObject.SetActive(true);
 
-        Vector3 elbowPoint = workerCamera.transform.InverseTransformPoint(elbowWorld);
-        Vector3 wrist = workerCamera.transform.InverseTransformPoint(wristWorld);
-        PositionArm(upper, shoulder, elbowPoint, .034f);
-        PositionArm(forearm, elbowPoint, wrist, .030f);
-        elbow.localPosition = elbowPoint;
-        elbow.localScale = new Vector3(.032f, .032f, .032f);
+        Transform view = workerCamera.transform;
+        Vector3 proximalReference = view.TransformPoint(
+            new Vector3(left ? -.24f : .24f, -.43f, .35f));
+        Vector3 wristToReference = proximalReference - wristWorld;
+        float reach = wristToReference.magnitude;
+        if (reach < .001f)
+        {
+            forearm.gameObject.SetActive(false);
+            return;
+        }
+
+        // Keep a believable wrist-to-elbow sleeve length. When the operator
+        // reaches farther than a natural forearm length, the upper arm remains
+        // outside the first-person view instead of becoming another visible rod.
+        const float maximumVisibleForearmLength = .32f;
+        Vector3 proximalWorld = reach > maximumVisibleForearmLength
+            ? wristWorld + wristToReference / reach * maximumVisibleForearmLength
+            : proximalReference;
+
+        Vector3 start = view.InverseTransformPoint(proximalWorld);
+        Vector3 wrist = view.InverseTransformPoint(wristWorld);
+        PositionArm(forearm, start, wrist, .024f);
     }
 
     static void PositionArm(Transform arm, Vector3 start, Vector3 end, float radius)
@@ -2005,12 +2019,12 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         // one pair of hands. Desktop mode uses camera-anchored gloves; XR mode
         // uses the scaled-normalized tracked Quest hands and joins the same
         // forearm chain to their real wrist positions.
-        if (leftUpperArm != null) leftUpperArm.gameObject.SetActive(true);
-        if (rightUpperArm != null) rightUpperArm.gameObject.SetActive(true);
+        if (leftUpperArm != null) leftUpperArm.gameObject.SetActive(false);
+        if (rightUpperArm != null) rightUpperArm.gameObject.SetActive(false);
         if (leftArm != null) leftArm.gameObject.SetActive(true);
         if (rightArm != null) rightArm.gameObject.SetActive(true);
-        if (leftElbow != null) leftElbow.gameObject.SetActive(true);
-        if (rightElbow != null) rightElbow.gameObject.SetActive(true);
+        if (leftElbow != null) leftElbow.gameObject.SetActive(false);
+        if (rightElbow != null) rightElbow.gameObject.SetActive(false);
         if (leftGlove != null) leftGlove.gameObject.SetActive(visible);
         if (rightGlove != null) rightGlove.gameObject.SetActive(visible);
         if (visible) UpdateArmGeometry();
