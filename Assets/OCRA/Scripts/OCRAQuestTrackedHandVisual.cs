@@ -14,8 +14,8 @@ public sealed class OCRAQuestTrackedHandVisual : MonoBehaviour
 {
     [SerializeField] Transform trackingOrigin;
     [SerializeField] bool leftHand;
-    [SerializeField, Min(.003f)] float fingerBoneRadius = .0075f;
-    [SerializeField, Min(.006f)] float palmRadius = .012f;
+    [SerializeField, Min(.003f)] float fingerBoneRadius = .009f;
+    [SerializeField, Min(.006f)] float palmRadius = .014f;
 
     static readonly XRHandJointID[][] Chains =
     {
@@ -78,15 +78,14 @@ public sealed class OCRAQuestTrackedHandVisual : MonoBehaviour
 
         handMaterial = new Material(shader)
         {
-            name = leftHand ? "Tracked left hand - matte graphite" : "Tracked right hand - matte graphite",
-            color = new Color(.16f, .19f, .21f)
+            name = leftHand ? "Tracked left hand - blue warehouse glove" : "Tracked right hand - blue warehouse glove",
+            color = new Color(.035f, .12f, .22f)
         };
         jointMaterial = new Material(shader)
         {
             name = "Tracked glove continuous joint material",
-            // Match the finger and palm material so joint pads blend into a
-            // continuous industrial glove rather than reading as exposed robot joints.
-            color = new Color(.16f, .19f, .21f)
+            // Same blue nitrile/work-glove finish across palm, joints and fingers.
+            color = new Color(.035f, .12f, .22f)
         };
 
         Transform root = new GameObject(leftHand ? "OCRA_TRACKED_LEFT_HAND" : "OCRA_TRACKED_RIGHT_HAND").transform;
@@ -101,8 +100,8 @@ public sealed class OCRAQuestTrackedHandVisual : MonoBehaviour
             marker.name = id.ToString();
             marker.transform.SetParent(root, false);
             marker.transform.localScale = id == XRHandJointID.Palm
-                ? new Vector3(.075f, .018f, .09f)
-                : Vector3.one * (id == XRHandJointID.Wrist ? palmRadius * 1.5f : fingerBoneRadius * 1.65f);
+                ? new Vector3(.085f, .025f, .10f)
+                : Vector3.one * (id == XRHandJointID.Wrist ? palmRadius * 1.35f : fingerBoneRadius * 1.45f);
             MakeVisual(marker, jointMaterial);
             jointVisuals[id] = marker.transform;
         }
@@ -241,7 +240,7 @@ public sealed class OCRAQuestTrackedHandVisual : MonoBehaviour
                 }
                 bone.gameObject.SetActive(true);
                 bone.SetPositionAndRotation((p0 + p1) * .5f, Quaternion.FromToRotation(Vector3.up, delta / length));
-                bone.localScale = new Vector3(fingerBoneRadius * 1.55f, length * .5f + fingerBoneRadius * .25f, fingerBoneRadius * 1.55f);
+                bone.localScale = new Vector3(fingerBoneRadius * 1.9f, length * .5f + fingerBoneRadius * .35f, fingerBoneRadius * 1.9f);
             }
         }
         ResolveJointPenetration();
