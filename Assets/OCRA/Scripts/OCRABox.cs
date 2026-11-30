@@ -33,5 +33,27 @@ public sealed class OCRABox : MonoBehaviour
         body.interpolation = RigidbodyInterpolation.Interpolate;
         body.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
         body.maxDepenetrationVelocity = 2f;
+
+        // Cartons must collide as solid loads and remain upright during normal
+        // handling. The inspection R action explicitly unlocks rotation only
+        // while the product is being turned by the operator.
+        Collider[] colliders = GetComponentsInChildren<Collider>(true);
+        bool hasSolidCollider = false;
+        foreach (Collider item in colliders)
+        {
+            if (item == null) continue;
+            item.enabled = true;
+            if (!item.isTrigger) hasSolidCollider = true;
+        }
+        if (!hasSolidCollider)
+        {
+            BoxCollider solid = GetComponent<BoxCollider>();
+            if (solid == null) solid = gameObject.AddComponent<BoxCollider>();
+            solid.enabled = true;
+            solid.isTrigger = false;
+        }
+        body.constraints = RigidbodyConstraints.FreezeRotationX |
+                           RigidbodyConstraints.FreezeRotationY |
+                           RigidbodyConstraints.FreezeRotationZ;
     }
 }
