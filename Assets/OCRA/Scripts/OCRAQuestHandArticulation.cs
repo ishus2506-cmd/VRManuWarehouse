@@ -187,6 +187,43 @@ public sealed class OCRAQuestHandArticulation : MonoBehaviour
             Vector3 localTip = visualRoot.InverseTransformPoint(tip.position);
             if (SphereBlocked(rootPosition + rootRotation * localTip, fingertipContactRadius))
                 return true;
+
+            // Check the whole finger, not just its fingertip. Tip-only checks
+            // allowed the phalanges to pass through bench tops and tote walls
+            // while the tip happened to remain on the clear side.
+            Transform fingerRoot = fingerRoots[i];
+            if (fingerRoot != null)
+            {
+                Vector3 localStart = visualRoot.InverseTransformPoint(fingerRoot.position);
+                for (int segment = 0; segment < joints.Length; segment++)
+                {
+                    Vector3 localEnd = segment + 1 < joints.Length
+                        ? visualRoot.InverseTransformPoint(joints[segment + 1].position)
+                        : localTip;
+                    if (FingerSegmentBlocked(
+                        rootPosition + rootRotation * localStart,
+                        rootPosition + rootRotation * localEnd,
+                        fingertipContactRadius * 0.82f))
+                        return true;
+                    localStart = localEnd;
+                }
+            }
+        }
+        return false;
+    }
+
+    bool FingerSegmentBlocked(Vector3 start, Vector3 end, float radius)
+    {
+        // Sample along each phalanx with overlapping spheres. The visual hand
+        // has no physical colliders, so this prevents its rendered bones from
+        // clipping through solid workstation geometry without disturbing the
+        // tracked controller pose.
+        float length = Vector3.Distance(start, end);
+        int samples = Mathf.Max(2, Mathf.CeilToInt(length / Mathf.Max(.006f, radius)));
+        for (int i = 0; i <= samples; i++)
+        {
+            Vector3 point = Vector3.Lerp(start, end, i / (float)samples);
+            if (SphereBlocked(point, radius)) return true;
         }
         return false;
     }
