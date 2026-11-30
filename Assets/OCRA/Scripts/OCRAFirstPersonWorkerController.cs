@@ -1134,12 +1134,14 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         Vector3 fingerDirection = Vector3.ProjectOnPlane(box.transform.forward, outward).normalized;
         if (fingerDirection.sqrMagnitude < .001f)
             fingerDirection = Vector3.ProjectOnPlane(Vector3.forward, outward).normalized;
-        // The carton lies inward from each hand. Local +Z is the palm
-        // contact normal (toward the carton); local -Z is the wrist/forearm
-        // exit (away from the carton, toward the operator). Reversing this
-        // normal makes the forearms cross the palm and point away from the
-        // grip, exactly as seen in the latest Game-view captures.
-        rotation = Quaternion.LookRotation(-outward, fingerDirection);
+        // CreateGlove is anatomical: fingers extend along local +Y and the
+        // wrist enters at local -Y. Point the fingers down the carton side and
+        // aim the palm normal into the carton. The heel/wrist therefore faces
+        // up toward the operator instead of attaching the sleeve through the
+        // palm's side edge.
+        position = bounds.center + outward * (halfWidth + .006f)
+                 + Vector3.up * Mathf.Min(.025f, bounds.extents.y * .12f);
+        rotation = Quaternion.LookRotation(-outward, Vector3.down);
     }
 
     Bounds GetBoxBounds(OCRABox box)
@@ -1330,12 +1332,10 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
             // The thumb starts abducted across the palm, then closes in
             // opposition; each of its two segments flexes independently.
             // The palm normal is local +Z (toward the carton), while the
-            // fingers extend local +Y. The carton is therefore on the -Z
-            // side of the finger roots. Negative X flexion moves +Y toward
-            // -Z, closing the fingertips onto the carton; positive X opened
-            // the fingers away from the contact surface and produced the
-            // splayed, non-gripping pose in the supplied captures.
-            const float flexSign = -1f;
+            // The palm normal (+Z) faces the carton. Positive X flexion
+            // curls local +Y toward +Z, closing the fingertips onto the side
+            // wall. Negative X flexion opens the fingers away from contact.
+            const float flexSign = 1f;
             if (leftDigitRoots[i] != null)
                 leftDigitRoots[i].localRotation = i == 4
                     ? Quaternion.Euler(0f, 0f, -38f - proximal * curl)
@@ -1587,12 +1587,11 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
     void UpdateOneArm(bool left, Transform upper, Transform elbow, Transform forearm, Transform glove)
     {
         Vector3 shoulder = new Vector3(left ? -.17f : .17f, -.12f, .015f);
-        // Fingers extend along local +Y across the carton depth. The wrist
-        // exits through the palm's back along local -Z, directly opposite the
-        // palm contact normal (+Z toward the carton). Using -Y attached the
-        // forearm to the finger edge and sent it sideways across the worktop.
+        // The mesh wrist is at the palm heel (local -Y). The old -Z anchor
+        // attached the forearm to the side of the palm, which made it visibly
+        // cut through the hand and carton as the hand rotated for a grip.
         Vector3 shoulderWorld = workerCamera.transform.TransformPoint(shoulder);
-        Vector3 wristWorld = glove.TransformPoint(new Vector3(0f, 0f, -.016f));
+        Vector3 wristWorld = glove.TransformPoint(new Vector3(0f, -.058f, 0f));
         Vector3 midWorld = Vector3.Lerp(shoulderWorld, wristWorld, .54f);
         // Keep the elbow slightly outside and above the direct shoulder-wrist
         // line: a modest bend, not the exaggerated raised elbow that pushed
