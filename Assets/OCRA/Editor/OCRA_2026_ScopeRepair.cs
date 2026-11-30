@@ -742,8 +742,6 @@ public static class OCRA_2026_ScopeRepair
                 new Vector3(0f,1.020f,0f), new Vector3(.38f,.012f,.38f), inspectMat, fixtureRoot);
             CreateCellCylinder(cell, "Returns inspection turntable centre",
                 new Vector3(0f,1.026f,0f), new Vector3(.10f,.006f,.10f), processBlue, fixtureRoot);
-            CreateCellBox(cell, "Inspection label support post", new Vector3(0f,1.07f,.24f),
-                new Vector3(.025f,.18f,.025f), dark, fixtureRoot);
 
             // Weighing pad and display; the device is physically located between
             // inspection and the disposition bins so the hand route reads naturally.
@@ -755,8 +753,6 @@ public static class OCRA_2026_ScopeRepair
                 new Vector3(.10f,.12f,.08f), dark, fixtureRoot);
             CreateCellBox(cell, "Returns scale display housing", new Vector3(.48f,1.15f,-.43f),
                 new Vector3(.28f,.18f,.06f), dark, fixtureRoot);
-            CreateCellLabel(cell, fixtureRoot, "kg", new Vector3(.48f,1.16f,-.465f),
-                Quaternion.Euler(0f,180f,0f), .08f, Color.green);
 
             // Existing task-light crossbar is now supported by two uprights bolted
             // to the workbench, eliminating a visually unsupported floating rail.
@@ -844,27 +840,10 @@ public static class OCRA_2026_ScopeRepair
                     new Vector3(.04f,.48f,.73f), trayMaterial);
                 CreateChildBox(bin.transform, trayName + " right wall", new Vector3(.43f,.24f,0f),
                     new Vector3(.04f,.48f,.73f), trayMaterial);
-                CreateCellLabel(cell, fixtureRoot, "GRADE " + gradeLabel,
-                    new Vector3(1.35f,1.18f,z-.392f), Quaternion.Euler(0f,180f,0f),
-                    .10f, Color.white);
             }
 
-            // Numbered physical station plaques and raised directional arrows make the
-            // manual workflow readable from the operator position without a tutorial panel.
-            CreateCellLabel(cell, fixtureRoot, "01 SCAN", new Vector3(-.82f,1.35f,-.366f),
-                Quaternion.Euler(0f,180f,0f), .045f, Color.white);
-            CreateCellLabel(cell, fixtureRoot, "02 INSPECT", new Vector3(0f,1.16f,.24f),
-                Quaternion.Euler(0f,180f,0f), .045f, Color.white);
-            CreateCellLabel(cell, fixtureRoot, "03 WEIGH", new Vector3(.48f,1.27f,-.465f),
-                Quaternion.Euler(0f,180f,0f), .045f, Color.white);
-            CreateCellBox(cell, "Disposition stage plaque support", new Vector3(1.02f,1.16f,0f),
-                new Vector3(.025f,.36f,.025f), dark, fixtureRoot);
-            CreateCellLabel(cell, fixtureRoot, "04 GRADE", new Vector3(1.02f,1.35f,-.018f),
-                Quaternion.Euler(0f,180f,0f), .045f, Color.white);
-            CreateCellBox(cell, "Sealing stage plaque support", new Vector3(.82f,1.18f,-.42f),
-                new Vector3(.025f,.36f,.025f), dark, fixtureRoot);
-            CreateCellLabel(cell, fixtureRoot, "05 SEAL", new Vector3(.82f,1.38f,-.42f),
-                Quaternion.Euler(0f,180f,0f), .045f, Color.white);
+            // Physical equipment order and colour-coded disposition bins communicate the
+            // task sequence; avoid floating text plaques and unsupported signposts.
 
             // Inlaid arrows on the clear front strip of the bench show the process
             // direction. They are flat, collider-free visual markings, not floating props.
@@ -879,9 +858,6 @@ public static class OCRA_2026_ScopeRepair
 
             // Grade A is the existing order/outfeed tote. Keep its destination marker
             // compact enough to fit the physical plaque and distinguish it from B/C.
-            CreateCellLabel(cell, fixtureRoot, "GRADE A / RESTOCK",
-                new Vector3(1.35f,1.16f,-.405f), Quaternion.Euler(0f,180f,0f),
-                .045f, Color.green);
         }
     }
 
