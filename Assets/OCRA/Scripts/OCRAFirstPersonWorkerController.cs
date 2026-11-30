@@ -55,6 +55,8 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
     bool crouchHeld;
     bool xrWasActive;
     bool actionBusy;
+    int nextRequiredOrderLine = 1;
+    int completedOrdersThisSession;
     Transform leftArm, rightArm, leftUpperArm, rightUpperArm, leftElbow, rightElbow, leftGlove, rightGlove;
     bool itemReorientedForTote;
     Transform leftFinger1, leftFinger2, leftFinger3, rightFinger1, rightFinger2, rightFinger3;
@@ -367,8 +369,8 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         actionBusy = true;
         itemReorientedForTote = false;
         workCycleRecorder?.RegisterPickStart(candidate);
-        Debug.Log("[Order consolidation] Order " + candidate.customerOrderId +
-            " — collect " + candidate.skuCode + " (line " + candidate.orderLineNumber + ")", this);
+        Debug.Log("[Order consolidation] " + candidate.customerOrderId +
+            " — PICK LINE " + candidate.orderLineNumber + " / " + candidate.skuCode, this);
         // Hands approach the two side faces; fingertips stop at the carton surface.
         yield return MoveHandsToWorldBox(candidate, reachDuration);
         workCycleRecorder?.RegisterPhase("BILATERAL_GRIP_ESTABLISHED");
@@ -454,6 +456,17 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         }
         actionRecorder?.EndPlace(placed);
         workCycleRecorder?.RegisterPlaceComplete(placed);
+
+        // The worker must complete line 01 from Source A before line 02 from
+        // Source B. Only after both are placed does the next order cycle restart.
+        if (placed.orderLineNumber == 1)
+            nextRequiredOrderLine = 2;
+        else
+        {
+            nextRequiredOrderLine = 1;
+            completedOrdersThisSession++;
+        }
+
         OCRAProductionLineController line = FindFirstObjectByType<OCRAProductionLineController>();
         line?.RegisterConsolidatedItem(placed);
         heldBox = null;
@@ -644,6 +657,7 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         foreach (var b in boxes)
         {
             if (b == null || b.held || !b.availableForPicking || b.consolidated) continue;
+            if (b.orderLineNumber != nextRequiredOrderLine) continue;
             Bounds bounds = GetBoxBounds(b);
             Vector3 closest = bounds.ClosestPoint(origin + workerCamera.transform.forward * .25f);
             Vector3 delta = closest - origin;
@@ -851,24 +865,30 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
     {
         if (XRSettings.isDeviceActive && XRSettings.loadedDeviceName != "") return;
 
-        GUI.Box(new Rect(12f, 12f, 510f, 174f), "WAREHOUSE ORDER CONSOLIDATION");
-        GUI.Label(new Rect(26f, 42f, 486f, 22f),
-            "1. Pick one SKU from SOURCE A or SOURCE B (press E).");
-        GUI.Label(new Rect(26f, 65f, 486f, 22f),
-            "2. Carry it to CUSTOMER ORDER tote and press E to place.");
-        GUI.Label(new Rect(26f, 88f, 486f, 22f),
-            "3. Collect the other SKU and place it in the SAME order tote.");
-        if (heldBox != null)
-            GUI.Label(new Rect(26f, 111f, 486f, 22f),
-                "IN HAND: " + heldBox.customerOrderId + " / " + heldBox.skuCode +
-                " — move to the customer-order tote.");
-        else
-            GUI.Label(new Rect(26f, 111f, 486f, 22f),
-                "READY: approach a labelled source tote and press E.");
-        GUI.Label(new Rect(26f, 137f, 486f, 22f),
-            "WASD move | Mouse look | E pick/place | P start/stop | T test carton");
-        GUI.Label(new Rect(26f, 158f, 486f, 22f),
-            "O emergency stop | L reset | Esc release/re-capture mouse for panel buttons");
+        GUI.Box(new Rect(12f, 12f, 560f, 218f), "WAREHOUSE ORDER CONSOLIDATION");
+        GUI.Label(new Rect(26f, 42f, 530f, 22f),
+            "START: enter through the OPEN green gate and approach the two source bins.");
+        GUI.Label(new Rect(26f, 66f, 530f, 22f),
+            nextRequiredOrderLine == 1
+                ? "STEP 1 / PICK: take ORDER LINE 01 from the left source bin."
+                : "STEP 2 / PICK: take ORDER LINE 02 from the second source bin.");
+        GUI.Label(new Rect(26f, 90f, 530f, 22f),
+            heldBox == null
+                ? "Walk close, face the required carton and press E to grip it."
+                : "CARRYING: " + heldBox.skuCode + " — move to the CUSTOMER ORDER tote.");
+        GUI.Label(new Rect(26f, 114f, 530f, 22f),
+            heldBox != null
+                ? "Press E at the customer-order tote to lower and release the carton."
+                : "Place LINE 01 first, then LINE 02 into the SAME customer-order tote.");
+        GUI.Label(new Rect(26f, 138f, 530f, 22f),
+            nextRequiredOrderLine == 1
+                ? "ORDER STATUS: ready for line 01."
+                : "ORDER STATUS: line 01 placed — collect line 02.");
+        GUI.Label(new Rect(26f, 162f, 530f, 22f),
+            "COMPLETED ORDERS: " + completedOrdersThisSession +
+            "   |   WASD move   Mouse look   E pick/place   Shift slow walk");
+        GUI.Label(new Rect(26f, 186f, 530f, 22f),
+            "P start/stop belt   T test carton   O emergency stop   L reset   Esc cursor");
     }
 
     void SetXRProxyVisibility(bool visible)
