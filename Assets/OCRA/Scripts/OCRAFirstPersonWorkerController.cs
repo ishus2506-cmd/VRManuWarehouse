@@ -502,12 +502,25 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         bool leftSecondary = left.isValid &&
             left.TryGetFeatureValue(UnityEngine.XR.CommonUsages.secondaryButton, out leftSecondaryValue) && leftSecondaryValue;
 
-        if (grip && !xrRightGripWasPressed && !actionBusy)
+        if (grip && !xrRightGripWasPressed && !actionBusy &&
+            heldBox == null && (returnsStage == 0 || returnsStage == 4))
         {
-            if (heldBox == null && (returnsStage == 0 || returnsStage == 4))
-                TryXRGrab(rightTrackedHand);
-            else if (heldBox != null)
-                CompleteXRRelease();
+            TryXRGrab(rightTrackedHand);
+        }
+
+        // A real hand releases by opening the grip. The old code waited for
+        // another squeeze edge, so the fingers opened while the carton stayed
+        // attached to the wrist. Only commit the release at a valid destination.
+        if (!grip && xrRightGripWasPressed && !actionBusy && heldBox != null)
+        {
+            CompleteXRRelease();
+            if (heldBox != null)
+            {
+                // Keep a secure power grip if the destination check refuses
+                // the release; the carton remains supported instead of falling.
+                rightXRHandArticulation?.SetGrip(1f);
+                leftXRHandArticulation?.SetGrip(1f);
+            }
         }
         if (rightPrimary && !xrRightPrimaryWasPressed && !actionBusy &&
             activeReturnItem != null && (returnsStage == 1 || returnsStage == 2))
@@ -637,7 +650,22 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         if (heldBox == null || xrHoldingHand == null || actionBusy) return;
         Vector3 target = xrHoldingHand.TransformPoint(xrHoldLocalOffset);
         Quaternion rotation = xrHoldingHand.rotation * xrHoldLocalRotation;
-        SetHeldPose(target,rotation);
+        SetHeldPose(target, rotation);
+
+        // Maintain a genuine bilateral carry visual: the tracked right wrist
+        // drives the carton, while both articulated glove models stay seated
+        // on opposing side faces. This prevents a load moving independently
+        // of the second hand and gives the fingers a visible contact pose.
+        if (leftXRHandArticulation != null && rightXRHandArticulation != null)
+        {
+            GetSideGripPose(heldBox, true, out Vector3 leftPosition, out Quaternion leftRotation);
+            GetSideGripPose(heldBox, false, out Vector3 rightPosition, out Quaternion rightRotation);
+            leftXRHandArticulation.SetVisualPoseWorld(leftPosition, leftRotation);
+            rightXRHandArticulation.SetVisualPoseWorld(rightPosition, rightRotation);
+            leftXRHandArticulation.SetGrip(1f);
+            rightXRHandArticulation.SetGrip(1f);
+            UpdateXRArmGeometry();
+        }
     }
 
     void CompleteXRRelease()
@@ -701,6 +729,11 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         xrHoldingHand = null;
         rightXRHandArticulation?.SetIgnoredObject(null);
         leftXRHandArticulation?.SetIgnoredObject(null);
+        rightXRHandArticulation?.ResetVisualPose();
+        leftXRHandArticulation?.ResetVisualPose();
+        rightXRHandArticulation?.SetGrip(0f);
+        leftXRHandArticulation?.SetGrip(0f);
+        UpdateXRArmGeometry();
     }
 
     void HandleTaskInput()
