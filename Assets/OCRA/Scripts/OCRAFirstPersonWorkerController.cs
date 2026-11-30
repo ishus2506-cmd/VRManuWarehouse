@@ -118,14 +118,16 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         if (exposure != null)
         {
             exposure.headOrUpperTrunkProxy = workerCamera.transform;
-            exposure.leftHand = leftGlove;
-            exposure.rightHand = rightGlove;
+            bool usingXRHands = XRSettings.isDeviceActive && XRSettings.loadedDeviceName != "";
+            exposure.leftHand = usingXRHands && leftTrackedHand != null ? leftTrackedHand : leftGlove;
+            exposure.rightHand = usingXRHands && rightTrackedHand != null ? rightTrackedHand : rightGlove;
         }
         if (actionRecorder != null)
         {
             actionRecorder.head = workerCamera.transform;
-            actionRecorder.leftHand = leftGlove;
-            actionRecorder.rightHand = rightGlove;
+            bool usingXRHands = XRSettings.isDeviceActive && XRSettings.loadedDeviceName != "";
+            actionRecorder.leftHand = usingXRHands && leftTrackedHand != null ? leftTrackedHand : leftGlove;
+            actionRecorder.rightHand = usingXRHands && rightTrackedHand != null ? rightTrackedHand : rightGlove;
         }
         CaptureMouseForLook();
         xrWasActive = XRSettings.isDeviceActive;
@@ -373,10 +375,17 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         {
             if (k.iKey.wasPressedThisFrame && returnsStage == 1 && activeReturnItem != null)
             {
-                activeReturnItem.inspectionComplete = true;
-                returnsStage = 2;
-                workCycleRecorder?.RegisterPhase("VISUAL_CONDITION_INSPECTION_COMPLETE");
-                Debug.Log("[Returns] Visual inspection recorded. Rotate the product with R, then press T to run the functional test.", this);
+                if (inspectionRotations < 1)
+                {
+                    Debug.LogWarning("[Returns] Rotate the product at least once with R to inspect all sides before confirming I.",this);
+                }
+                else
+                {
+                    activeReturnItem.inspectionComplete = true;
+                    returnsStage = 2;
+                    workCycleRecorder?.RegisterPhase("VISUAL_CONDITION_INSPECTION_COMPLETE");
+                    Debug.Log("[Returns] Visual inspection recorded. Press T to run the functional test.", this);
+                }
             }
             if (k.rKey.wasPressedThisFrame && returnsStage >= 1 && returnsStage <= 2 && activeReturnItem != null)
                 StartCoroutine(RotateInspectionItem());
@@ -501,6 +510,7 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
 
         actionBusy = true;
         itemReorientedForTote = false;
+        if (returnsStage == 0) inspectionRotations = 0;
         if (returnsStage == 0)
             workCycleRecorder?.RegisterPickStart(candidate);
         else
