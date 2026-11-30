@@ -37,6 +37,7 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
     public float reachDuration = 0.38f;
     public float liftDuration = 0.52f;
     public float placeForwardDistance = 0.82f;
+    public float placeReach = 1.65f;
 
     Rigidbody rigBody;
     CapsuleCollider playerTrigger;
@@ -405,6 +406,13 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         actionBusy = true;
         Vector3 start = heldBox.transform.position;
         Vector3 target = FindPlacementCenter(heldBox);
+        float distanceToOrderTote = Vector3.Distance(workerCamera.transform.position, target);
+        if (distanceToOrderTote > placeReach)
+        {
+            actionBusy = false;
+            Debug.Log("[Order consolidation] Walk to the CUSTOMER ORDER tote on the right side of the bench before placing.", this);
+            yield break;
+        }
 
         // First travel horizontally at carry height to a point above the open tote.
         // Only then lower vertically through the tote opening. This prevents the
@@ -867,19 +875,19 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
 
         GUI.Box(new Rect(12f, 12f, 560f, 218f), "WAREHOUSE ORDER CONSOLIDATION");
         GUI.Label(new Rect(26f, 42f, 530f, 22f),
-            "START: enter through the OPEN green gate and approach the two source bins.");
+            "START: enter the open green gate. ZONE 1 and ZONE 2 supply one customer order.");
         GUI.Label(new Rect(26f, 66f, 530f, 22f),
             nextRequiredOrderLine == 1
                 ? "STEP 1 / PICK: take ORDER LINE 01 from the left source bin."
                 : "STEP 2 / PICK: take ORDER LINE 02 from the second source bin.");
         GUI.Label(new Rect(26f, 90f, 530f, 22f),
             heldBox == null
-                ? "Walk close, face the required carton and press E to grip it."
-                : "CARRYING: " + heldBox.skuCode + " — move to the CUSTOMER ORDER tote.");
+                ? "Walk close to the required source tote, face its carton and press E."
+                : "CARRYING: " + heldBox.skuCode + " — WALK to the customer-order tote on the right.");
         GUI.Label(new Rect(26f, 114f, 530f, 22f),
             heldBox != null
-                ? "Press E at the customer-order tote to lower and release the carton."
-                : "Place LINE 01 first, then LINE 02 into the SAME customer-order tote.");
+                ? "Stand beside the order tote and press E to lower and release the carton."
+                : "After LINE 01, walk back to ZONE 2; after LINE 02, the order is complete.");
         GUI.Label(new Rect(26f, 138f, 530f, 22f),
             nextRequiredOrderLine == 1
                 ? "ORDER STATUS: ready for line 01."
