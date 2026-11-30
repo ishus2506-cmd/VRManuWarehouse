@@ -660,6 +660,43 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         return new Vector3(slot.x, toteFloorTop + bounds.extents.y + .008f, slot.z);
     }
 
+    OCRABox FindReachableBox()
+    {
+        OCRABox[] boxes = FindObjectsByType<OCRABox>(FindObjectsSortMode.None);
+        OCRABox best = null;
+        float bestScore = float.MaxValue;
+        Vector3 origin = workerCamera.transform.position;
+        Vector3 forward = Vector3.ProjectOnPlane(transform.forward, Vector3.up).normalized;
+        Vector3 right = Vector3.ProjectOnPlane(transform.right, Vector3.up).normalized;
+
+        foreach (OCRABox item in boxes)
+        {
+            if (item == null || !item.gameObject.activeInHierarchy || item.held ||
+                !item.name.StartsWith("OCRA_PICK_UNIT_0_5KG_")) continue;
+            Transform cell = item.transform.parent;
+            if (cell == null || cell.Find("Infeed tote") == null) continue;
+
+            Bounds bounds = GetBoxBounds(item);
+            Vector3 toItem = bounds.center - origin;
+            float forwardDistance = Vector3.Dot(toItem, forward);
+            float lateralDistance = Mathf.Abs(Vector3.Dot(toItem, right));
+            float verticalDistance = Mathf.Abs(toItem.y);
+            float surfaceDistance = Vector3.Distance(origin, bounds.ClosestPoint(origin));
+
+            if (forwardDistance < -.15f || forwardDistance > pickReach ||
+                lateralDistance > .85f || verticalDistance > 1.15f ||
+                surfaceDistance > pickReach) continue;
+
+            float score = surfaceDistance + lateralDistance * .25f + verticalDistance * .15f;
+            if (score < bestScore)
+            {
+                bestScore = score;
+                best = item;
+            }
+        }
+        return best;
+    }
+
     void UpdateHeldBox()
     {
         if (heldBox == null || actionBusy) return;
