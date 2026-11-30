@@ -33,7 +33,7 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
     [Header("Manual handling")]
     public float pickReach = 1.8f;
     public float pickConeDegrees = 65f;
-    public Vector3 carryOffset = new Vector3(0f, -0.35f, 0.82f);
+    public Vector3 carryOffset = new Vector3(0f, -0.24f, 0.48f);
     public float reachDuration = 0.38f;
     public float liftDuration = 0.52f;
     public float placeForwardDistance = 0.82f;
@@ -107,8 +107,8 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         // The checked-in scene serializes the old 1.15 m reach and low carry pose,
         // so raise these legacy overrides to the current packing-cell setup.
         pickReach = Mathf.Max(pickReach, 1.8f);
-        if (carryOffset.y < -.40f || carryOffset.z > .88f)
-            carryOffset = new Vector3(0f, -.35f, .82f);
+        if (carryOffset.y < -.32f || carryOffset.z > .62f || carryOffset.z < .30f)
+            carryOffset = new Vector3(0f, -.24f, .48f);
 
         // The warehouse scene was saved with FreezeRotationX/Y/Z (112). That prevents
         // the worker root from yawing. Keep it upright, but explicitly allow Y rotation.
@@ -413,10 +413,11 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
             returnsStage == 2 ? "3 TEST: left A" :
             returnsStage == 3 ? "4 DISPOSITION: left trigger=restock\nleft B=rework | left A=recycle" :
             "5 SORT: grip and place in selected tote";
-        string item = activeReturnItem == null ? "No active return" :
-            activeReturnItem.returnId + "  " + activeReturnItem.skuCode +
-            "  TEST: " + (activeReturnItem.functionalTestComplete ?
-                (activeReturnItem.functionalTestPass ? "PASS" : "FAIL") : "PENDING");
+        OCRABox shownItem = activeReturnItem != null ? activeReturnItem : heldBox;
+        string item = shownItem == null ? "Batch ready: 4 products in blue incoming tote" :
+            shownItem.returnId + "  " + shownItem.skuCode +
+            "  TEST: " + (shownItem.functionalTestComplete ?
+                (shownItem.functionalTestPass ? "PASS" : "FAIL") : "PENDING");
         taskHudText.text = "MANUAL RETURNS WORKFLOW\n" + step + "\n" + item +
             "\nRight grip: pick / place\nConveyor: physical START / STOP";
     }
@@ -552,11 +553,15 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         }
 
         OCRABox placed = heldBox;
-        SetHeldPose(target,Quaternion.identity);
+        // Snap only at the dimensioned, clear support point after the hand is
+        // physically over the selected surface; do not let the scale collider
+        // block the final set-down sweep.
         if (heldBody != null)
         {
             heldBody.position = target;
             heldBody.rotation = Quaternion.identity;
+            heldBody.linearVelocity = Vector3.zero;
+            heldBody.angularVelocity = Vector3.zero;
         }
         else
             placed.transform.SetPositionAndRotation(target,Quaternion.identity);
@@ -813,17 +818,16 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         }
 
         OCRABox placed = heldBox;
-        Vector3 settledPosition = heldBody != null ? heldBody.position : placed.transform.position;
-        if (Vector3.Distance(settledPosition,target) > .10f)
-        {
-            actionBusy = false;
-            Debug.LogWarning("[Returns] Placement was blocked by workstation geometry. Keep holding the product and adjust your position.",this);
-            yield break;
-        }
+        // The final centimetres are a deliberate vertical set-down onto a known
+        // work surface. A swept box cast treated the supporting scale/tote rim as
+        // an obstacle and left the product suspended in the operator's hands.
+        // The target coordinates are dimensioned to leave 12 mm support clearance.
         if (heldBody != null)
         {
             heldBody.position = target;
             heldBody.rotation = endRot;
+            heldBody.linearVelocity = Vector3.zero;
+            heldBody.angularVelocity = Vector3.zero;
         }
         else
             placed.transform.SetPositionAndRotation(target,endRot);
@@ -1241,8 +1245,8 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         // Slight outward elbow bend gives the arm a human joint profile rather than one straight capsule.
         Vector3 elbowPoint = Vector3.Lerp(shoulder, wrist, .53f) +
             new Vector3(left ? -.045f : .045f, -.025f, -.035f);
-        PositionArm(upper, shoulder, elbowPoint, .061f);
-        PositionArm(forearm, elbowPoint, wrist, .054f);
+        PositionArm(upper, shoulder, elbowPoint, .043f);
+        PositionArm(forearm, elbowPoint, wrist, .038f);
         elbow.localPosition = elbowPoint;
     }
 
@@ -1264,15 +1268,22 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
             returnsStage == 3 ? "4  DISPOSITION: 1 Restock | 2 Rework | 3 Recycle." :
             "5  SORT: pick the product (E) and place it in the selected output tote.";
         GUI.Label(new Rect(26f,42f,570f,22f),step);
+        OCRABox displayedItem = activeReturnItem != null ? activeReturnItem : heldBox;
         GUI.Label(new Rect(26f,68f,570f,22f),
-            activeReturnItem == null ? "No active return." :
-            activeReturnItem.returnId + " | " + activeReturnItem.skuCode +
-            " | visual=" + activeReturnItem.inspectionComplete +
-            " | test=" + (activeReturnItem.functionalTestComplete ?
-                (activeReturnItem.functionalTestPass ? "PASS" : "FAIL") : "PENDING"));
-        GUI.Label(new Rect(26f,94f,570f,22f),
-            heldBox == null ? "Approach the indicated item and press E." :
-            "HOLDING " + heldBox.returnId + " — walk to the inspection surface or selected output.");
+            displayedItem == null ? "Batch ready: 4 returned products in the blue incoming tote." :
+            displayedItem.returnId + " | " + displayedItem.skuCode +
+            " | visual=" + displayedItem.inspectionComplete +
+            " | test=" + (displayedItem.functionalTestComplete ?
+                (displayedItem.functionalTestPass ? "PASS" : "FAIL") : "PENDING"));
+        string immediateAction = heldBox != null
+            ? (returnsStage == 0 ? "HOLDING: place product flat on the weighing scale (E)." :
+               "HOLDING: place product inside the selected disposition tote (E).")
+            : (returnsStage == 0 ? "Approach the blue INCOMING tote and pick one product (E)." :
+               returnsStage == 1 ? "Product on scale: rotate 90 degrees (R), then confirm visual inspection (I)." :
+               returnsStage == 2 ? "Connect and run the functional test (T)." :
+               returnsStage == 3 ? "Read PASS/FAIL, then choose the permitted disposition (1/2/3)." :
+               "Pick the same product (E), carry it to the selected colour-coded tote and place (E).");
+        GUI.Label(new Rect(26f,94f,570f,34f), immediateAction);
         GUI.Label(new Rect(26f,120f,570f,22f),
             "Outputs: RESTOCK / REWORK / RECYCLE. Failed or severely damaged products cannot be restocked.");
         GUI.Label(new Rect(26f,146f,570f,22f),
