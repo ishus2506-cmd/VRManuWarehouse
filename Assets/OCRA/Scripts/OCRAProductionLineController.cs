@@ -802,6 +802,30 @@ public class OCRAProductionLineController : MonoBehaviour
         CreateReturnsToteLabel("RECYCLE", new Vector3(-3.98f, 1.16f, -6.315f), recycleRed);
     }
 
+    void CreateReturnsToteLabel(string label, Vector3 position, Material plaqueMaterial)
+    {
+        string objectName = "RETURNS_TOTE_LABEL_" + label;
+        if (GameObject.Find(objectName) != null) return;
+
+        GameObject plaque = CreateLinePart(transform, objectName, position,
+            new Vector3(.34f, .075f, .018f), plaqueMaterial);
+
+        GameObject lettering = new GameObject(objectName + "_TEXT");
+        lettering.transform.SetParent(plaque.transform, false);
+        lettering.transform.localPosition = new Vector3(0f, 0f, -.0105f);
+        lettering.transform.localRotation = Quaternion.identity;
+        lettering.transform.localScale = Vector3.one;
+
+        TextMesh textMesh = lettering.AddComponent<TextMesh>();
+        textMesh.text = label;
+        textMesh.anchor = TextAnchor.MiddleCenter;
+        textMesh.alignment = TextAlignment.Center;
+        textMesh.fontSize = 48;
+        textMesh.characterSize = .012f;
+        textMesh.color = Color.white;
+        textMesh.richText = false;
+    }
+
     void BuildReworkDispositionBranch()
     {
         Material beltSurface = MakeMaterial("Rework disposition conveyor belt", new Color(.055f,.065f,.07f));
