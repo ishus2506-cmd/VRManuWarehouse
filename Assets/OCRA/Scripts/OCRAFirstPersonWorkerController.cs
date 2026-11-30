@@ -1,7 +1,7 @@
 using System.Collections;
 using UnityEngine;
 using UnityEngine.InputSystem;
-using UnityEngine.XR;
+// XR device types are fully qualified below to avoid InputSystem/XR namespace collisions.
 
 /// <summary>
 /// Desktop first-person rehearsal for the OCRA worker task, before Quest approval.
