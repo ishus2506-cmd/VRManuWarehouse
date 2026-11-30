@@ -960,10 +960,13 @@ public class OCRAProductionLineController : MonoBehaviour
         int index = returnsProductsCreated++;
         GameObject product = GameObject.CreatePrimitive(PrimitiveType.Cube);
         product.name = "RETURN_PRODUCT_" + (index + 1).ToString("00");
+        // Four 200 x 160 mm returned units are presented as a separated 2x2
+        // batch. 300 mm X pitch and 260 mm Z pitch leave 100 mm clear gaps,
+        // so two hands can reach opposing carton faces without colliding.
         product.transform.position = new Vector3(
-            -6.12f + (index % 2 == 0 ? -.105f : .105f),
+            -6.12f + (index % 2 == 0 ? -.15f : .15f),
             1.095f,
-            -7.0f + ((index / 2) % 2 == 0 ? -.085f : .085f));
+            -7.0f + ((index / 2) % 2 == 0 ? -.13f : .13f));
         product.transform.localScale = new Vector3(.20f,.12f,.16f);
         product.GetComponent<Renderer>().sharedMaterial = returnsProductMaterial;
         Rigidbody body = product.AddComponent<Rigidbody>();
@@ -986,14 +989,23 @@ public class OCRAProductionLineController : MonoBehaviour
     void CreateReturnsTote(string name, Vector3 floorCentre, Material material)
     {
         if (GameObject.Find(name) != null) return;
+        bool incoming = name == "RETURNS_INCOMING_TOTE";
+        float width = incoming ? .82f : .48f;
+        float depth = incoming ? .66f : .40f;
+        float wallHeight = incoming ? .08f : .24f;
+        float wallY = .03f + wallHeight * .5f;
+        float sideX = width * .5f - .02f;
+        float backZ = depth * .5f - .02f;
+        // Incoming tote is an open-top, low-sided presentation tray. The low
+        // sides retain cartons but do not block wrist/palm access to their faces.
         CreateLinePart(transform, name + "_FLOOR", floorCentre,
-            new Vector3(.48f,.06f,.40f), material);
-        CreateLinePart(transform, name + "_LEFT", floorCentre + new Vector3(-.22f,.12f,0),
-            new Vector3(.04f,.24f,.40f), material);
-        CreateLinePart(transform, name + "_RIGHT", floorCentre + new Vector3(.22f,.12f,0),
-            new Vector3(.04f,.24f,.40f), material);
-        CreateLinePart(transform, name + "_BACK", floorCentre + new Vector3(0,.12f,.18f),
-            new Vector3(.48f,.24f,.04f), material);
+            new Vector3(width,.06f,depth), material);
+        CreateLinePart(transform, name + "_LEFT", floorCentre + new Vector3(-sideX,wallY,0),
+            new Vector3(.04f,wallHeight,depth), material);
+        CreateLinePart(transform, name + "_RIGHT", floorCentre + new Vector3(sideX,wallY,0),
+            new Vector3(.04f,wallHeight,depth), material);
+        CreateLinePart(transform, name + "_BACK", floorCentre + new Vector3(0,wallY,backZ),
+            new Vector3(width,wallHeight,.04f), material);
     }
 
     public void RegisterReturnDisposition(OCRABox item, int disposition)
