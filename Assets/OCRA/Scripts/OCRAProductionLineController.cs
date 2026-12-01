@@ -94,6 +94,7 @@ public class OCRAProductionLineController : MonoBehaviour
         CacheConveyorRollers();
         SuppressWarehouseText();
         SuppressCalibrationClutter();
+        BuildOrderToteLabels();
         SeatThinFloorMarkings();
         BuildPhysicalOperatorPanel();
         RefreshStatusLamps();
