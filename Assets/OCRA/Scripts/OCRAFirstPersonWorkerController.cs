@@ -1319,15 +1319,42 @@ if (k.bKey.wasPressedThisFrame && returnsStage == 0 && heldBox != null)
         actionBusy = false;
     }
 
+    bool IsAtFunctionalTestDock()
+    {
+        GameObject connector = GameObject.Find("RETURNS_FUNCTION_TEST_CONNECTOR");
+        if (connector == null) return false;
+
+        Vector3 operatorPoint = workerCamera != null ? workerCamera.transform.position : transform.position;
+        float reach = 1.35f;
+        if (xrWasActive)
+        {
+            GetXRHandContactPose(true, out operatorPoint, out _);
+            reach = .70f;
+        }
+        return Vector3.Distance(operatorPoint, connector.transform.position) <= reach;
+    }
+
     IEnumerator RunFunctionalTest()
     {
         if (activeReturnItem == null || actionBusy) yield break;
+        if (!IsAtFunctionalTestDock())
+        {
+            Debug.Log(xrWasActive
+                ? "[Returns] Reach your left hand to the functional-test connector before starting the test."
+                : "[Returns] Move beside the functional-test connector before pressing T.", this);
+            yield break;
+        }
 
-        // The functional test is performed at the inspection station. Never
-        // animate or teleport the product to a hidden test point: the operator
-        // connects the test leads and observes the station result in place.
+        GameObject connector = GameObject.Find("RETURNS_FUNCTION_TEST_CONNECTOR");
+        Renderer connectorRenderer = connector != null ? connector.GetComponent<Renderer>() : null;
+        GameObject testStatus = GameObject.Find("RETURNS_TEST_STATUS_INDICATOR");
+        Renderer testStatusRenderer = testStatus != null ? testStatus.GetComponent<Renderer>() : null;
+
         actionBusy = true;
         workCycleRecorder?.RegisterPhase("FUNCTIONAL_TEST_CONNECT_AND_START");
+        if (connectorRenderer != null) connectorRenderer.material.color = new Color(.95f,.58f,.08f);
+        if (testStatusRenderer != null) testStatusRenderer.material.color = new Color(.95f,.58f,.08f);
+
         Rigidbody body = activeReturnItem.GetComponent<Rigidbody>();
         if (body != null)
         {
@@ -1336,11 +1363,12 @@ if (k.bKey.wasPressedThisFrame && returnsStage == 0 && heldBox != null)
                 body.linearVelocity = Vector3.zero;
                 body.angularVelocity = Vector3.zero;
             }
+            body.constraints = RigidbodyConstraints.FreezeAll;
             body.isKinematic = true;
         }
 
-        // Allow the station's test cycle to complete while the returned product
-        // remains visibly supported on the inspection surface.
+        // Keep the product supported on the scale while the test dock completes
+        // its cycle. The result is displayed on the physical pass/fail indicators.
         yield return new WaitForSeconds(1.0f);
 
         if (activeReturnItem == null)
@@ -1354,17 +1382,19 @@ if (k.bKey.wasPressedThisFrame && returnsStage == 0 && heldBox != null)
         GameObject failLamp = GameObject.Find("RETURNS_TEST_FAIL_INDICATOR");
         if (passLamp != null) passLamp.SetActive(activeReturnItem.functionalTestPass);
         if (failLamp != null) failLamp.SetActive(!activeReturnItem.functionalTestPass);
-        GameObject testStatus = GameObject.Find("RETURNS_TEST_STATUS_INDICATOR");
-        Renderer testStatusRenderer = testStatus != null ? testStatus.GetComponent<Renderer>() : null;
+        if (connectorRenderer != null)
+            connectorRenderer.material.color = activeReturnItem.functionalTestPass
+                ? new Color(.08f,.65f,.22f) : new Color(.82f,.06f,.025f);
         if (testStatusRenderer != null)
             testStatusRenderer.material.color = activeReturnItem.functionalTestPass
                 ? new Color(.08f,.85f,.24f) : new Color(.9f,.06f,.025f);
+
         returnsStage = 3;
         workCycleRecorder?.RegisterPhase(activeReturnItem.functionalTestPass
             ? "FUNCTIONAL_TEST_PASS" : "FUNCTIONAL_TEST_FAIL");
         Debug.Log("[Returns] Functional test " +
             (activeReturnItem.functionalTestPass ? "PASSED" : "FAILED") +
-            ". Complete surface cleaning and fresh-label/repackaging before disposition.", this);
+            ". Clean the surface, then apply a fresh security label before disposition.", this);
         actionBusy = false;
     }
 
