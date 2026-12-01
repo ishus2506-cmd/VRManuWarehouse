@@ -92,7 +92,6 @@ public class OCRAProductionLineController : MonoBehaviour
         CacheConveyorRollers();
         SuppressWarehouseText();
         SuppressCalibrationClutter();
-        BuildOrderToteLabels();
         SeatThinFloorMarkings();
         BuildPhysicalOperatorPanel();
         RefreshStatusLamps();
@@ -1477,54 +1476,6 @@ public class OCRAProductionLineController : MonoBehaviour
                 hide = true;
             if (hide) item.gameObject.SetActive(false);
         }
-    }
-
-    void BuildOrderToteLabels()
-    {
-        foreach (string cellName in new string[] { "PACK_CELL_A", "PACK_CELL_B" })
-        {
-            GameObject cellObject = GameObject.Find(cellName);
-            if (cellObject == null) continue;
-            Transform cell = cellObject.transform;
-            Transform source = FindChildByName(cell, "Infeed tote");
-            Transform destination = FindChildByName(cell, "Outfeed tote");
-            if (source != null)
-                CreateOrderLabel(cell, cellName + " source tote plaque", "SOURCE TOTE  |  4 x 5 kg CARTONS",
-                    source.localPosition + new Vector3(0f, .12f, -.44f),
-                    new Color(.18f, .27f, .34f));
-            if (destination != null)
-                CreateOrderLabel(cell, cellName + " customer order plaque", "OUTPUT TOTE  |  CONSOLIDATED ORDER",
-                    destination.localPosition + new Vector3(0f, .12f, -.44f),
-                    new Color(.08f, .38f, .20f));
-        }
-    }
-
-    void CreateOrderLabel(Transform parent, string objectName, string value,
-        Vector3 localPosition, Color plaqueColor)
-    {
-        GameObject plaque = GameObject.CreatePrimitive(PrimitiveType.Cube);
-        plaque.name = objectName;
-        plaque.transform.SetParent(parent, false);
-        plaque.transform.localPosition = localPosition;
-        plaque.transform.localScale = new Vector3(.78f, .18f, .035f);
-        plaque.transform.localRotation = Quaternion.identity;
-        Collider plaqueCollider = plaque.GetComponent<Collider>();
-        if (plaqueCollider != null) plaqueCollider.enabled = false;
-        Renderer plaqueRenderer = plaque.GetComponent<Renderer>();
-        if (plaqueRenderer != null)
-            plaqueRenderer.sharedMaterial = MakeMaterial(objectName + " material", plaqueColor);
-
-        GameObject labelObject = new GameObject(objectName + " text");
-        labelObject.transform.SetParent(parent, false);
-        labelObject.transform.localPosition = localPosition + new Vector3(0f, 0f, -.021f);
-        labelObject.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
-        TextMesh label = labelObject.AddComponent<TextMesh>();
-        label.text = value;
-        label.fontSize = 36;
-        label.characterSize = .006f;
-        label.anchor = TextAnchor.MiddleCenter;
-        label.alignment = TextAlignment.Center;
-        label.color = Color.white;
     }
 
     // A compact, text-free 3D operator station. Its controls are physical colliders,
