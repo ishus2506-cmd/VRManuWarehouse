@@ -1036,12 +1036,7 @@ OCRABox inspected = heldBox;
         yield return MoveHandsToWorldBox(candidate, reachDuration);
 
         // Close only after both palms reach the opposing carton faces.
-        SetFingerCurl(true, .35f);
-        yield return new WaitForSeconds(.06f);
-        SetFingerCurl(true, .72f);
-        yield return new WaitForSeconds(.06f);
-        SetFingerCurl(true, 1f);
-
+        // MoveHandsToWorldBox closes the fingers only after palm contact.
         heldBox = candidate;
         heldBody = candidate.GetComponent<Rigidbody>();
         heldBoxRotationOffset = Quaternion.Inverse(
@@ -1279,12 +1274,22 @@ OCRABox inspected = heldBox;
             float e = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(t));
             leftGlove.SetPositionAndRotation(Vector3.Lerp(startL, targetL, e), Quaternion.Slerp(startRotL, rotL, e));
             rightGlove.SetPositionAndRotation(Vector3.Lerp(startR, targetR, e), Quaternion.Slerp(startRotR, rotR, e));
-            SetFingerCurl(true, Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(.45f, 1f, e)));
+            // Keep the fingers relaxed throughout the reach; close only once
+            // both palms have arrived at the carton side faces.
+            SetFingerCurl(false, 0f);
             UpdateArmGeometry();
             yield return null;
         }
         leftGlove.SetPositionAndRotation(targetL, rotL);
         rightGlove.SetPositionAndRotation(targetR, rotR);
+        float closeT = 0f;
+        while (closeT < 1f)
+        {
+            closeT += Time.deltaTime / .22f;
+            SetFingerCurl(true, Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(closeT)));
+            UpdateArmGeometry();
+            yield return null;
+        }
     }
 
     void GetSideGripPose(OCRABox box, bool left, out Vector3 position, out Quaternion rotation)
