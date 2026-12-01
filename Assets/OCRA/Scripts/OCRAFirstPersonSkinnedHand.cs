@@ -72,6 +72,33 @@ public sealed class OCRAFirstPersonSkinnedHand : MonoBehaviour
         return joints.TryGetValue(XRHandJointID.Wrist, out Transform wrist) ? wrist : null;
     }
 
+    /// <summary>
+    /// Rotation that converts this imported skeleton's wrist basis into the
+    /// desktop grip basis: +Y along the fingers and +Z out through the palm.
+    /// The XR Hands sample FBX wrist axes are not guaranteed to match that
+    /// convention, so applying grip rotations without this correction makes
+    /// the two hands meet palm-to-palm instead of wrapping opposite carton faces.
+    /// </summary>
+    public Quaternion GetDesktopPalmFrameCorrection()
+    {
+        if (!joints.TryGetValue(XRHandJointID.Wrist, out Transform wrist) ||
+            !joints.TryGetValue(XRHandJointID.MiddleProximal, out Transform middle) ||
+            !joints.TryGetValue(XRHandJointID.IndexProximal, out Transform index) ||
+            !joints.TryGetValue(XRHandJointID.LittleProximal, out Transform little))
+            return Quaternion.identity;
+
+        Vector3 fingerAxis = wrist.InverseTransformDirection(middle.position - wrist.position).normalized;
+        Vector3 acrossAxis = wrist.InverseTransformDirection(
+            (leftHand ? index.position - little.position : little.position - index.position)).normalized;
+        if (fingerAxis.sqrMagnitude < .5f || acrossAxis.sqrMagnitude < .5f)
+            return Quaternion.identity;
+
+        Vector3 palmNormal = Vector3.Cross(acrossAxis, fingerAxis).normalized;
+        if (palmNormal.sqrMagnitude < .5f) return Quaternion.identity;
+        Quaternion anatomicalFrame = Quaternion.LookRotation(palmNormal, fingerAxis);
+        return Quaternion.Inverse(anatomicalFrame);
+    }
+
     public void SetGrip(float value)
     {
         targetGrip = Mathf.Clamp01(value);
