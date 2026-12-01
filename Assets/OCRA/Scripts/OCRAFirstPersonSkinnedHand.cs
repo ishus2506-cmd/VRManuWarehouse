@@ -81,7 +81,7 @@ public sealed class OCRAFirstPersonSkinnedHand : MonoBehaviour
 
         CacheAnatomicalBendAxes();
         ApplyGrip(0f);
-        return bendAxes.Count == 15;
+        return bendAxes.Count >= 12;
     }
 
     void CacheAnatomicalBendAxes()
