@@ -17,7 +17,7 @@ public class OCRAProductionLineController : MonoBehaviour
     [Min(0f)] public float rollerDegreesPerSecond = 420f;
     [Min(0.005f)] public float rollerRadiusMeters = 0.0375f;
     [Min(0.5f)] public float operatorFeedSpeed = 0.45f;
-    [Min(2)] public int itemsPerConsolidatedOrder = 2;
+    [Min(4)] public int itemsPerConsolidatedOrder = 4;
 
 
     [Header("Conveyor datum")]
@@ -36,7 +36,6 @@ public class OCRAProductionLineController : MonoBehaviour
     public int rejectedCount;
     public int reworkCount;
     public int inTransitCount;
-    public int commissioningTestCount;
 
     class Carton
     {
@@ -45,22 +44,15 @@ public class OCRAProductionLineController : MonoBehaviour
         public int next;
         public bool reject;
         public bool inspected;
-        public bool commissioningTest;
-        public int disposition = -1;
         public bool collisionWarningLogged;
     }
 
     readonly List<Carton> cartons = new List<Carton>();
     readonly Queue<bool> completedOrderQueue = new Queue<bool>();
-    readonly Queue<bool> commissioningTestQueue = new Queue<bool>();
     readonly Dictionary<EntityId, int> workcellOrderCounts = new Dictionary<EntityId, int>();
     readonly Dictionary<EntityId, int> workcellOrderCycles = new Dictionary<EntityId, int>();
     readonly List<Transform> conveyorRollers = new List<Transform>();
     Material cartonMaterial;
-    Material returnsProductMaterial;
-    Material stainlessMaterialForReturns;
-    int returnsProductsCreated;
-    const int MaxReturnsProductsPerSession = 24;
     Material passMaterial;
     Material reworkMaterial;
     Material rejectMaterial;
@@ -81,10 +73,9 @@ public class OCRAProductionLineController : MonoBehaviour
         lineRunning = false;
         nextAutoSpawn = Time.time;
         EnsureDesktopWorkerController();
-        ConfigureReturnsWorkcell();
+        ConfigurePackingWorkcells();
         RepairGreenPedestrianSpine();
         RepairWorkcellFixtures();
-        RepairInspectionFixtures();
         RepairConveyorBufferTotes();
         RepairAccessGate();
 
@@ -177,18 +168,12 @@ public class OCRAProductionLineController : MonoBehaviour
         // Real parcels enter only after manual order consolidation. A separate,
         // clearly identified commissioning feed is available to verify the full belt
         // route when no customer order is waiting.
-        if (lineRunning && !emergencyStopped &&
-            (completedOrderQueue.Count > 0 || commissioningTestQueue.Count > 0) &&
+        // P only starts/stops the belt. A parcel is released only after the worker
+        // has physically transferred all four cartons into the open output tote.
+        if (lineRunning && !emergencyStopped && completedOrderQueue.Count > 0 &&
             Time.time >= nextAutoSpawn)
         {
-            // Commissioning test cartons use the full visible conveyor route.
-            // Real customer parcels are released only after the worker consolidates
-            // all SKU lines for that order at the packing cell.
-            if (completedOrderQueue.Count > 0)
-                SpawnCompletedOrderParcel(completedOrderQueue.Dequeue());
-            else
-                SpawnConveyorTestCarton(commissioningTestQueue.Dequeue());
-
+            SpawnCompletedOrderParcel(completedOrderQueue.Dequeue());
             nextAutoSpawn = Time.time + spawnInterval;
         }
 
@@ -305,25 +290,14 @@ public class OCRAProductionLineController : MonoBehaviour
         if (emergencyStopped) return;
         lineRunning = true;
 
-        // START only runs the belt. It never invents or injects products.
-        // Products enter only after the worker completes a returns disposition,
-        // or when the operator explicitly requests a commissioning carton.
+        // START only runs the belt. A completed parcel is queued only after
+        // four 5 kg cartons have been consolidated into the open output tote.
         nextAutoSpawn = Time.time;
     }
 
     public void StopLine() { lineRunning = false; }
     public void TriggerEmergencyStop() { emergencyStopped = true; lineRunning = false; }
     public void ResetEmergencyStop() { emergencyStopped = false; lineRunning = false; }
-
-    // Explicit commissioning feed: proves the entire physical conveyor route is
-    // moving without pretending that a test carton is a manually consolidated order.
-    public void QueueConveyorTestCarton(bool reject = false)
-    {
-        commissioningTestQueue.Enqueue(reject);
-        if (lineRunning && !emergencyStopped && commissioningTestQueue.Count == 1)
-            nextAutoSpawn = Time.time;
-        Debug.Log("[Conveyor commissioning] Test carton queued. Start the line to run it.", this);
-    }
 
     // Called only after a complete order has been manually consolidated into the
     // output tote. The next available parcel enters the conveyor when the belt runs.
@@ -348,8 +322,8 @@ public class OCRAProductionLineController : MonoBehaviour
         if (lineRunning && !emergencyStopped && completedOrderQueue.Count == 1)
             nextAutoSpawn = Time.time;
 
-        // One outbound parcel is released only after every distinct SKU line for
-        // this customer order has been transferred into its matching order tote.
+        // One outbound parcel is released only after all four 5 kg cartons have
+        // been transferred from the source tote into the open output tote.
         int completedCycle;
         workcellOrderCycles.TryGetValue(key, out completedCycle);
         workcellOrderCycles[key] = completedCycle + 1;
@@ -546,7 +520,7 @@ public class OCRAProductionLineController : MonoBehaviour
         OCRABox template = existing.Length > 0 ? existing[0] : null;
         if (template == null) return;
 
-        // Remove previously generated runtime stock before creating a two-item batch.
+        // Remove previously generated runtime stock before creating the four-carton batch.
         foreach (OCRABox box in existing)
         {
             if (box != template && box.name.StartsWith("ORDER_ITEM_RUNTIME_"))
@@ -1595,7 +1569,6 @@ public class OCRAProductionLineController : MonoBehaviour
         Material stopMat = MakeMaterial("Operator amber pushbutton", new Color(.95f, .56f, .04f));
         Material emergencyMat = MakeMaterial("Operator red mushroom button", new Color(.82f, .035f, .025f));
         Material resetMat = MakeMaterial("Operator blue pushbutton", new Color(.035f, .24f, .82f));
-        Material testFeedMat = MakeMaterial("Operator test feed pushbutton", new Color(.08f, .62f, .72f));
 
         lampGreen = MakeMaterial("Stack light running green", new Color(.035f, .24f, .055f));
         lampAmber = MakeMaterial("Stack light stopped amber", new Color(.24f, .12f, .015f));
@@ -1610,13 +1583,11 @@ public class OCRAProductionLineController : MonoBehaviour
         MakePhysicalButton("OCRA_BUTTON_STOP", new Vector3(0f, .22f, -.09f), stopMat, .16f);
         MakePhysicalButton("OCRA_BUTTON_ESTOP", new Vector3(.43f, .22f, -.10f), emergencyMat, .21f);
         MakePhysicalButton("OCRA_BUTTON_RESET", new Vector3(-.42f, -.22f, -.09f), resetMat, .14f);
-        MakePhysicalButton("OCRA_BUTTON_TEST_FEED", new Vector3(0f, -.22f, -.09f), testFeedMat, .14f);
 
         MakePanelLabel("START", new Vector3(-.42f, .405f, -.061f));
         MakePanelLabel("STOP", new Vector3(0f, .405f, -.061f));
         MakePanelLabel("E-STOP", new Vector3(.43f, .405f, -.061f));
         MakePanelLabel("RESET", new Vector3(-.42f, -.405f, -.061f));
-        MakePanelLabel("TEST FEED", new Vector3(0f, -.405f, -.061f));
 
         MakePanelPart("Status tower stem", new Vector3(.80f, .02f, .02f), new Vector3(.055f, .56f, .055f), panelMat);
         runningLamp = MakeLamp("Status running lamp", new Vector3(.80f, .25f, -.045f));
@@ -1713,9 +1684,6 @@ public class OCRAProductionLineController : MonoBehaviour
             if (keyboard.f8Key.wasPressedThisFrame) TriggerEmergencyStop();
             if (keyboard.f9Key.wasPressedThisFrame) ResetEmergencyStop();
 
-            // F10 feeds one explicit commissioning carton. T is reserved for
-            // the worker's manual returned-product functional test.
-            if (keyboard.f10Key.wasPressedThisFrame) QueueConveyorTestCarton();
         }
 
         Mouse mouse = Mouse.current;
@@ -1738,7 +1706,6 @@ public class OCRAProductionLineController : MonoBehaviour
             case "OCRA_BUTTON_STOP": StopLine(); break;
             case "OCRA_BUTTON_ESTOP": TriggerEmergencyStop(); break;
             case "OCRA_BUTTON_RESET": ResetEmergencyStop(); break;
-            case "OCRA_BUTTON_TEST_FEED": QueueConveyorTestCarton(); break;
             default: return;
         }
 
