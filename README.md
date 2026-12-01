@@ -11,15 +11,15 @@ This is a separate project. It does not import, reference, or modify any previou
 3. Open the project and run **OCRA Lab → Build NEW Manufacturing Warehouse**.
 4. The builder creates `Assets/OCRA/Scenes/OCRA_Manufacturing_Warehouse.unity` and adds it to Build Settings.
 
-The generated facility is a detailed, modular industrial environment: insulated hall, steel portal structure, high-bay pallet racking, pallet loads, powered conveyor, roller section, manual packing cell, infeed/outfeed stands, adjustable lift table, guarded transfer area, pedestrian lane, safety signs, emergency stops and industrial lighting. It intentionally contains **no forklift**.
+The generated facility is a detailed, modular industrial environment: insulated hall, steel portal structure, high-bay pallet racking, pallet loads, powered conveyor and roller transfers, a compact returned-product inspection workstation, incoming and disposition totes, test and reconditioning tools, guarded transfer area, pedestrian lane, safety equipment and industrial lighting. The active runtime disables the unrelated legacy packing cells and configures the returns workstation. It intentionally contains **no forklift**.
 
 ## Important engineering status
-The scene geometry is a first-pass engineering reconstruction, not a surveyed copy of a named factory. The current 36 m × 24 m hall, 7.6 m clear structure, 5.6 m rack height, 900 mm bench and 5 kg test carton are explicit modelling assumptions / task settings. They are not claimed to be measurements from the Marposs video or any other video. Replace them with measured dimensions if a site drawing or calibrated video measurement becomes available.
+The scene geometry is a first-pass engineering reconstruction, not a surveyed copy of a named factory. The current 42 m × 30 m hall, 9 m structural height, rack dimensions, 900 mm bench and 1.2 kg returned-product test item are explicit modelling assumptions / task settings. They are not claimed to be measurements from the Marposs video or any other video. Replace them with measured dimensions if a site drawing or calibrated video measurement becomes available.
 
 The 5 kg value is the experimental load selected for the task. It is not an OCRA pass/fail threshold. OCRA requires exposure data including technical actions, frequency, force, awkward postures, recovery, duration and relevant additional factors. This project records pick/grip and release/place events as a data-capture starting point; it does **not** calculate a validated OCRA score yet.
 
 ## Quest / tracking status
-The project includes Unity XR Hands 1.9.0. On editor load, the hand importer copies the package's rigged left/right skinned hand prefabs into Resources. Desktop rehearsal uses those anatomical meshes for the reach, finger closure, carry and release animation. Quest uses the tracked hand-joint poses when available, with controller grip input as a fallback. The active consolidation interaction accepts a carton only from the packing-cell source stock and permits release only inside the open output tote.
+The project includes Unity XR Hands 1.9.0. On editor load, the hand importer copies the package's rigged left/right skinned hand prefabs into Resources. Desktop rehearsal uses those anatomical meshes for open-hand reach, progressive finger closure, carry and controlled placement. Quest uses tracked hand-joint poses when available, with controller grip input as a fallback. Quest carrying supports a bilateral palm grip and rebases to the remaining hand if one grip opens. Returned products remain supported on the inspection scale and are not released as free-falling objects.
 
 The XR hand path and the desktop animation are source-implemented but still require Play Mode and physical Quest verification. Quest hand tracking is not full-body motion capture; the external lab tracker still needs its vendor stream and coordinate-frame calibration.
 
@@ -32,35 +32,51 @@ Before Quest testing:
 
 Package resolution, compilation, headset deployment, controller/hand tracking and passthrough must be tested in the target Unity installation and on the actual Quest hardware. No successful build or headset test is claimed by this generated source bundle.
 
-## Current manual OCRA task: four-carton order consolidation
+## Current manual OCRA task: returned-product inspection and disposition
 
-The active worker task is a repeatable manual order-consolidation cycle. The two packing cells each use one open source tote and one open output tote.
+The active task is a complete returned-product handling cycle. The operator processes one returned electrical/electromechanical product at a time; the next product is presented after the previous product has been assigned a disposition.
 
-### One order cycle
-1. Four distinct 5 kg cartons are staged, separated, inside the open source tote.
-2. The worker reaches into the source tote and picks the cartons one at a time using a bilateral side power-grip.
-3. Each carton is lifted clear of the tote, carried to the output tote, moved above its open top, and lowered into an available slot.
-4. The carton is released only after it is supported inside the output tote. The four cartons remain visible there while the conveyor is stopped.
-5. Only after all four cartons have been consolidated is one completed outbound parcel queued.
-6. When the conveyor is started, that one parcel is released onto the existing conveyor route. The source tote is replenished for the next order only when the completed parcel is actually dispatched.
+### One return cycle
+1. Pick one returned product from the blue incoming tote.
+2. Present its top barcode label over the compact blue scanner window and scan it before inspection.
+3. Carry the product to the weighing scale and place it under controlled lowering. The scale supports the product; it must not be dropped.
+4. Rotate the product to inspect its sides and surfaces, then confirm the visual inspection.
+5. Run the functional test at the test dock and observe the pass/fail indicator.
+6. Clean the surface and remove the old label, then apply the fresh security label and complete repackaging.
+7. Select the correct disposition: restock, rework or recycle. Failed or severely damaged products cannot be restocked; severe damage is routed to recycling.
+8. Pick the reconditioned product and place it into its matching output tote. The conveyor then carries it through the transfer and inspection route to the selected downstream destination.
 
-The task does not include returns inspection, functional testing, disposition selection, or a barcode-scan step.
+Barcode scanning is a required step before placing the incoming product on the inspection scale. The conveyor does not invent or inject products: it runs only when started, and a processed product enters the route after its disposition is completed.
 
-### Controls
+### Desktop controls
 - **WASD:** walk
 - **Mouse:** look
 - **Left Shift:** slow/precise walk
 - **C:** crouch
-- **E:** pick or place the carton in desktop Game view
-- **P:** start/stop the conveyor only; it does not spawn or inject cartons
+- **E:** pick or controlled place
+- **B:** scan the barcode while holding the incoming product over the scanner window
+- **R:** rotate the product for visual inspection
+- **I:** confirm visual inspection after rotating the product
+- **T:** run the functional test
+- **H:** clean the product surface
+- **J:** apply the fresh label / complete repackaging
+- **1 / 2 / 3:** select restock / rework / recycle
+- **P:** start/stop the conveyor only
 - **O:** emergency stop
 - **L:** reset emergency stop
 - **Esc:** release/capture mouse
 
-Quest uses tracked hand grip to pick and release; the carton remains attached to the measured hand pose and may only be released when it is supported inside the open output tote.
+### Quest controls
+- **Grip / close fingers:** pick up the product; both hands can share the carry load.
+- **Open both hands:** release only when the product is supported on the inspection scale or inside the selected output tote.
+- **Right primary:** scan the barcode during intake; activate the cleaning and relabel actions during reconditioning.
+- **Right secondary:** confirm visual inspection after physically rotating the product.
+- **Left primary:** run the functional test; select recycle during disposition.
+- **Left trigger:** select restock.
+- **Left secondary:** select rework.
 
 ### OCRA data capture
-The work cycle records carton identity and 5 kg nominal mass, pick start, grip establishment, lift/transfer, placement and release, and cycle timing. Hand height and reach samples are recorded by the exposure monitor. These are experimental data-capture inputs, not a validated automatic OCRA Index. Force rating, recovery time, daily exposure duration and observed posture scoring still require a documented experimental protocol and calibrated motion-capture observations.
+The work cycle records returned-product identity and nominal mass, pick/grip, barcode scan, controlled placement, manual product reorientation, visual inspection, functional test, surface cleaning, relabelling/repackaging, disposition and final placement. Hand height and reach samples are recorded by the exposure monitor. These are experimental data-capture inputs, not a validated automatic OCRA Index. Force rating, recovery time, daily exposure duration and observed posture scoring still require a documented experimental protocol and calibrated motion-capture observations.
 
 ## Research/reference sources
 1. **Modula World — “Inside Marposs: Near-Zero Picking Errors with Modula” (14 Nov 2023).** Real Marposs facility in Bentivoglio, Italy; video description identifies Modula vertical lift modules, conveyor systems, Put-to-Light sorting, picking, checking, packing and shipping. Used as a visual/process reference for a real industrial intralogistics environment, not as a source of unreported dimensions or weights.  
