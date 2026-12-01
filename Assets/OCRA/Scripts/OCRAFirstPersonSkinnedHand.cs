@@ -72,6 +72,11 @@ public sealed class OCRAFirstPersonSkinnedHand : MonoBehaviour
         return joints.TryGetValue(XRHandJointID.Wrist, out Transform wrist) ? wrist : null;
     }
 
+    public Transform GetJointTransform(XRHandJointID jointId)
+    {
+        return joints.TryGetValue(jointId, out Transform joint) ? joint : null;
+    }
+
     /// <summary>
     /// Rotation that converts this imported skeleton's wrist basis into the
     /// desktop grip basis: +Y along the fingers and +Z out through the palm.
