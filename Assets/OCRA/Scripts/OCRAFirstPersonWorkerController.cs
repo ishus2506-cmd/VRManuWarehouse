@@ -1254,32 +1254,31 @@ OCRABox inspected = heldBox;
         }
     }
 
-    IEnumerator MoveHandsToWorldBox(OCRABox box, float duration)
+        IEnumerator MoveHandsToWorldBox(OCRABox box, float duration)
     {
         Vector3 startL = leftGlove.position;
         Vector3 startR = rightGlove.position;
         GetSideGripPose(box, true, out Vector3 targetL, out Quaternion rotL);
         GetSideGripPose(box, false, out Vector3 targetR, out Quaternion rotR);
-
         Quaternion startRotL = leftGlove.rotation;
         Quaternion startRotR = rightGlove.rotation;
-        // Keep the operator's viewpoint stable. The previous scripted camera
-        // lean moved the whole world while the hands were reaching, then restored
-        // only part of the view during later actions. Reach with the arms, not by
-        // translating the camera and making the carton appear to float.
+
+        // Reach with open, relaxed hands. Finger flexion starts only after both
+        // palms have arrived at the opposing carton faces.
         float t = 0f;
         while (t < 1f)
         {
             t += Time.deltaTime / Mathf.Max(.05f, duration * 1.35f);
             float e = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(t));
-            leftGlove.SetPositionAndRotation(Vector3.Lerp(startL, targetL, e), Quaternion.Slerp(startRotL, rotL, e));
-            rightGlove.SetPositionAndRotation(Vector3.Lerp(startR, targetR, e), Quaternion.Slerp(startRotR, rotR, e));
-            // Keep the fingers relaxed throughout the reach; close only once
-            // both palms have arrived at the carton side faces.
+            leftGlove.SetPositionAndRotation(Vector3.Lerp(startL, targetL, e),
+                Quaternion.Slerp(startRotL, rotL, e));
+            rightGlove.SetPositionAndRotation(Vector3.Lerp(startR, targetR, e),
+                Quaternion.Slerp(startRotR, rotR, e));
             SetFingerCurl(false, 0f);
             UpdateArmGeometry();
             yield return null;
         }
+
         leftGlove.SetPositionAndRotation(targetL, rotL);
         rightGlove.SetPositionAndRotation(targetR, rotR);
         float closeT = 0f;
