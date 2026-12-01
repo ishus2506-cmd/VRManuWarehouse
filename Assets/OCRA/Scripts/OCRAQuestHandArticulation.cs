@@ -36,6 +36,7 @@ public sealed class OCRAQuestHandArticulation : MonoBehaviour
     float smoothedGrip;
     Material gloveMaterial;
     Material seamMaterial;
+    OCRAFirstPersonSkinnedHand skinnedHand;
 
     void Awake()
     {
@@ -60,6 +61,7 @@ public sealed class OCRAQuestHandArticulation : MonoBehaviour
             if (gloveMaterial != null) Destroy(gloveMaterial);
             if (seamMaterial != null) Destroy(seamMaterial);
             visualRoot = null;
+            skinnedHand = null;
             palm = forearm = wristCuff = null;
             fingerRoots = new Transform[5];
             fingerJoints = new Transform[5][];
@@ -244,6 +246,12 @@ public sealed class OCRAQuestHandArticulation : MonoBehaviour
 
     void Update()
     {
+        if (skinnedHand != null)
+        {
+            grip = targetGrip;
+            skinnedHand.SetGrip(targetGrip);
+            return;
+        }
         smoothedGrip = Mathf.MoveTowards(smoothedGrip, targetGrip, Time.deltaTime * curlResponse);
         grip = smoothedGrip;
         ApplyCurl(smoothedGrip);
@@ -267,13 +275,9 @@ public sealed class OCRAQuestHandArticulation : MonoBehaviour
             color = new Color(.025f, .075f, .14f)
         };
 
-        // The serialized Quest hand anchors in the warehouse scene are scaled
-        // to 0.09 for the old controller proxy meshes. Parenting a metre-sized
-        // glove directly to that transform shrinks it to 9%: the visible result
-        // is the tiny floating hand in the Game view. Cancel only that inherited
-        // scale on a dedicated visual root; never change the tracked anchor.
-        // The tracking anchor is unit scale (QuestTrackingRig normalizes it).
-        // Keep the entire anatomical mesh in metres beneath a visual-only root.
+        // Keep the tracked controller anchor untouched. Its historical 0.09
+        // proxy scale is cancelled on this visual-only root so the anatomical
+        // hand mesh remains at human scale in metres.
         GameObject visualRootObject = new GameObject("OCRA_QUEST_HAND_VISUAL_ROOT");
         visualRoot = visualRootObject.transform;
         visualRoot.SetParent(transform, false);
@@ -284,10 +288,80 @@ public sealed class OCRAQuestHandArticulation : MonoBehaviour
             1f / Mathf.Max(.0001f, Mathf.Abs(inheritedScale.z)));
         visualRoot.localRotation = Quaternion.Euler(90f, 0f, 0f);
 
-        // Anatomical convention matches the desktop hand: palm lies in XY,
-        // four fingers extend +Y, and the gripping surface faces +Z.
-        // The visual root's wrist offset maps this onto the Quest controller
-        // pose (+Z toward the fingertips, -Z back toward the forearm).
+        // Controller-only Quest mode has no measured finger joints. Use the same
+        // rigged anatomical XR Hands mesh as desktop, driven by the controller's
+        // grip value, instead of drawing disconnected capsule phalanges.
+        string resourcePath = isLeftHand
+            ? "OCRA/Hands/Prefabs/Left Hand Tracking"
+            : "OCRA/Hands/Prefabs/Right Hand Tracking";
+        GameObject handPrefab = Resources.Load<GameObject>(resourcePath);
+        if (handPrefab != null)
+        {
+            GameObject riggedObject = Instantiate(handPrefab, visualRoot, false);
+            riggedObject.name = "OCRA_QUEST_SKINNED_HAND";
+            riggedObject.transform.localPosition = Vector3.zero;
+            riggedObject.transform.localRotation = Quaternion.identity;
+            riggedObject.transform.localScale = Vector3.one;
+            OCRAFirstPersonSkinnedHand rig = riggedObject.GetComponent<OCRAFirstPersonSkinnedHand>();
+            if (rig == null) rig = riggedObject.AddComponent<OCRAFirstPersonSkinnedHand>();
+            if (rig.Initialize(isLeftHand))
+            {
+                Transform wrist = rig.GetWristTransform();
+                if (wrist != null)
+                {
+                    Transform prefabRoot = riggedObject.transform;
+                    Vector3 wristInPrefab = prefabRoot.InverseTransformPoint(wrist.position);
+                    Quaternion wristRotationInPrefab = Quaternion.Inverse(prefabRoot.rotation) * wrist.rotation;
+                    riggedObject.transform.localRotation =
+                        rig.GetDesktopPalmFrameCorrection() * Quaternion.Inverse(wristRotationInPrefab);
+                    riggedObject.transform.localPosition =
+                        new Vector3(0f, -.066f, 0f) -
+                        riggedObject.transform.localRotation * wristInPrefab;
+
+                    skinnedHand = rig;
+                    palm = rig.GetJointTransform(UnityEngine.XR.Hands.XRHandJointID.Palm) ?? wrist;
+                    fingerTips = new Transform[]
+                    {
+                        rig.GetJointTransform(UnityEngine.XR.Hands.XRHandJointID.IndexTip) ??
+                            rig.GetJointTransform(UnityEngine.XR.Hands.XRHandJointID.IndexDistal),
+                        rig.GetJointTransform(UnityEngine.XR.Hands.XRHandJointID.MiddleTip) ??
+                            rig.GetJointTransform(UnityEngine.XR.Hands.XRHandJointID.MiddleDistal),
+                        rig.GetJointTransform(UnityEngine.XR.Hands.XRHandJointID.RingTip) ??
+                            rig.GetJointTransform(UnityEngine.XR.Hands.XRHandJointID.RingDistal),
+                        rig.GetJointTransform(UnityEngine.XR.Hands.XRHandJointID.LittleTip) ??
+                            rig.GetJointTransform(UnityEngine.XR.Hands.XRHandJointID.LittleDistal),
+                        rig.GetJointTransform(UnityEngine.XR.Hands.XRHandJointID.ThumbTip) ??
+                            rig.GetJointTransform(UnityEngine.XR.Hands.XRHandJointID.ThumbDistal)
+                    };
+                    fingerJoints = new Transform[][]
+                    {
+                        new Transform[] { rig.GetJointTransform(UnityEngine.XR.Hands.XRHandJointID.IndexProximal),
+                            rig.GetJointTransform(UnityEngine.XR.Hands.XRHandJointID.IndexIntermediate),
+                            rig.GetJointTransform(UnityEngine.XR.Hands.XRHandJointID.IndexDistal) },
+                        new Transform[] { rig.GetJointTransform(UnityEngine.XR.Hands.XRHandJointID.MiddleProximal),
+                            rig.GetJointTransform(UnityEngine.XR.Hands.XRHandJointID.MiddleIntermediate),
+                            rig.GetJointTransform(UnityEngine.XR.Hands.XRHandJointID.MiddleDistal) },
+                        new Transform[] { rig.GetJointTransform(UnityEngine.XR.Hands.XRHandJointID.RingProximal),
+                            rig.GetJointTransform(UnityEngine.XR.Hands.XRHandJointID.RingIntermediate),
+                            rig.GetJointTransform(UnityEngine.XR.Hands.XRHandJointID.RingDistal) },
+                        new Transform[] { rig.GetJointTransform(UnityEngine.XR.Hands.XRHandJointID.LittleProximal),
+                            rig.GetJointTransform(UnityEngine.XR.Hands.XRHandJointID.LittleIntermediate),
+                            rig.GetJointTransform(UnityEngine.XR.Hands.XRHandJointID.LittleDistal) },
+                        new Transform[] { rig.GetJointTransform(UnityEngine.XR.Hands.XRHandJointID.ThumbMetacarpal),
+                            rig.GetJointTransform(UnityEngine.XR.Hands.XRHandJointID.ThumbProximal),
+                            rig.GetJointTransform(UnityEngine.XR.Hands.XRHandJointID.ThumbDistal) }
+                    };
+                }
+            }
+
+            if (skinnedHand == null)
+            {
+                Destroy(riggedObject);
+                Debug.LogWarning("[OCRA Quest Hands] Rigged hand prefab could not be initialized; using the procedural compatibility fallback.", this);
+            }
+        }
+
+        // A slim PPE forearm sleeve and cuff connect the hand to the tracked wrist.
         GameObject sleeve = GameObject.CreatePrimitive(PrimitiveType.Capsule);
         sleeve.name = "OCRA_QUEST_FOREARM_SLEEVE";
         sleeve.transform.SetParent(visualRoot, false);
@@ -306,6 +380,10 @@ public sealed class OCRAQuestHandArticulation : MonoBehaviour
         SetVisual(cuff, seamMaterial);
         wristCuff = cuff.transform;
 
+        if (skinnedHand != null)
+            return;
+
+        // Fallback only for a missing or invalid XR Hands sample prefab.
         GameObject palmObject = GameObject.CreatePrimitive(PrimitiveType.Sphere);
         palmObject.name = "OCRA_QUEST_GLOVE_PALM";
         palmObject.transform.SetParent(visualRoot, false);
@@ -315,8 +393,6 @@ public sealed class OCRAQuestHandArticulation : MonoBehaviour
         SetVisual(palmObject, gloveMaterial);
         palm = palmObject.transform;
 
-        // Four adult-proportion fingers emerge from the distal palm edge.
-        // Their three separate phalanges curl toward the palm's +Z grip face.
         float[] x = { -.030f, -.010f, .010f, .030f };
         float[] lengths = { .067f, .075f, .073f, .064f };
         float[] splay = { -9f, -3f, 3f, 9f };
@@ -331,8 +407,6 @@ public sealed class OCRAQuestHandArticulation : MonoBehaviour
                 i == 0 ? .010f : .0085f, 3, i);
         }
 
-        // The thumb begins on the radial edge and opposes the index finger
-        // across the palm; its two joints flex independently.
         Transform thumb = new GameObject("OCRA_QUEST_THUMB").transform;
         thumb.SetParent(visualRoot, false);
         thumb.localPosition = new Vector3(isLeftHand ? -.040f : .040f, -.012f, 0f);
