@@ -1934,7 +1934,7 @@ returnsStage = 0;
     void CreateDesktopArms()
     {
         // Restrained industrial PPE palette: charcoal nitrile gloves and navy work sleeves.
-        sleeveMat = MakeMat("OCRA navy workwear", new Color(.20f, .25f, .30f));
+        sleeveMat = MakeMat("OCRA navy workwear", new Color(.10f, .14f, .20f));
         gloveMat = MakeMat("OCRA matte blue-grey nitrile glove", new Color(.12f, .16f, .19f));
         gloveDetailMat = MakeMat("OCRA matte glove grip coating", new Color(.045f, .060f, .070f));
         Transform root = workerCamera.transform;
@@ -1985,18 +1985,62 @@ returnsStage = 0;
 
     Transform CreateArm(string name, Transform parent, Vector3 shoulder)
     {
-        // A Unity capsule has rounded ends that extend beyond the wrist and
-        // shoulder anchors. In this first-person view those caps read as huge
-        // spherical joints and visibly detach from the glove. Use a straight
-        // sleeve segment; PositionArm sizes it to the exact endpoint distance.
-        GameObject g = GameObject.CreatePrimitive(PrimitiveType.Capsule);
-        g.name = name;
+        // A tapered cloth sleeve, wider at the elbow and narrower at the
+        // wrist. A primitive capsule reads as a rigid grey pole in first-person
+        // view and its rounded end visibly crowds the hand mesh.
+        GameObject g = new GameObject(name);
         g.transform.SetParent(parent, false);
-        RemoveCollider(g);
-        g.GetComponent<Renderer>().sharedMaterial = sleeveMat;
+        MeshFilter filter = g.AddComponent<MeshFilter>();
+        MeshRenderer renderer = g.AddComponent<MeshRenderer>();
+        filter.sharedMesh = CreateForearmSleeveMesh();
+        renderer.sharedMaterial = sleeveMat;
         g.transform.localPosition = shoulder;
-        g.transform.localScale = new Vector3(.032f,.12f,.032f);
+        g.transform.localScale = new Vector3(.032f, .12f, .032f);
         return g.transform;
+    }
+
+    static Mesh CreateForearmSleeveMesh()
+    {
+        const int sides = 16;
+        float[] ringY = { -1f, -.55f, .10f, .72f, 1f };
+        // Mesh radius is 0.5 at the elbow and 0.30 at the wrist;
+        // PositionArm applies the overall sleeve radius and exact length.
+        float[] ringRadius = { .50f, .48f, .41f, .34f, .30f };
+        Vector3[] vertices = new Vector3[ringY.Length * sides];
+        int[] triangles = new int[(ringY.Length - 1) * sides * 6];
+        for (int ring = 0; ring < ringY.Length; ring++)
+        {
+            for (int side = 0; side < sides; side++)
+            {
+                float angle = 2f * Mathf.PI * side / sides;
+                vertices[ring * sides + side] = new Vector3(
+                    Mathf.Cos(angle) * ringRadius[ring],
+                    ringY[ring],
+                    Mathf.Sin(angle) * ringRadius[ring]);
+            }
+        }
+
+        int t = 0;
+        for (int ring = 0; ring < ringY.Length - 1; ring++)
+        {
+            for (int side = 0; side < sides; side++)
+            {
+                int next = (side + 1) % sides;
+                int a = ring * sides + side;
+                int b = ring * sides + next;
+                int c = (ring + 1) * sides + side;
+                int d = (ring + 1) * sides + next;
+                triangles[t++] = a; triangles[t++] = c; triangles[t++] = b;
+                triangles[t++] = b; triangles[t++] = c; triangles[t++] = d;
+            }
+        }
+
+        Mesh mesh = new Mesh { name = "OCRA_Tapered_Forearm_Sleeve" };
+        mesh.vertices = vertices;
+        mesh.triangles = triangles;
+        mesh.RecalculateNormals();
+        mesh.RecalculateBounds();
+        return mesh;
     }
 
     Transform CreateGlove(string name, Transform parent, bool isLeft)
