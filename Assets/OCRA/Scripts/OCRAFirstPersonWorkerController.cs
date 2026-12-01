@@ -1365,15 +1365,23 @@ actionBusy = true;
         }
         if (heldBody != null)
         {
+            // The inspection scale is a fixed weighing surface. Releasing a
+            // parcel into a dynamic Rigidbody here lets tiny contact/penetration
+            // errors turn into a visible drop or bounce after the E animation.
+            // Keep it kinematic and collision-enabled while it is being
+            // inspected; RotateInspectionItem explicitly owns its pose too.
+            // Only the final disposition release (stage 5) enters the live
+            // gravity chute/conveyor system and becomes dynamic.
             heldBody.position = target;
             heldBody.rotation = endRot;
-            heldBody.isKinematic = false;
+            heldBody.linearVelocity = Vector3.zero;
+            heldBody.angularVelocity = Vector3.zero;
             heldBody.detectCollisions = true;
             heldBody.constraints = RigidbodyConstraints.FreezeRotationX |
                                    RigidbodyConstraints.FreezeRotationY |
                                    RigidbodyConstraints.FreezeRotationZ;
-            heldBody.linearVelocity = Vector3.zero;
-            heldBody.angularVelocity = Vector3.zero;
+            heldBody.isKinematic = returnsStage == 0;
+            Physics.SyncTransforms();
         }
         else
             placed.transform.rotation = endRot;
@@ -1382,8 +1390,22 @@ actionBusy = true;
         {
             heldBody.linearVelocity = Vector3.zero;
             heldBody.angularVelocity = Vector3.zero;
-            heldBody.isKinematic = false;
             heldBody.detectCollisions = true;
+            if (returnsStage == 0)
+            {
+                heldBody.isKinematic = true;
+                heldBody.constraints = RigidbodyConstraints.FreezeAll;
+            }
+            else
+            {
+                // The selected output tote feeds a real gravity chute. Re-enable
+                // dynamics only after the carton has been settled in that tote.
+                heldBody.isKinematic = false;
+                heldBody.constraints = RigidbodyConstraints.FreezeRotationX |
+                                       RigidbodyConstraints.FreezeRotationY |
+                                       RigidbodyConstraints.FreezeRotationZ;
+            }
+            Physics.SyncTransforms();
         }
         if (returnsStage == 0)
             actionRecorder?.RecordIntermediatePlace(placed,"PLACE_ON_INSPECTION_SURFACE");
