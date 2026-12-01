@@ -1269,7 +1269,6 @@ public class OCRAProductionLineController : MonoBehaviour
             next = 0,
             reject = disposition == 2,
             inspected = false,
-            commissioningTest = false,
             disposition = disposition
         });
         SpawnNextReturnProduct();
