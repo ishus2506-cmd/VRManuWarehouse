@@ -51,6 +51,7 @@ public class OCRAProductionLineController : MonoBehaviour
 
     readonly List<Carton> cartons = new List<Carton>();
     readonly Queue<bool> completedOrderQueue = new Queue<bool>();
+    readonly Queue<Transform> completedWorkcellQueue = new Queue<Transform>();
     readonly Dictionary<EntityId, int> workcellOrderCounts = new Dictionary<EntityId, int>();
     readonly Dictionary<EntityId, int> workcellOrderCycles = new Dictionary<EntityId, int>();
     readonly List<Transform> conveyorRollers = new List<Transform>();
@@ -180,6 +181,8 @@ public class OCRAProductionLineController : MonoBehaviour
             Time.time >= nextAutoSpawn)
         {
             SpawnCompletedOrderParcel(completedOrderQueue.Dequeue());
+            if (completedWorkcellQueue.Count > 0)
+                ReplenishWorkcellInventory(completedWorkcellQueue.Dequeue());
             nextAutoSpawn = Time.time + spawnInterval;
         }
 
@@ -325,6 +328,7 @@ public class OCRAProductionLineController : MonoBehaviour
 
         workcellOrderCounts[key] = 0;
         completedOrderQueue.Enqueue(false);
+        completedWorkcellQueue.Enqueue(workcell);
         if (lineRunning && !emergencyStopped && completedOrderQueue.Count == 1)
             nextAutoSpawn = Time.time;
 
@@ -333,7 +337,9 @@ public class OCRAProductionLineController : MonoBehaviour
         int completedCycle;
         workcellOrderCycles.TryGetValue(key, out completedCycle);
         workcellOrderCycles[key] = completedCycle + 1;
-        ReplenishWorkcellInventory(workcell);
+        // Keep the four cartons visible in the output tote while the belt is
+        // stopped. Replenish the source only when the completed parcel is
+        // actually released onto the conveyor.
     }
 
     void SpawnConveyorTestCarton(bool reject)
