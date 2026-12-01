@@ -79,6 +79,8 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
     bool xrLeftPrimaryWasPressed;
     bool xrLeftSecondaryWasPressed;
     Transform xrHoldingHand;
+    bool xrHoldingLeftHand;
+    bool xrBilateralGripActive;
     Quaternion inspectionGrabStartRotation = Quaternion.identity;
     Vector3 xrHoldLocalOffset;
     Quaternion xrHoldLocalRotation;
@@ -517,15 +519,9 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         UnityEngine.XR.InputDevice right = UnityEngine.XR.InputDevices.GetDeviceAtXRNode(UnityEngine.XR.XRNode.RightHand);
         UnityEngine.XR.InputDevice left = UnityEngine.XR.InputDevices.GetDeviceAtXRNode(UnityEngine.XR.XRNode.LeftHand);
 
-        // Initialize every feature result before the short-circuit device checks.
-        // This avoids definite-assignment errors when a controller is disconnected.
-        bool gripValue = false;
-        bool leftGripValue = false;
-        bool rightPrimaryValue = false;
-        bool rightSecondaryValue = false;
-        bool leftTriggerValue = false;
-        bool leftPrimaryValue = false;
-        bool leftSecondaryValue = false;
+        bool gripValue = false, leftGripValue = false;
+        bool rightPrimaryValue = false, rightSecondaryValue = false;
+        bool leftTriggerValue = false, leftPrimaryValue = false, leftSecondaryValue = false;
         float rightGripAxis = 0f, leftGripAxis = 0f;
         float rightTriggerAxis = 0f, leftTriggerAxis = 0f;
 
@@ -540,36 +536,31 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
             left.TryGetFeatureValue(UnityEngine.XR.CommonUsages.trigger, out leftTriggerAxis);
         }
 
-        // Bare-hand Quest mode has no controller grip axis. Use the actual
-        // thumb-to-index fingertip distance from XR Hands for pinch-to-grab.
+        // Controller grip axes and real tracked-finger power grips share the same
+        // thresholds, so controller and bare-hand Quest use one interaction path.
         rightGripAxis = Mathf.Max(rightGripAxis,
             OCRAQuestTrackedHandVisual.GetPinchAmount(false),
             OCRAQuestTrackedHandVisual.GetPowerGripAmount(false));
         leftGripAxis = Mathf.Max(leftGripAxis,
             OCRAQuestTrackedHandVisual.GetPinchAmount(true),
             OCRAQuestTrackedHandVisual.GetPowerGripAmount(true));
-        bool rightGripButton = right.isValid &&
-            right.TryGetFeatureValue(UnityEngine.XR.CommonUsages.gripButton, out gripValue) && gripValue;
-        bool leftGripButton = left.isValid &&
-            left.TryGetFeatureValue(UnityEngine.XR.CommonUsages.gripButton, out leftGripValue) && leftGripValue;
-        // Some Quest/OpenXR controller profiles expose only the analogue grip
-        // axis. Use the same press transition for either profile so the box
-        // cannot animate a fist without actually entering the grab state.
-        bool grip = rightGripButton || rightGripAxis >= .72f;
-        bool leftGrip = leftGripButton || leftGripAxis >= .72f;
+        bool grip = (right.isValid &&
+            right.TryGetFeatureValue(UnityEngine.XR.CommonUsages.gripButton, out gripValue) && gripValue) ||
+            rightGripAxis >= .72f;
+        bool leftGrip = (left.isValid &&
+            left.TryGetFeatureValue(UnityEngine.XR.CommonUsages.gripButton, out leftGripValue) && leftGripValue) ||
+            leftGripAxis >= .72f;
 
-        // Include the digital grip button as a fallback for controllers that do not
-        // report a useful analogue axis. The thumb trigger contributes a lighter curl.
         float rightCurl = Mathf.Clamp01(Mathf.Max(rightGripAxis, grip ? 1f : 0f, rightTriggerAxis * .72f));
         float leftCurl = Mathf.Clamp01(Mathf.Max(leftGripAxis, leftGrip ? 1f : 0f, leftTriggerAxis * .72f));
-        if (rightXRHandArticulation != null) rightXRHandArticulation.SetGrip(rightCurl);
-        if (leftXRHandArticulation != null) leftXRHandArticulation.SetGrip(leftCurl);
-        // Keep the Editor's visible preview gloves synchronized with Quest grip.
+        rightXRHandArticulation?.SetGrip(rightCurl);
+        leftXRHandArticulation?.SetGrip(leftCurl);
         if (Application.isEditor)
         {
             float previewCurl = Mathf.Max(leftCurl, rightCurl);
             SetFingerCurl(previewCurl > .01f, previewCurl);
         }
+
         bool rightPrimary = (right.isValid &&
             right.TryGetFeatureValue(UnityEngine.XR.CommonUsages.primaryButton, out rightPrimaryValue) && rightPrimaryValue) ||
             OCRAQuestTrackedHandVisual.GetPinchAmount(false, UnityEngine.XR.Hands.XRHandJointID.MiddleTip) >= .72f;
@@ -586,37 +577,52 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
             left.TryGetFeatureValue(UnityEngine.XR.CommonUsages.secondaryButton, out leftSecondaryValue) && leftSecondaryValue) ||
             OCRAQuestTrackedHandVisual.GetPinchAmount(true, UnityEngine.XR.Hands.XRHandJointID.RingTip) >= .72f;
 
-        if (grip && !xrRightGripWasPressed && !actionBusy &&
-            heldBox == null && (returnsStage == 0 || returnsStage == 1 ||
-                                returnsStage == 2 || returnsStage == 5))
+        if (heldBox == null && !actionBusy &&
+            (returnsStage == 0 || returnsStage == 1 || returnsStage == 2 || returnsStage == 5))
         {
-            // In inspection stages, the operator physically pinches and turns
-            // the returned item. Do not trigger an automatic scripted 90-degree
-            // animation: the tracked wrist and fingers must drive the product.
-            TryXRGrab(rightTrackedHand);
+            if (grip && !xrRightGripWasPressed)
+                TryXRGrab(rightTrackedHand);
+            else if (leftGrip && !xrLeftGripWasPressed)
+                TryXRGrab(leftTrackedHand);
         }
 
-        // A real hand releases by opening the grip. The old code waited for
-        // another squeeze edge, so the fingers opened while the carton stayed
-        // attached to the wrist. Only commit the release at a valid destination.
-        if (!grip && xrRightGripWasPressed && !actionBusy && heldBox != null)
+        if (heldBox != null && !actionBusy)
         {
-            if (returnsStage == 1 || returnsStage == 2)
-                CompleteXRInspectionRelease();
-            else
-                CompleteXRRelease();
-            if (heldBox != null)
+            // When the second palm reaches the carton and closes, transfer the
+            // carry reference to the midpoint between both hands. The box now
+            // follows the real two-hand span instead of being carried by one wrist.
+            if (grip && leftGrip && !xrBilateralGripActive)
+                TryBeginBilateralGrip();
+
+            // If either hand opens first, smoothly rebase the hold to the hand
+            // that remains closed. The carton never detaches during handoff.
+            if (xrBilateralGripActive && !grip && leftGrip)
+                RebaseXRHoldToHand(leftTrackedHand, true);
+            else if (xrBilateralGripActive && grip && !leftGrip)
+                RebaseXRHoldToHand(rightTrackedHand, false);
+            else if (!xrBilateralGripActive && xrHoldingLeftHand && grip && !leftGrip)
+                RebaseXRHoldToHand(rightTrackedHand, false);
+            else if (!xrBilateralGripActive && !xrHoldingLeftHand && !grip && leftGrip)
+                RebaseXRHoldToHand(leftTrackedHand, true);
+
+            bool released = !grip && !leftGrip &&
+                (xrRightGripWasPressed || xrLeftGripWasPressed);
+            if (released)
             {
-                // Keep a secure power grip if the destination check refuses
-                // the release; the carton remains supported instead of falling.
-                rightXRHandArticulation?.SetGrip(1f);
-                leftXRHandArticulation?.SetGrip(1f);
+                if (returnsStage == 1 || returnsStage == 2)
+                    CompleteXRInspectionRelease();
+                else
+                    CompleteXRRelease();
+
+                if (heldBox != null)
+                {
+                    rightXRHandArticulation?.SetGrip(1f);
+                    leftXRHandArticulation?.SetGrip(1f);
+                }
             }
         }
-        // Inspection rotation is measured from the real tracked wrist pose while
-        // the item is held. A button/pinch must never rotate the product for the user.
 
-        // Primary input scans the parcel once its barcode is presented to the window.
+        // Scan and reconditioning remain separate intentional actions.
         if (rightPrimary && !xrRightPrimaryWasPressed && !actionBusy &&
             returnsStage == 0 && heldBox != null && rightTrackedHand != null)
             TryRegisterBarcodeScan(rightTrackedHand.position, .70f);
@@ -642,11 +648,54 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         }
 
         xrRightGripWasPressed = grip;
+        xrLeftGripWasPressed = leftGrip;
         xrRightPrimaryWasPressed = rightPrimary;
         xrRightSecondaryWasPressed = rightSecondary;
         xrLeftTriggerWasPressed = leftTrigger;
         xrLeftPrimaryWasPressed = leftPrimary;
         xrLeftSecondaryWasPressed = leftSecondary;
+    }
+
+    void GetXRHandContactPose(bool left, out Vector3 position, out Quaternion rotation)
+    {
+        Transform hand = left ? leftTrackedHand : rightTrackedHand;
+        OCRAQuestTrackedHandVisual visual = left ? leftTrackedHandVisual : rightTrackedHandVisual;
+        position = hand != null ? hand.position : Vector3.zero;
+        rotation = hand != null ? hand.rotation : Quaternion.identity;
+        if (visual != null && visual.TryGetPalmPose(out Vector3 palmPosition, out Quaternion palmRotation))
+        {
+            position = palmPosition;
+            rotation = palmRotation;
+        }
+    }
+
+    void TryBeginBilateralGrip()
+    {
+        if (heldBox == null || leftTrackedHand == null || rightTrackedHand == null) return;
+        GetXRHandContactPose(true, out Vector3 leftPalm, out _);
+        GetXRHandContactPose(false, out Vector3 rightPalm, out Quaternion rightRotation);
+        Bounds bounds = GetBoxBounds(heldBox);
+        if (Vector3.Distance(bounds.ClosestPoint(leftPalm), leftPalm) > .20f ||
+            Vector3.Distance(bounds.ClosestPoint(rightPalm), rightPalm) > .20f)
+            return;
+
+        xrHoldingHand = rightTrackedHand;
+        xrHoldingLeftHand = false;
+        xrBilateralGripActive = true;
+        Vector3 palmMidpoint = (leftPalm + rightPalm) * .5f;
+        xrHoldLocalOffset = heldBox.transform.InverseTransformPoint(palmMidpoint);
+        xrHoldLocalRotation = Quaternion.Inverse(rightRotation) * heldBox.transform.rotation;
+    }
+
+    void RebaseXRHoldToHand(Transform hand, bool left)
+    {
+        if (heldBox == null || hand == null) return;
+        GetXRHandContactPose(left, out Vector3 contactPoint, out Quaternion contactRotation);
+        xrHoldingHand = hand;
+        xrHoldingLeftHand = left;
+        xrBilateralGripActive = false;
+        xrHoldLocalOffset = heldBox.transform.InverseTransformPoint(contactPoint);
+        xrHoldLocalRotation = Quaternion.Inverse(contactRotation) * heldBox.transform.rotation;
     }
 
     void TryRegisterBarcodeScan(Vector3 handPosition, float reach)
