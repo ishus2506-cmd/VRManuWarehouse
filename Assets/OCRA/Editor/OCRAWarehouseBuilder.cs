@@ -1009,6 +1009,7 @@ public static class OCRAWarehouseBuilder
         var controller = controls.AddComponent<OCRAProductionLineController>();
         controller.conveyorSpeed = .65f;
         controller.spawnInterval = 3.0f;
+        controller.itemsPerConsolidatedOrder = 4;
         // The runtime line starts stopped; the operator explicitly starts it
         // from the physical control station.
         controller.productCentreY = 1.02f;
