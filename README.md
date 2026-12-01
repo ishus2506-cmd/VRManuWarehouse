@@ -30,38 +30,35 @@ Before Quest testing:
 
 Package resolution, compilation, headset deployment, controller/hand tracking and passthrough must be tested in the target Unity installation and on the actual Quest hardware. No successful build or headset test is claimed by this generated source bundle.
 
-## Current manual OCRA task: returned-product inspection, functional test and disposition (2026)
+## Current manual OCRA task: four-carton order consolidation
 
-The previous two-item order-consolidation demonstration is no longer the active worker task. The runtime disables the two legacy packing cells and builds a returns-inspection station around the existing inspection bench.
+The active worker task is a repeatable manual order-consolidation cycle. The two packing cells each use one open source tote and one open output tote.
 
-The current task is a manual reverse-logistics operation, grounded in current returns-management practice:
+### One order cycle
+1. Four distinct 5 kg cartons are staged, separated, inside the open source tote.
+2. The worker reaches into the source tote and picks the cartons one at a time using a bilateral side power-grip.
+3. Each carton is lifted clear of the tote, carried to the output tote, moved above its open top, and lowered into an available slot.
+4. The carton is released only after it is supported inside the output tote. The four cartons remain visible there while the conveyor is stopped.
+5. Only after all four cartons have been consolidated is one completed outbound parcel queued.
+6. When the conveyor is started, that one parcel is released onto the existing conveyor route. The source tote is replenished for the next order only when the completed parcel is actually dispatched.
 
-1. Receive an individual returned electrical/electromechanical product from the incoming tote.
-2. Grasp and lift the product onto the inspection surface.
-3. Rotate the product manually and inspect its housing and visible condition; confirm the visual inspection.
-4. Connect/place the product on the functional-test fixture and run the simulated test.
-5. Read the pass/fail indicator and select a permitted disposition.
-6. Grasp the product again and place it into the corresponding restock, rework or recycle tote.
-7. The product transfers down a supported gravity chute onto a powered roller conveyor and enters the existing transfer / inspection / sortation route.
-8. The incoming tote replenishes from a finite 24-product study batch.
+The task does not include returns inspection, functional testing, disposition selection, or a barcode-scan step.
 
-**Controls:** WASD + mouse to move/look; E to pick/place; R to rotate the product; I to confirm visual inspection (at least one manual rotation is required); T to run the functional test; 1/2/3 to select restock/rework/recycle; P to start/stop the conveyor; O emergency stop; L reset; F10 queues an explicit conveyor commissioning carton. START does not inject a phantom carton.
+### Controls
+- **WASD:** walk
+- **Mouse:** look
+- **Left Shift:** slow/precise walk
+- **C:** crouch
+- **E:** pick or place the carton in desktop Game view
+- **P:** start/stop the conveyor only; it does not spawn or inject cartons
+- **O:** emergency stop
+- **L:** reset emergency stop
+- **Esc:** release/capture mouse
 
-**Quest controls:** right grip picks/places; right A rotates; right B confirms visual inspection; left A runs the functional test; left trigger selects restock; left B selects rework; left A (after releasing and pressing again after the test) selects recycle. The legacy unrestricted XR grab components are disabled so Quest interaction follows the same task states.
+Quest uses tracked hand grip to pick and release; the carton remains attached to the measured hand pose and may only be released when it is supported inside the open output tote.
 
-**Disposition rules in the study scenario:** a functional-test failure cannot be restocked; a product marked with severe damage must be recycled; other products may be restocked, reworked or recycled. The pass/fail and severe-damage flags are controlled experimental scenario inputs, not a claim about a real product's diagnosis.
-
-**OCRA data capture:** each product cycle logs reach/pick, bilateral grip, lift/transfer, inspection rotation, visual inspection confirmation, test connection, pass/fail, selected disposition, release and total cycle time. The exposure monitor samples both hands' height, horizontal reach, forward reach and lateral reach relative to the trunk/head proxy. The study mass is 1.2 kg per simulated product. This is a modelling parameter, not an OCRA threshold. The event and kinematic logs are inputs for assessment; the project does not claim to calculate a validated OCRA Index automatically. Force rating, recovery time, total daily duration and posture scoring still require documented experimental observation / calibrated motion capture.
-
-**Current-practice references (2026):**
-- **ASCM / APICS, CSCP 2026 Module 4 — Strategic Management of Resources**, section “Disposition of Returned Products”. The returned-product flow includes receipt, condition/defect assessment, repair/reuse decisions and disposition routes including return to stock, manufacturer, liquidation, donation, recycling or disposal.  
-  https://learnhrm.hclspdev.com/assets/ascm-common/files/cscp1/pdf/CSCP_2026_Mod4.pdf
-- **Opendock, “How a Reverse Logistics Warehouse Works” (10 June 2026).** Describes current returns-warehouse zones, inspection, disposition and routing to resale, refurbishment, vendor return, recycling, liquidation or disposal.  
-  https://blog.opendock.com/reverse-logistics-warehouse-operations
-- **FHI, “Designing Reverse Logistics Workflows That Don’t Disrupt Forward Fulfillment” (26 February 2026).** Discusses standard work for inspection/grading, disposition rules and defined hand-offs to inventory control.  
-  https://www.fhiworks.com/designing-reverse-logistics-workflows-that-dont-disrupt-forward-fulfillment/
-
-The older Galaxus 2024 order-consolidation video remains in the repository history as a previous reference, but it is not the task implemented by the current runtime controller.
+### OCRA data capture
+The work cycle records carton identity and 5 kg nominal mass, pick start, grip establishment, lift/transfer, placement and release, and cycle timing. Hand height and reach samples are recorded by the exposure monitor. These are experimental data-capture inputs, not a validated automatic OCRA Index. Force rating, recovery time, daily exposure duration and observed posture scoring still require a documented experimental protocol and calibrated motion-capture observations.
 
 ## Research/reference sources
 1. **Modula World — “Inside Marposs: Near-Zero Picking Errors with Modula” (14 Nov 2023).** Real Marposs facility in Bentivoglio, Italy; video description identifies Modula vertical lift modules, conveyor systems, Put-to-Light sorting, picking, checking, packing and shipping. Used as a visual/process reference for a real industrial intralogistics environment, not as a source of unreported dimensions or weights.  
