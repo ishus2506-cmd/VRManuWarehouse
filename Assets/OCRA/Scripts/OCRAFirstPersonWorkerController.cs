@@ -735,28 +735,70 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         GameObject tool = GameObject.Find(toolName);
         if (tool == null || Vector3.Distance(handPosition, tool.transform.position) > reach)
         {
-            Debug.Log("[Returns] Reach to the cleaning cloth first, then to the fresh-label dispenser.", this);
+            Debug.Log(reconditioningStep == 0
+                ? "[Returns] Reach to the cleaning cloth pad to clean the product."
+                : "[Returns] Reach to the fresh-label dispenser to relabel the product.", this);
             return;
         }
 
         if (reconditioningStep == 0)
         {
+            // Cleaning is visible: remove the scanned intake label and update
+            // the housing finish before the new security label is applied.
+            Transform oldLabel = activeReturnItem.transform.Find("RETURN_BARCODE_LABEL");
+            if (oldLabel != null) oldLabel.gameObject.SetActive(false);
+            Renderer productRenderer = activeReturnItem.GetComponent<Renderer>();
+            if (productRenderer != null)
+                productRenderer.material.color = new Color(.31f, .38f, .42f);
+
             reconditioningStep = 1;
-            GameObject cloth = GameObject.Find("RETURNS_CLEANING_CLOTH_PAD");
-            Renderer clothRenderer = cloth != null ? cloth.GetComponent<Renderer>() : null;
+            Renderer clothRenderer = tool.GetComponent<Renderer>();
             if (clothRenderer != null) clothRenderer.material.color = new Color(.12f,.62f,.34f);
             workCycleRecorder?.RegisterPhase("SURFACE_CLEANING_AND_OLD_LABEL_RESIDUE_REMOVAL");
-            Debug.Log("[Returns] Surface cleaned. Move to the fresh-label and repack station.", this);
+            Debug.Log("[Returns] Surface cleaned and old intake label removed. Reach to the fresh-label dispenser.", this);
             return;
         }
 
+        // Apply a new physical security label to the returned product, rather
+        // than merely changing the dispenser lamp or recording a button press.
+        ApplyFreshSecurityLabel(activeReturnItem);
         reconditioningStep = 2;
         returnsStage = 4;
         GameObject freshLabel = GameObject.Find("RETURNS_FRESH_LABEL_OUTPUT");
         Renderer labelRenderer = freshLabel != null ? freshLabel.GetComponent<Renderer>() : null;
         if (labelRenderer != null) labelRenderer.material.color = new Color(.92f,.92f,.78f);
         workCycleRecorder?.RegisterPhase("FRESH_SECURITY_LABEL_AND_REPACKAGING_COMPLETE");
-        Debug.Log("[Returns] Reconditioning complete. Select the appropriate physical disposition tote.", this);
+        Debug.Log("[Returns] Fresh security label applied. Select the appropriate physical disposition tote.", this);
+    }
+
+    void ApplyFreshSecurityLabel(OCRABox item)
+    {
+        if (item == null || item.transform.Find("RETURN_FRESH_SECURITY_LABEL") != null) return;
+        Material labelMaterial = MakeMat("Fresh returned-product security label", new Color(.94f,.94f,.90f));
+        Material inkMaterial = MakeMat("Fresh returned-product barcode ink", new Color(.025f,.025f,.025f));
+        GameObject label = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        label.name = "RETURN_FRESH_SECURITY_LABEL";
+        label.transform.SetParent(item.transform, false);
+        label.transform.localPosition = new Vector3(0f, .0615f, 0f);
+        label.transform.localRotation = Quaternion.identity;
+        label.transform.localScale = new Vector3(.135f, .002f, .070f);
+        label.GetComponent<Renderer>().sharedMaterial = labelMaterial;
+        Collider labelCollider = label.GetComponent<Collider>();
+        if (labelCollider != null) labelCollider.enabled = false;
+
+        for (int stripe = 0; stripe < 11; stripe++)
+        {
+            GameObject bar = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            bar.name = "RETURN_FRESH_SECURITY_BAR";
+            bar.transform.SetParent(label.transform, false);
+            float x = -.43f + stripe * .086f;
+            float width = stripe % 3 == 0 ? .045f : .022f;
+            bar.transform.localPosition = new Vector3(x, 1.1f, 0f);
+            bar.transform.localScale = new Vector3(width, .25f, .82f);
+            bar.GetComponent<Renderer>().sharedMaterial = inkMaterial;
+            Collider barCollider = bar.GetComponent<Collider>();
+            if (barCollider != null) barCollider.enabled = false;
+        }
     }
 
     void TryXRGrab(Transform hand)
