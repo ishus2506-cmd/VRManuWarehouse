@@ -36,7 +36,6 @@ public class OCRAProductionLineController : MonoBehaviour
     public int rejectedCount;
     public int reworkCount;
     public int inTransitCount;
-    public int commissioningTestCount;
 
     class Carton
     {
@@ -45,7 +44,6 @@ public class OCRAProductionLineController : MonoBehaviour
         public int next;
         public bool reject;
         public bool inspected;
-        public bool commissioningTest;
         public int disposition = -1;
         public bool collisionWarningLogged;
     }
@@ -278,9 +276,7 @@ public class OCRAProductionLineController : MonoBehaviour
                 }
                 if (c.next >= c.route.Count)
                 {
-                    if (c.commissioningTest)
-                        commissioningTestCount++;
-                    else if (c.disposition == 0)
+                    if (c.disposition == 0)
                         acceptedCount++;
                     else if (c.disposition == 1)
                         reworkCount++;
@@ -341,45 +337,6 @@ public class OCRAProductionLineController : MonoBehaviour
         // Keep the four cartons visible in the output tote while the belt is
         // stopped. Replenish the source only when the completed parcel is
         // actually released onto the conveyor.
-    }
-
-    void SpawnConveyorTestCarton(bool reject)
-    {
-        var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
-        go.name = reject ? "COMMISSIONING_TEST_CARTON_REJECT" : "COMMISSIONING_TEST_CARTON_PASS";
-        go.transform.position = startPoint;
-        go.transform.localScale = new Vector3(cartonLength, .35f, .34f);
-        go.GetComponent<Renderer>().sharedMaterial = cartonMaterial;
-        Collider collider = go.GetComponent<Collider>();
-        if (collider != null) collider.isTrigger = true;
-
-        // Full upstream-to-outbound route follows the builder's actual conveyor
-        // centreline: inbound X run, 90-degree transfer, pack-feed X run,
-        // pack merge Z run, X-ray inspection, then accepted/reject discharge.
-        var route = new List<Vector3>
-        {
-            new Vector3(-3f, productCentreY, -2.5f),
-            new Vector3(-3f, productCentreY, 3f),
-            new Vector3(9f, productCentreY, 3f),
-            new Vector3(9f, productCentreY, 6.1f),
-            xrayPoint,
-            new Vector3(14.5f, productCentreY, 6.1f)
-        };
-        if (reject)
-        {
-            route.Add(new Vector3(15.5f, productCentreY, 7.5f));
-            route.Add(rejectPoint);
-        }
-        else
-        {
-            route.Add(acceptedPoint);
-        }
-        cartons.Add(new Carton
-        {
-            go = go, route = route, next = 0, reject = reject,
-            commissioningTest = true
-        });
-        Debug.Log("[Conveyor commissioning] Test carton entered the full conveyor route.", this);
     }
 
     void SpawnCompletedOrderParcel(bool reject)
