@@ -2021,18 +2021,28 @@ returnsStage = 0;
                 Transform wrist = handRig.GetWristTransform();
                 if (wrist != null)
                 {
-                    // The sample prefab is wrist-rooted, while the desktop
-                    // interaction poses are defined at the palm centre. Build
-                    // a palm-centre pivot exactly 66 mm distal to the wrist,
-                    // retaining the real skinned mesh and skeleton underneath.
-                    Vector3 wristWorldPosition = wrist.position;
-                    Quaternion wristWorldRotation = wrist.rotation;
+                    // The XR Hands sample prefab is NOT rooted at its wrist:
+                    // its wrist joint is offset inside the prefab (the sample
+                    // places the tracked hand proxy at x=+/-0.2, z=0.5 and
+                    // rotates it -60 degrees). Parenting the prefab with
+                    // worldPositionStays=true preserves that proxy offset, so
+                    // the visible mesh floats near the camera centre while the
+                    // desktop palm pivot and forearm remain down at the wrists.
+                    //
+                    // Rebase the imported rig mathematically: after this, the
+                    // model's wrist joint is exactly 66 mm behind the palm
+                    // pivot and has the same orientation as the pivot. This
+                    // makes GetSideGripPose and UpdateOneArm share one frame.
+                    Vector3 wristLocalPosition = wrist.localPosition;
+                    Quaternion wristLocalRotation = wrist.localRotation;
                     GameObject palmPivot = new GameObject(name + "_PALM_PIVOT");
                     palmPivot.transform.SetParent(parent, false);
-                    palmPivot.transform.SetPositionAndRotation(
-                        wristWorldPosition + wristWorldRotation * Vector3.up * .066f,
-                        wristWorldRotation);
-                    riggedHand.transform.SetParent(palmPivot.transform, true);
+                    riggedHand.transform.SetParent(palmPivot.transform, false);
+                    riggedHand.transform.localScale = Vector3.one;
+                    riggedHand.transform.localRotation = Quaternion.Inverse(wristLocalRotation);
+                    riggedHand.transform.localPosition =
+                        new Vector3(0f, -.066f, 0f) -
+                        riggedHand.transform.localRotation * wristLocalPosition;
                     if (isLeft) leftDesktopHandRig = handRig;
                     else rightDesktopHandRig = handRig;
                     return palmPivot.transform;
