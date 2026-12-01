@@ -36,6 +36,7 @@ public class OCRAProductionLineController : MonoBehaviour
     public int rejectedCount;
     public int reworkCount;
     public int inTransitCount;
+    public int commissioningTestCount;
 
     class Carton
     {
@@ -44,6 +45,7 @@ public class OCRAProductionLineController : MonoBehaviour
         public int next;
         public bool reject;
         public bool inspected;
+        public bool commissioningTest;
         public bool collisionWarningLogged;
     }
 
@@ -53,6 +55,10 @@ public class OCRAProductionLineController : MonoBehaviour
     readonly Dictionary<EntityId, int> workcellOrderCycles = new Dictionary<EntityId, int>();
     readonly List<Transform> conveyorRollers = new List<Transform>();
     Material cartonMaterial;
+    Material returnsProductMaterial;
+    Material stainlessMaterialForReturns;
+    int returnsProductsCreated;
+    const int MaxReturnsProductsPerSession = 24;
     Material passMaterial;
     Material reworkMaterial;
     Material rejectMaterial;
