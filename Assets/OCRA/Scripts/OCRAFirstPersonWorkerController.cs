@@ -63,10 +63,10 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
     int completedOrdersThisSession;
     Transform leftArm, rightArm, leftUpperArm, rightUpperArm, leftElbow, rightElbow, leftGlove, rightGlove;
     OCRAQuestHandArticulation leftXRHandArticulation, rightXRHandArticulation;
+    OCRAFirstPersonSkinnedHand leftDesktopHandRig, rightDesktopHandRig;
     OCRAQuestTrackedHandVisual leftTrackedHandVisual, rightTrackedHandVisual;
     bool itemReorientedForTote;
-    int returnsStage; // 0 scan/incoming; 1 condition inspection; 2 inspected; 3 clean/relabel; 4 disposition; 5 carry to output
-    bool incomingBarcodeScanned;
+    int returnsStage; // 0 incoming parcel; 1 condition inspection; 2 inspected; 3 clean/relabel; 4 disposition; 5 carry to output
     OCRABox activeReturnItem;
     int selectedDisposition = -1;
     int inspectionRotations;
@@ -615,13 +615,12 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         // Inspection rotation is measured from the real tracked wrist pose while
         // the item is held. A button/pinch must never rotate the product for the user.
 
-        if (rightPrimary && !xrRightPrimaryWasPressed && !actionBusy)
-        {
-            if (returnsStage == 0 && !incomingBarcodeScanned && rightTrackedHand != null)
-                TryRegisterBarcodeScan(rightTrackedHand.position, .70f);
-            else if (returnsStage == 3 && rightTrackedHand != null)
-                TryReconditioningAction(rightTrackedHand.position, .70f);
-        }
+        // Reconditioning remains an explicit hand-reach action in stage 3.
+        // The obsolete barcode scan branch has been removed; stage 0 pickup
+        // proceeds directly without a scanner interaction.
+        if (rightPrimary && !xrRightPrimaryWasPressed && !actionBusy &&
+            returnsStage == 3 && rightTrackedHand != null)
+            TryReconditioningAction(rightTrackedHand.position, .70f);
         if (rightSecondary && !xrRightSecondaryWasPressed && !actionBusy && returnsStage == 1)
         {
             if (inspectionRotations > 0)
@@ -646,39 +645,6 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         xrLeftTriggerWasPressed = leftTrigger;
         xrLeftPrimaryWasPressed = leftPrimary;
         xrLeftSecondaryWasPressed = leftSecondary;
-    }
-
-    void TryRegisterBarcodeScan(Vector3 handPosition, float reach)
-    {
-        if (returnsStage != 0 || incomingBarcodeScanned) return;
-        if (heldBox == null)
-        {
-            Debug.Log("[Returns] Pick up one parcel from the blue INCOMING tote first. Keep holding it while scanning.", this);
-            return;
-        }
-
-        Transform label = heldBox.transform.Find("RETURN_BARCODE_LABEL");
-        GameObject scannerWindow = GameObject.Find("RETURNS_BARCODE_SCAN_WINDOW");
-        if (label == null || scannerWindow == null)
-        {
-            Debug.LogWarning("[Returns] The parcel barcode label or scanner window is missing from the workcell.", this);
-            return;
-        }
-
-        float labelDistance = Vector3.Distance(label.position, scannerWindow.transform.position);
-        float handDistance = Vector3.Distance(handPosition, scannerWindow.transform.position);
-        float labelFacing = Vector3.Dot(label.up.normalized, scannerWindow.transform.up.normalized);
-        if (labelDistance > .28f || handDistance > reach || labelFacing < .65f)
-        {
-            Debug.Log("[Returns] Hold the parcel with its top barcode facing upward, directly over the blue scanner window, then scan.", this);
-            return;
-        }
-
-        incomingBarcodeScanned = true;
-        Renderer scanRenderer = scannerWindow.GetComponent<Renderer>();
-        if (scanRenderer != null) scanRenderer.material.color = new Color(.08f,.9f,.22f);
-        workCycleRecorder?.RegisterPhase("INCOMING_PARCEL_BARCODE_LABEL_SCANNED");
-        Debug.Log("[Returns] Barcode scanned. Carry the parcel to the inspection scale and lower it onto the marked surface.", this);
     }
 
     void TryReconditioningAction(Vector3 handPosition, float reach)
@@ -865,13 +831,7 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
     void CompleteXRInspectionRelease()
     {
         if (heldBox == null || xrHoldingHand == null) return;
-        if (returnsStage == 0 && !incomingBarcodeScanned)
-        {
-            Debug.Log("[Returns XR] Scan the held parcel first: bring its top barcode over the blue scanner window and use the scan gesture.", this);
-            return;
-        }
-
-        OCRABox inspected = heldBox;
+OCRABox inspected = heldBox;
         float rotationDegrees = Quaternion.Angle(inspectionGrabStartRotation, inspected.transform.rotation);
         // Keep the item where the worker physically leaves it. No snapping to a
         // scripted pivot and no animated rotation; gravity settles it onto the
@@ -1066,10 +1026,7 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
             }
         }
 
-        if (k.bKey.wasPressedThisFrame && returnsStage == 0 && !incomingBarcodeScanned)
-            TryRegisterBarcodeScan(workerCamera.transform.position, 1.35f);
-
-        if (k.eKey.wasPressedThisFrame)
+if (k.eKey.wasPressedThisFrame && !actionBusy)
         {
             if (heldBox == null && (returnsStage == 0 || returnsStage == 5))
                 StartCoroutine(PickSequence());
@@ -1354,12 +1311,7 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
 
     IEnumerator PlaceSequence()
     {
-        if (returnsStage == 0 && !incomingBarcodeScanned)
-        {
-            Debug.Log("[Returns] Scan the held parcel first: keep its top barcode over the blue scanner window and press B. Then place it on the inspection scale.", this);
-            yield break;
-        }
-        actionBusy = true;
+actionBusy = true;
         Vector3 start = heldBox.transform.position;
         Vector3 target = FindPlacementCenter(heldBox);
         if (Vector3.Distance(workerCamera.transform.position,target) > placeReach)
@@ -1388,7 +1340,7 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         {
             t += Time.deltaTime / Mathf.Max(.25f,liftDuration*.7f);
             float e = Mathf.SmoothStep(0f,1f,Mathf.Clamp01(t));
-            SetHeldPose(Vector3.Lerp(lowerStart,target,e),endRot);
+            SetHeldPose(Vector3.Lerp(lowerStart,target,e),endRot, true);
             // Maintain a closed grasp while lowering, then progressively
             // extend the fingers as the carton makes contact with the surface.
             SetHandsForCarry(1f - e);
@@ -1413,25 +1365,43 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         }
         if (heldBody != null)
         {
+            // The inspection scale is a fixed weighing surface. Keep its parcel
+            // kinematic after the controlled placement so contact errors cannot
+            // make it fall or bounce. Do not write velocity properties while
+            // the body is kinematic (Unity logs a warning for those writes).
             heldBody.position = target;
             heldBody.rotation = endRot;
-            heldBody.isKinematic = false;
             heldBody.detectCollisions = true;
-            heldBody.constraints = RigidbodyConstraints.FreezeRotationX |
-                                   RigidbodyConstraints.FreezeRotationY |
-                                   RigidbodyConstraints.FreezeRotationZ;
-            heldBody.linearVelocity = Vector3.zero;
-            heldBody.angularVelocity = Vector3.zero;
+            if (returnsStage == 0)
+            {
+                if (!heldBody.isKinematic)
+                {
+                    heldBody.linearVelocity = Vector3.zero;
+                    heldBody.angularVelocity = Vector3.zero;
+                }
+                heldBody.constraints = RigidbodyConstraints.FreezeAll;
+                heldBody.isKinematic = true;
+            }
+            else
+            {
+                // The selected output tote feeds a real gravity chute. Re-enable
+                // dynamics only after the carton has been settled in that tote.
+                heldBody.isKinematic = false;
+                heldBody.linearVelocity = Vector3.zero;
+                heldBody.angularVelocity = Vector3.zero;
+                heldBody.constraints = RigidbodyConstraints.FreezeRotationX |
+                                       RigidbodyConstraints.FreezeRotationY |
+                                       RigidbodyConstraints.FreezeRotationZ;
+            }
+            Physics.SyncTransforms();
         }
         else
             placed.transform.rotation = endRot;
         placed.held = false;
         if (heldBody != null)
         {
-            heldBody.linearVelocity = Vector3.zero;
-            heldBody.angularVelocity = Vector3.zero;
-            heldBody.isKinematic = false;
             heldBody.detectCollisions = true;
+            Physics.SyncTransforms();
         }
         if (returnsStage == 0)
             actionRecorder?.RecordIntermediatePlace(placed,"PLACE_ON_INSPECTION_SURFACE");
@@ -1456,8 +1426,7 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
             completedOrdersThisSession++;
             activeReturnItem = null;
             selectedDisposition = -1;
-            incomingBarcodeScanned = false;
-            returnsStage = 0;
+returnsStage = 0;
         }
 
         heldBox = null;
@@ -1625,43 +1594,46 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
 
     Vector3 FindPlacementCenter(OCRABox box)
     {
-        // Compute the lowest point of the actual collider after the final yaw
-        // rotation. World AABB extents are not valid after rotation and were
-        // the source of the product intersecting the bench.
-        Quaternion targetRotation = Quaternion.Euler(0f, transform.eulerAngles.y, 0f) * heldBoxRotationOffset;
-        float lowestOffset = GetLowestColliderOffsetAtRotation(box, targetRotation);
-        float supportTop;
-        Vector3 targetXZ;
+        Quaternion targetRotation =
+            Quaternion.Euler(0f, transform.eulerAngles.y, 0f) * heldBoxRotationOffset;
 
+        // Resolve the support from the actual scene object. Never send a carton
+        // to a duplicated hard-coded coordinate if the scale/tote is repositioned
+        // or a different saved warehouse scene is loaded.
+        GameObject supportObject = null;
         if (returnsStage == 0)
-        {
-            GameObject scale = GameObject.Find("Industrial weighing scale");
-            supportTop = .96f;
-            if (scale != null)
-            {
-                Collider supportCollider = scale.GetComponentInChildren<Collider>();
-                Renderer supportRenderer = scale.GetComponentInChildren<Renderer>();
-                if (supportCollider != null) supportTop = supportCollider.bounds.max.y;
-                else if (supportRenderer != null) supportTop = supportRenderer.bounds.max.y;
-            }
-            targetXZ = new Vector3(-5.45f, 0f, -7.0f);
-        }
+            supportObject = GameObject.Find("Industrial weighing scale");
         else if (returnsStage == 5)
         {
-            // The output tote floor top is 1.02 m (floor centre .99 m,
-            // thickness .06 m). Place the product just clear of that surface.
-            supportTop = 1.02f;
-            float z = selectedDisposition == 0 ? -7.48f :
-                      selectedDisposition == 1 ? -7.00f : -6.52f;
-            targetXZ = new Vector3(-3.98f, 0f, z);
+            string toteName = selectedDisposition == 0 ? "RETURNS_RESTOCK_TOTE" :
+                              selectedDisposition == 1 ? "RETURNS_REWORK_TOTE" :
+                              "RETURNS_RECYCLE_TOTE";
+            supportObject = GameObject.Find(toteName + "_FLOOR");
         }
-        else
+
+        if (supportObject == null)
         {
-            Debug.LogError("[Returns] Invalid placement state.",this);
+            Debug.LogError("[Returns] The required placement support is missing. Product remains held.", this);
             return box.transform.position;
         }
 
-        return new Vector3(targetXZ.x, supportTop + .006f - lowestOffset, targetXZ.z);
+        Collider supportCollider = supportObject.GetComponentInChildren<Collider>();
+        Renderer supportRenderer = supportObject.GetComponentInChildren<Renderer>();
+        Bounds supportBounds = supportCollider != null ? supportCollider.bounds :
+            supportRenderer != null ? supportRenderer.bounds : new Bounds();
+
+        if (supportBounds.size == Vector3.zero)
+        {
+            Debug.LogError("[Returns] The placement support has no measurable collider or renderer. Product remains held.", this);
+            return box.transform.position;
+        }
+
+        float lowestOffset = GetLowestColliderOffsetAtRotation(box, targetRotation);
+        float clearance = .008f;
+        Vector3 targetXZ = supportBounds.center;
+        return new Vector3(targetXZ.x,
+            supportBounds.max.y + clearance - lowestOffset,
+            targetXZ.z);
     }
 
     float GetLowestColliderOffsetAtRotation(OCRABox box, Quaternion targetRotation)
@@ -1856,7 +1828,7 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         return true;
     }
 
-    void SetHeldPose(Vector3 position, Quaternion rotation)
+    void SetHeldPose(Vector3 position, Quaternion rotation, bool allowSupportContact = false)
     {
         if (heldBox == null) return;
         if (heldBody == null)
@@ -1894,8 +1866,13 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
                         obstacle.transform.IsChildOf(heldBox.transform) ||
                         heldBox.transform.IsChildOf(obstacle.transform) ||
                         obstacle.transform.IsChildOf(transform)) continue;
-                    // Ignore only a support directly beneath the carton at the
-                    // beginning of the lift; walls and adjacent products block it.
+                    // Ignore a support surface only when the requested pose
+                    // places the carton bottom on/above that surface. This is
+                    // needed for a controlled final lowering onto the scale or
+                    // tote floor; side walls and other cartons still block it.
+                    if (allowSupportContact &&
+                        obstacle.bounds.max.y <= targetCentre.y - half.y + .025f)
+                        continue;
                     if (obstacle.bounds.max.y <= b.min.y + .018f && delta.y > 0f) continue;
                     allowed = Mathf.Min(allowed, Mathf.Max(0f, hit.distance - .012f));
                 }
@@ -1916,6 +1893,8 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
                     obstacle.transform.IsChildOf(heldBox.transform) ||
                     heldBox.transform.IsChildOf(obstacle.transform) ||
                     obstacle.transform.IsChildOf(transform)) continue;
+                if (allowSupportContact &&
+                    obstacle.bounds.max.y <= targetCentre.y - half.y + .025f) continue;
                 if (obstacle.bounds.max.y <= targetCentre.y - half.y + .025f) continue;
                 safePosition = heldBox.transform.position;
                 rotation = heldBox.transform.rotation;
@@ -1933,47 +1912,36 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
     {
         handsGripping = gripping;
         float curl = gripping ? Mathf.Clamp01(amount) : 0f;
+        if (leftDesktopHandRig != null && rightDesktopHandRig != null)
+        {
+            leftDesktopHandRig.SetGrip(curl);
+            rightDesktopHandRig.SetGrip(curl);
+            return;
+        }
+
+        // Compatibility fallback only when the XR Hands sample rig is absent.
         for (int i = 0; i < 5; i++)
         {
-            // Progressive side-face power grasp: proximal joints close first,
-            // followed by middle and distal joints. Fingers run toward the
-            // carton's front/back edges and flex inward around those edges;
-            // the thumb opposes them across the vertical palm.
-            // The side-grip palm already faces the carton. Keep the combined
-            // flexion shallow enough that fingertips close onto the surface
-            // instead of travelling through the carton volume.
-            // Human power-grip flexion: MCP, PIP and DIP joints all contribute.
-            // The former 7/9/6 degree curl was visually almost an open hand.
-            // A bilateral carton grip is a cupped hand, not a clenched
-            // fist. Moderate joint flexion keeps distal pads visible at the
-            // side face instead of burying half the fingers inside the carton.
             float proximal = i == 4 ? 26f : 20f;
             float middle = i == 4 ? 36f : 30f;
             float distal = i == 4 ? 22f : 20f;
             float fingerSplay = i == 0 ? -9f : i == 1 ? -3f : i == 2 ? 3f : 9f;
-            // The thumb starts abducted across the palm, then closes in
-            // opposition; each of its two segments flexes independently.
-            // The palm normal is local +Z (toward the carton), while the
-            // The palm normal (+Z) faces the carton. Positive X flexion
-            // curls local +Y toward +Z, closing the fingertips onto the side
-            // wall. Negative X flexion opens the fingers away from contact.
-            const float flexSign = 1f;
             if (leftDigitRoots[i] != null)
                 leftDigitRoots[i].localRotation = i == 4
                     ? Quaternion.Euler(0f, 0f, -38f - proximal * curl)
-                    : Quaternion.Euler(flexSign * proximal * curl, 0f, fingerSplay);
+                    : Quaternion.Euler(proximal * curl, 0f, fingerSplay);
             if (rightDigitRoots[i] != null)
                 rightDigitRoots[i].localRotation = i == 4
                     ? Quaternion.Euler(0f, 0f, 38f + proximal * curl)
-                    : Quaternion.Euler(flexSign * proximal * curl, 0f, fingerSplay);
+                    : Quaternion.Euler(proximal * curl, 0f, fingerSplay);
             if (leftDigitMiddleJoints[i] != null)
-                leftDigitMiddleJoints[i].localRotation = Quaternion.Euler(flexSign * middle * curl, 0f, 0f);
+                leftDigitMiddleJoints[i].localRotation = Quaternion.Euler(middle * curl, 0f, 0f);
             if (rightDigitMiddleJoints[i] != null)
-                rightDigitMiddleJoints[i].localRotation = Quaternion.Euler(flexSign * middle * curl, 0f, 0f);
+                rightDigitMiddleJoints[i].localRotation = Quaternion.Euler(middle * curl, 0f, 0f);
             if (leftDigitDistalJoints[i] != null)
-                leftDigitDistalJoints[i].localRotation = Quaternion.Euler(flexSign * distal * curl, 0f, 0f);
+                leftDigitDistalJoints[i].localRotation = Quaternion.Euler(distal * curl, 0f, 0f);
             if (rightDigitDistalJoints[i] != null)
-                rightDigitDistalJoints[i].localRotation = Quaternion.Euler(flexSign * distal * curl, 0f, 0f);
+                rightDigitDistalJoints[i].localRotation = Quaternion.Euler(distal * curl, 0f, 0f);
         }
     }
 
@@ -1994,7 +1962,7 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
     void CreateDesktopArms()
     {
         // Restrained industrial PPE palette: charcoal nitrile gloves and navy work sleeves.
-        sleeveMat = MakeMat("OCRA navy workwear", new Color(.20f, .25f, .30f));
+        sleeveMat = MakeMat("OCRA navy workwear", new Color(.10f, .14f, .20f));
         gloveMat = MakeMat("OCRA matte blue-grey nitrile glove", new Color(.12f, .16f, .19f));
         gloveDetailMat = MakeMat("OCRA matte glove grip coating", new Color(.045f, .060f, .070f));
         Transform root = workerCamera.transform;
@@ -2029,8 +1997,13 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         // whole workbench even before the operator touched a carton.
         leftGlove.localPosition = new Vector3(-.14f,-.22f,.40f);
         rightGlove.localPosition = new Vector3(.14f,-.22f,.40f);
-        leftGlove.localRotation = Quaternion.Euler(90f,0f,0f);
-        rightGlove.localRotation = Quaternion.Euler(90f,0f,0f);
+        // XR Hands sample rig uses the anatomical wrist frame: local +Z
+        // is the palm normal and local +Y follows the fingers. Face both palms
+        // forward at rest and let the fingers hang down into the lower view.
+        // Euler(90,0,0) tipped the palm downward and aimed fingers out of view.
+        Quaternion relaxedHandPose = Quaternion.LookRotation(Vector3.forward, Vector3.down);
+        leftGlove.localRotation = relaxedHandPose;
+        rightGlove.localRotation = relaxedHandPose;
         leftHandRestLocal = leftGlove.localPosition;
         rightHandRestLocal = rightGlove.localPosition;
         leftHandRestRotation = leftGlove.localRotation;
@@ -2040,32 +2013,137 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
 
     Transform CreateArm(string name, Transform parent, Vector3 shoulder)
     {
-        // A Unity capsule has rounded ends that extend beyond the wrist and
-        // shoulder anchors. In this first-person view those caps read as huge
-        // spherical joints and visibly detach from the glove. Use a straight
-        // sleeve segment; PositionArm sizes it to the exact endpoint distance.
-        GameObject g = GameObject.CreatePrimitive(PrimitiveType.Capsule);
-        g.name = name;
+        // A tapered cloth sleeve, wider at the elbow and narrower at the
+        // wrist. A primitive capsule reads as a rigid grey pole in first-person
+        // view and its rounded end visibly crowds the hand mesh.
+        GameObject g = new GameObject(name);
         g.transform.SetParent(parent, false);
-        RemoveCollider(g);
-        g.GetComponent<Renderer>().sharedMaterial = sleeveMat;
+        MeshFilter filter = g.AddComponent<MeshFilter>();
+        MeshRenderer renderer = g.AddComponent<MeshRenderer>();
+        filter.sharedMesh = CreateForearmSleeveMesh();
+        renderer.sharedMaterial = sleeveMat;
         g.transform.localPosition = shoulder;
-        g.transform.localScale = new Vector3(.032f,.12f,.032f);
+        g.transform.localScale = new Vector3(.032f, .12f, .032f);
         return g.transform;
+    }
+
+    static Mesh CreateForearmSleeveMesh()
+    {
+        const int sides = 16;
+        float[] ringY = { -1f, -.55f, .10f, .72f, 1f };
+        // Mesh radius is 0.5 at the elbow and 0.30 at the wrist;
+        // PositionArm applies the overall sleeve radius and exact length.
+        float[] ringRadius = { .50f, .48f, .41f, .34f, .30f };
+        Vector3[] vertices = new Vector3[ringY.Length * sides];
+        int[] triangles = new int[(ringY.Length - 1) * sides * 6];
+        for (int ring = 0; ring < ringY.Length; ring++)
+        {
+            for (int side = 0; side < sides; side++)
+            {
+                float angle = 2f * Mathf.PI * side / sides;
+                vertices[ring * sides + side] = new Vector3(
+                    Mathf.Cos(angle) * ringRadius[ring],
+                    ringY[ring],
+                    Mathf.Sin(angle) * ringRadius[ring]);
+            }
+        }
+
+        int t = 0;
+        for (int ring = 0; ring < ringY.Length - 1; ring++)
+        {
+            for (int side = 0; side < sides; side++)
+            {
+                int next = (side + 1) % sides;
+                int a = ring * sides + side;
+                int b = ring * sides + next;
+                int c = (ring + 1) * sides + side;
+                int d = (ring + 1) * sides + next;
+                triangles[t++] = a; triangles[t++] = c; triangles[t++] = b;
+                triangles[t++] = b; triangles[t++] = c; triangles[t++] = d;
+            }
+        }
+
+        Mesh mesh = new Mesh { name = "OCRA_Tapered_Forearm_Sleeve" };
+        mesh.vertices = vertices;
+        mesh.triangles = triangles;
+        mesh.RecalculateNormals();
+        mesh.RecalculateBounds();
+        return mesh;
     }
 
     Transform CreateGlove(string name, Transform parent, bool isLeft)
     {
+        // Prefer Unity XR Hands' supplied skinned anatomical model. It is
+        // imported by OCRAImportRiggedXRHands into this Resources path.
+        string resourcePath = isLeft
+            ? "OCRA/Hands/Prefabs/Left Hand Tracking"
+            : "OCRA/Hands/Prefabs/Right Hand Tracking";
+        GameObject handPrefab = Resources.Load<GameObject>(resourcePath);
+        if (handPrefab != null)
+        {
+            GameObject riggedHand = Instantiate(handPrefab, parent, false);
+            riggedHand.name = name;
+            riggedHand.transform.localPosition = Vector3.zero;
+            riggedHand.transform.localRotation = Quaternion.identity;
+            riggedHand.transform.localScale = Vector3.one;
+            OCRAFirstPersonSkinnedHand handRig = riggedHand.GetComponent<OCRAFirstPersonSkinnedHand>();
+            if (handRig == null) handRig = riggedHand.AddComponent<OCRAFirstPersonSkinnedHand>();
+            if (handRig.Initialize(isLeft))
+            {
+                Transform wrist = handRig.GetWristTransform();
+                if (wrist != null)
+                {
+                    // The XR Hands sample prefab is NOT rooted at its wrist:
+                    // its wrist joint is offset inside the prefab (the sample
+                    // places the tracked hand proxy at x=+/-0.2, z=0.5 and
+                    // rotates it -60 degrees). Parenting the prefab with
+                    // worldPositionStays=true preserves that proxy offset, so
+                    // the visible mesh floats near the camera centre while the
+                    // desktop palm pivot and forearm remain down at the wrists.
+                    //
+                    // Rebase the imported rig mathematically: after this, the
+                    // model's wrist joint is exactly 66 mm behind the palm
+                    // pivot and has the same orientation as the pivot. This
+                    // makes GetSideGripPose and UpdateOneArm share one frame.
+                    // Joint transforms are nested several bones below the
+                    // prefab root. wrist.localPosition is relative to its
+                    // immediate parent (not the prefab root), which caused
+                    // the previous correction to leave the mesh displaced.
+                    // Convert the wrist pose into the prefab-root frame first.
+                    Transform prefabRoot = riggedHand.transform;
+                    Vector3 wristInPrefab = prefabRoot.InverseTransformPoint(wrist.position);
+                    Quaternion wristRotationInPrefab =
+                        Quaternion.Inverse(prefabRoot.rotation) * wrist.rotation;
+
+                    GameObject palmPivot = new GameObject(name + "_PALM_PIVOT");
+                    palmPivot.transform.SetParent(parent, false);
+                    riggedHand.transform.SetParent(palmPivot.transform, false);
+                    riggedHand.transform.localScale = Vector3.one;
+                    Quaternion palmFrameCorrection = handRig.GetDesktopPalmFrameCorrection();
+                    riggedHand.transform.localRotation =
+                        palmFrameCorrection * Quaternion.Inverse(wristRotationInPrefab);
+                    riggedHand.transform.localPosition =
+                        new Vector3(0f, -.066f, 0f) -
+                        riggedHand.transform.localRotation * wristInPrefab;
+                    if (isLeft) leftDesktopHandRig = handRig;
+                    else rightDesktopHandRig = handRig;
+                    return palmPivot.transform;
+                }
+            }
+            Debug.LogWarning("[OCRA Hands] Skinned hand prefab was found but its joint map is incomplete; using the procedural fallback for this hand.", riggedHand);
+            Destroy(riggedHand);
+        }
+        else
+        {
+            Debug.LogWarning("[OCRA Hands] Rigged hand prefab is missing. Run OCRA > Repair > Import Rigged XR Hand Models; procedural fallback is active.");
+        }
+
+        // Procedural compatibility fallback. The normal desktop path uses the
+        // skinned model above rather than these disconnected primitive digits.
         GameObject hand = new GameObject(name);
         hand.transform.SetParent(parent, false);
-
-        // One consistent anatomical frame for both hands:
-        // palm lies in XY, fingers extend +Y, wrist enters at the -Y heel,
-        // and the gripping surface faces local +Z.
-        // Compact, elongated palm with a subtle thumb web; avoid overlapping
-        // spherical pads that made the silhouette look like a mechanical fist.
-        CreateEllipsoid("Glove_Palm", hand.transform,
-            Vector3.zero, new Vector3(.050f, .068f, .016f), gloveMat);
+        CreateEllipsoid("Glove_Palm", hand.transform, Vector3.zero,
+            new Vector3(.050f, .068f, .016f), gloveMat);
         CreateEllipsoid("Thenar_Thumb_Web", hand.transform,
             new Vector3(isLeft ? -.027f : .027f, -.006f, -.001f),
             new Vector3(.014f, .027f, .010f), gloveMat);
@@ -2074,8 +2152,6 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         Transform[] middle = isLeft ? leftDigitMiddleJoints : rightDigitMiddleJoints;
         Transform[] distal = isLeft ? leftDigitDistalJoints : rightDigitDistalJoints;
         float[] xOffsets = { -.027f, -.009f, .009f, .027f };
-        // Full adult-hand proportions in metres. The previous short digits
-        // looked like a tiny robotic claw at the end of the long forearms.
         float[] lengths = { .078f, .092f, .088f, .076f };
         float[] splay = { -9f, -3f, 3f, 9f };
         for (int i = 0; i < 4; i++)
@@ -2085,55 +2161,36 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
             root.localPosition = new Vector3(xOffsets[i], .034f, 0f);
             root.localRotation = Quaternion.Euler(0f, 0f, splay[i]);
             roots[i] = root;
-
             float proximalLength = lengths[i] * .42f;
             float middleLength = lengths[i] * .33f;
             float distalLength = lengths[i] * .25f;
-            CreateTaperedFinger(root, "Proximal", Vector3.zero,
-                Vector3.up * proximalLength, .008f, .0072f, gloveMat);
-
+            CreateTaperedFinger(root, "Proximal", Vector3.zero, Vector3.up * proximalLength, .008f, .0072f, gloveMat);
             middle[i] = new GameObject("MIDDLE_JOINT").transform;
             middle[i].SetParent(root, false);
             middle[i].localPosition = Vector3.up * proximalLength;
-            CreateTaperedFinger(middle[i], "Middle", Vector3.zero,
-                Vector3.up * middleLength, .0072f, .0062f, gloveMat);
-
+            CreateTaperedFinger(middle[i], "Middle", Vector3.zero, Vector3.up * middleLength, .0072f, .0062f, gloveMat);
             distal[i] = new GameObject("DISTAL_JOINT").transform;
             distal[i].SetParent(middle[i], false);
             distal[i].localPosition = Vector3.up * middleLength;
-            CreateTaperedFinger(distal[i], "Distal", Vector3.zero,
-                Vector3.up * distalLength, .0062f, .0052f, gloveMat);
-            // Rounded distal end only: the joints remain narrow rather than
-            // becoming a row of oversized spherical knuckles.
+            CreateTaperedFinger(distal[i], "Distal", Vector3.zero, Vector3.up * distalLength, .0062f, .0052f, gloveMat);
             CreateEllipsoid("Rounded_Fingertip", distal[i], Vector3.up * distalLength,
                 new Vector3(.0052f, .0062f, .0048f), gloveMat);
         }
-
-        // Thumb opposes the four fingers across the palm edge. Its spread is
-        // preserved while the proximal and interphalangeal joints curl.
         roots[4] = new GameObject("Thumb_ROOT").transform;
         roots[4].SetParent(hand.transform, false);
         roots[4].localPosition = new Vector3(isLeft ? -.030f : .030f, -.012f, 0f);
         roots[4].localRotation = Quaternion.Euler(0f, 0f, isLeft ? -38f : 38f);
         Vector3 thumbBase = new Vector3(isLeft ? .020f : -.020f, .040f, 0f);
         Vector3 thumbTip = new Vector3(isLeft ? .015f : -.015f, .032f, 0f);
-        CreateEllipsoid("Thumb_CMC_Mound", roots[4], Vector3.zero,
-            new Vector3(.010f, .013f, .008f), gloveMat);
-        CreateTaperedFinger(roots[4], "Thumb_Base", Vector3.zero,
-            thumbBase, .009f, .0075f, gloveMat);
+        CreateEllipsoid("Thumb_CMC_Mound", roots[4], Vector3.zero, new Vector3(.010f, .013f, .008f), gloveMat);
+        CreateTaperedFinger(roots[4], "Thumb_Base", Vector3.zero, thumbBase, .009f, .0075f, gloveMat);
         middle[4] = new GameObject("THUMB_JOINT").transform;
         middle[4].SetParent(roots[4], false);
         middle[4].localPosition = thumbBase;
-        CreateEllipsoid("Thumb_IP_Knuckle", middle[4], Vector3.zero,
-            new Vector3(.0075f, .008f, .006f), gloveMat);
-        CreateTaperedFinger(middle[4], "Thumb_Tip", Vector3.zero,
-            thumbTip, .0075f, .0058f, gloveMat);
-        CreateEllipsoid("Thumb_Rounded_Tip", middle[4], thumbTip,
-            new Vector3(.0065f, .008f, .0055f), gloveMat);
+        CreateEllipsoid("Thumb_IP_Knuckle", middle[4], Vector3.zero, new Vector3(.0075f, .008f, .006f), gloveMat);
+        CreateTaperedFinger(middle[4], "Thumb_Tip", Vector3.zero, thumbTip, .0075f, .0058f, gloveMat);
+        CreateEllipsoid("Thumb_Rounded_Tip", middle[4], thumbTip, new Vector3(.0065f, .008f, .0055f), gloveMat);
         distal[4] = null;
-
-        // The forearm sleeve terminates directly at the palm heel; no detached
-        // wrist block is added between the sleeve and glove.
         return hand.transform;
     }
 
@@ -2282,7 +2339,9 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
 
         Vector3 start = view.InverseTransformPoint(proximalWorld);
         Vector3 wrist = view.InverseTransformPoint(wristWorld);
-        PositionArm(forearm, start, wrist, .024f);
+        // Human forearms are broad and softly tapered, not narrow metal rods.
+        // Keep a PPE sleeve diameter close to the wrist/forearm proportions.
+        PositionArm(forearm, start, wrist, .038f);
     }
 
     static void PositionArm(Transform arm, Vector3 start, Vector3 end, float radius)

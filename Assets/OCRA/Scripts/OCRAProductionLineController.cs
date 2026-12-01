@@ -710,12 +710,14 @@ public class OCRAProductionLineController : MonoBehaviour
             Rigidbody body = box.GetComponent<Rigidbody>();
             if (body != null)
             {
+                // A carton can arrive here from a kinematic conveyor/inspection
+                // state. Switch it to dynamic before writing velocity properties.
+                body.isKinematic = false;
                 body.linearVelocity = Vector3.zero;
                 body.angularVelocity = Vector3.zero;
                 body.useGravity = true;
                 body.interpolation = RigidbodyInterpolation.Interpolate;
                 body.constraints = RigidbodyConstraints.FreezeRotationX | RigidbodyConstraints.FreezeRotationZ;
-                body.isKinematic = false;
             }
             index++;
         }
@@ -1289,8 +1291,13 @@ public class OCRAProductionLineController : MonoBehaviour
         Rigidbody body = item.GetComponent<Rigidbody>();
         if (body != null)
         {
-            body.linearVelocity = Vector3.zero;
-            body.angularVelocity = Vector3.zero;
+            // The conveyor owns motion kinematically. Avoid assigning velocity
+            // to a Rigidbody that may already be kinematic from inspection.
+            if (!body.isKinematic)
+            {
+                body.linearVelocity = Vector3.zero;
+                body.angularVelocity = Vector3.zero;
+            }
             body.isKinematic = true;
             body.detectCollisions = true;
             body.collisionDetectionMode = CollisionDetectionMode.ContinuousSpeculative;
