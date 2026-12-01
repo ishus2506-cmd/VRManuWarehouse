@@ -84,7 +84,6 @@ public class OCRAProductionLineController : MonoBehaviour
         ConfigurePackingWorkcells();
         RepairGreenPedestrianSpine();
         RepairWorkcellFixtures();
-        RepairConveyorBufferTotes();
         RepairAccessGate();
 
         // Derive roller angular speed from the same linear speed used by the carton
@@ -603,15 +602,19 @@ public class OCRAProductionLineController : MonoBehaviour
         box.skuCode = "SKU-" + cellCode + "-" + (itemIndex + 1).ToString("00");
         box.gameObject.name = "ORDER_" + box.customerOrderId + "_" + box.skuCode;
 
-        // Distinct SKU appearance makes the two order lines visually distinguishable
-        // without relying on decorative wall symbols or floating instruction text.
+        // Four muted industrial carton tones distinguish the four order items
+        // without decorative symbols or floating sequence text.
         Renderer itemRenderer = box.GetComponentInChildren<Renderer>();
         if (itemRenderer != null)
         {
             Material itemMaterial = itemRenderer.material;
-            itemMaterial.color = itemIndex == 0
-                ? new Color(.72f, .48f, .22f)
-                : new Color(.24f, .48f, .68f);
+            switch (itemIndex % 4)
+            {
+                case 0: itemMaterial.color = new Color(.72f, .48f, .22f); break;
+                case 1: itemMaterial.color = new Color(.24f, .48f, .68f); break;
+                case 2: itemMaterial.color = new Color(.42f, .52f, .31f); break;
+                default: itemMaterial.color = new Color(.62f, .39f, .29f); break;
+            }
         }
     }
 
@@ -1330,11 +1333,12 @@ public class OCRAProductionLineController : MonoBehaviour
                     new Vector3(.80f, 1.38f, .48f), new Vector3(.055f, .80f, .055f), steel);
             }
 
-            // The barcode terminal had no support and its base was visibly
-            // suspended above the bench. This pedestal bridges that gap.
-            if (FindChildByName(cell, "Runtime barcode terminal pedestal") == null)
-                CreateLocalPart(cell, "Runtime barcode terminal pedestal",
-                    new Vector3(-.82f, 1.06f, -.30f), new Vector3(.20f, .16f, .20f), steel);
+            // Barcode hardware is not part of this four-carton consolidation
+            // task. Hide it so it cannot imply an extra scan step.
+            foreach (Transform child in cell.GetComponentsInChildren<Transform>(true))
+                if (child.name == "Barcode terminal" || child.name == "Barcode terminal pedestal" ||
+                    child.name == "Runtime barcode terminal pedestal")
+                    child.gameObject.SetActive(false);
 
             Transform tape = FindChildByName(cell, "Tape dispenser");
             if (tape != null)
@@ -1527,11 +1531,11 @@ public class OCRAProductionLineController : MonoBehaviour
             Transform source = FindChildByName(cell, "Infeed tote");
             Transform destination = FindChildByName(cell, "Outfeed tote");
             if (source != null)
-                CreateOrderLabel(cell, cellName + " source tote plaque", "SOURCE TOTE  |  ORDER ITEMS",
+                CreateOrderLabel(cell, cellName + " source tote plaque", "SOURCE TOTE  |  4 x 5 kg CARTONS",
                     source.localPosition + new Vector3(0f, .12f, -.44f),
                     new Color(.18f, .27f, .34f));
             if (destination != null)
-                CreateOrderLabel(cell, cellName + " customer order plaque", "CUSTOMER ORDER TOTE",
+                CreateOrderLabel(cell, cellName + " customer order plaque", "OUTPUT TOTE  |  CONSOLIDATED ORDER",
                     destination.localPosition + new Vector3(0f, .12f, -.44f),
                     new Color(.08f, .38f, .20f));
         }
