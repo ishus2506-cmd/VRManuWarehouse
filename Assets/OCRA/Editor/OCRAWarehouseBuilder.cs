@@ -1002,8 +1002,8 @@ public static class OCRAWarehouseBuilder
     }
     static void BuildProductionLineControls()
     {
-        // Runtime commissioning controls are additive: they do not alter the
-        // preliminary layout, guarding, conveyor geometry or XR rig.
+        // Runtime order-consolidation controls are additive: they do not alter
+        // the warehouse structure, guarding, conveyor geometry or XR rig.
         var controls = new GameObject("OCRA_PRODUCTION_LINE_CONTROLLER");
         controls.transform.SetParent(root, false);
         var controller = controls.AddComponent<OCRAProductionLineController>();
@@ -1013,7 +1013,6 @@ public static class OCRAWarehouseBuilder
         // The runtime line starts stopped; the operator explicitly starts it
         // from the physical control station.
         controller.productCentreY = 1.02f;
-        controller.startPoint = new Vector3(-12f, 1.02f, -2.5f);
         controller.xrayPoint = new Vector3(11f, 1.02f, 6.1f);
         controller.rejectPoint = new Vector3(15.7f, .255f, 7.55f);
         controller.acceptedPoint = new Vector3(15.55f, 1.02f, 6.1f);
