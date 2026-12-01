@@ -46,6 +46,7 @@ public class OCRAProductionLineController : MonoBehaviour
         public bool reject;
         public bool inspected;
         public bool commissioningTest;
+        public int disposition = -1;
         public bool collisionWarningLogged;
     }
 
@@ -410,7 +411,11 @@ public class OCRAProductionLineController : MonoBehaviour
         {
             route.Add(acceptedPoint);
         }
-        cartons.Add(new Carton { go = go, route = route, next = 0, reject = reject });
+        cartons.Add(new Carton
+        {
+            go = go, route = route, next = 0, reject = reject,
+            disposition = reject ? 2 : 0
+        });
     }
 
     void ConfigurePackingWorkcells()
