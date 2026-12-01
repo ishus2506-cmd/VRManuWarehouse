@@ -2018,9 +2018,25 @@ returnsStage = 0;
             if (handRig == null) handRig = riggedHand.AddComponent<OCRAFirstPersonSkinnedHand>();
             if (handRig.Initialize(isLeft))
             {
-                if (isLeft) leftDesktopHandRig = handRig;
-                else rightDesktopHandRig = handRig;
-                return riggedHand.transform;
+                Transform wrist = handRig.GetWristTransform();
+                if (wrist != null)
+                {
+                    // The sample prefab is wrist-rooted, while the desktop
+                    // interaction poses are defined at the palm centre. Build
+                    // a palm-centre pivot exactly 66 mm distal to the wrist,
+                    // retaining the real skinned mesh and skeleton underneath.
+                    Vector3 wristWorldPosition = wrist.position;
+                    Quaternion wristWorldRotation = wrist.rotation;
+                    GameObject palmPivot = new GameObject(name + "_PALM_PIVOT");
+                    palmPivot.transform.SetParent(parent, false);
+                    palmPivot.transform.SetPositionAndRotation(
+                        wristWorldPosition + wristWorldRotation * Vector3.up * .066f,
+                        wristWorldRotation);
+                    riggedHand.transform.SetParent(palmPivot.transform, true);
+                    if (isLeft) leftDesktopHandRig = handRig;
+                    else rightDesktopHandRig = handRig;
+                    return palmPivot.transform;
+                }
             }
             Debug.LogWarning("[OCRA Hands] Skinned hand prefab was found but its joint map is incomplete; using the procedural fallback for this hand.", riggedHand);
             Destroy(riggedHand);
@@ -2231,7 +2247,9 @@ returnsStage = 0;
 
         Vector3 start = view.InverseTransformPoint(proximalWorld);
         Vector3 wrist = view.InverseTransformPoint(wristWorld);
-        PositionArm(forearm, start, wrist, .024f);
+        // Human forearms are broad and softly tapered, not narrow metal rods.
+        // Keep a PPE sleeve diameter close to the wrist/forearm proportions.
+        PositionArm(forearm, start, wrist, .038f);
     }
 
     static void PositionArm(Transform arm, Vector3 start, Vector3 end, float radius)
