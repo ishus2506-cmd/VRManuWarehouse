@@ -73,6 +73,7 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
     int inspectionRotations;
     int reconditioningStep;
     bool xrRightGripWasPressed;
+    bool xrLeftGripWasPressed;
     bool xrRightPrimaryWasPressed;
     bool xrRightSecondaryWasPressed;
     bool xrLeftTriggerWasPressed;
