@@ -186,7 +186,7 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         CreateDesktopArms();
         CreateTaskHud();
         // The legacy per-hand grab scripts implement unrestricted pick-and-drop.
-        // Disable them so the shared returns task state machine owns Quest releases.
+        // Disable them so the order-consolidation controller owns Quest releases.
         foreach (XRHandBoxGrab legacyGrab in FindObjectsByType<XRHandBoxGrab>(FindObjectsSortMode.None))
             if (legacyGrab != null) legacyGrab.enabled = false;
 
@@ -597,7 +597,7 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
             contactRotation = palmRotation;
         }
 
-        OCRABox candidate = FindNearestReturnProduct(contactPoint, .12f);
+        OCRABox candidate = FindNearestPickableBox(contactPoint, .12f);
         if (candidate == null) return;
 
         heldBox = candidate;
@@ -623,7 +623,7 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         xrHoldLocalRotation = Quaternion.Inverse(contactRotation) * candidate.transform.rotation;
     }
 
-    OCRABox FindNearestReturnProduct(Vector3 handPosition, float maximumSurfaceDistance)
+    OCRABox FindNearestPickableBox(Vector3 handPosition, float maximumSurfaceDistance)
     {
         OCRABox[] items = FindObjectsByType<OCRABox>(FindObjectsSortMode.None);
         OCRABox best = null;
@@ -728,7 +728,7 @@ OCRABox inspected = heldBox;
         UpdateXRArmGeometry();
     }
 
-    bool IsInsideReturnsDestination(OCRABox box, int stage, int disposition)
+    bool IsInsideOutputTote(OCRABox box, int stage, int disposition)
     {
         if (box == null || box.transform.parent == null) return false;
         Transform workcell = box.transform.parent;
@@ -758,7 +758,7 @@ OCRABox inspected = heldBox;
         Vector3 releasePosition = placed.transform.position;
         Quaternion releaseRotation = placed.transform.rotation;
 
-        if (!IsInsideReturnsDestination(placed, 0, -1))
+        if (!IsInsideOutputTote(placed, 0, -1))
         {
             Debug.Log("[Order consolidation XR] Position the carton fully inside the open output tote before opening your grip.", this);
             return;
