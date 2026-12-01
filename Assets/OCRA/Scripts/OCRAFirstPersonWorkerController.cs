@@ -2033,16 +2033,24 @@ returnsStage = 0;
                     // model's wrist joint is exactly 66 mm behind the palm
                     // pivot and has the same orientation as the pivot. This
                     // makes GetSideGripPose and UpdateOneArm share one frame.
-                    Vector3 wristLocalPosition = wrist.localPosition;
-                    Quaternion wristLocalRotation = wrist.localRotation;
+                    // Joint transforms are nested several bones below the
+                    // prefab root. wrist.localPosition is relative to its
+                    // immediate parent (not the prefab root), which caused
+                    // the previous correction to leave the mesh displaced.
+                    // Convert the wrist pose into the prefab-root frame first.
+                    Transform prefabRoot = riggedHand.transform;
+                    Vector3 wristInPrefab = prefabRoot.InverseTransformPoint(wrist.position);
+                    Quaternion wristRotationInPrefab =
+                        Quaternion.Inverse(prefabRoot.rotation) * wrist.rotation;
+
                     GameObject palmPivot = new GameObject(name + "_PALM_PIVOT");
                     palmPivot.transform.SetParent(parent, false);
                     riggedHand.transform.SetParent(palmPivot.transform, false);
                     riggedHand.transform.localScale = Vector3.one;
-                    riggedHand.transform.localRotation = Quaternion.Inverse(wristLocalRotation);
+                    riggedHand.transform.localRotation = Quaternion.Inverse(wristRotationInPrefab);
                     riggedHand.transform.localPosition =
                         new Vector3(0f, -.066f, 0f) -
-                        riggedHand.transform.localRotation * wristLocalPosition;
+                        riggedHand.transform.localRotation * wristInPrefab;
                     if (isLeft) leftDesktopHandRig = handRig;
                     else rightDesktopHandRig = handRig;
                     return palmPivot.transform;
