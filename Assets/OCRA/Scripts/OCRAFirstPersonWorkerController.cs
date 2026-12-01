@@ -1143,9 +1143,9 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
             {
                 // H = surface cleaning; J = fresh-label / repack action.
                 // C remains crouch and L remains conveyor emergency-stop reset.
-                if (k.hKey.wasPressedThisFrame)
+                if (k.hKey.wasPressedThisFrame && reconditioningStep == 0)
                     TryReconditioningAction(workerCamera.transform.position, 1.35f);
-                if (k.jKey.wasPressedThisFrame)
+                if (k.jKey.wasPressedThisFrame && reconditioningStep == 1)
                     TryReconditioningAction(workerCamera.transform.position, 1.35f);
             }
             if (returnsStage == 4)
