@@ -986,52 +986,14 @@ OCRABox inspected = heldBox;
         UpdateXRArmGeometry();
     }
 
-    void HandleTaskInput()
+    void     void HandleTaskInput()
     {
-        Keyboard k = Keyboard.current;
-        if (k == null || actionBusy) return;
-
-        if (heldBox == null)
+        Keyboard keyboard = Keyboard.current;
+        if (keyboard == null || actionBusy) return;
+        if (keyboard.eKey.wasPressedThisFrame)
         {
-            if (k.iKey.wasPressedThisFrame && returnsStage == 1 && activeReturnItem != null)
-            {
-                if (inspectionRotations < 1)
-                {
-                    Debug.LogWarning("[Returns] Rotate the product at least once with R to inspect all sides before confirming I.",this);
-                }
-                else
-                {
-                    activeReturnItem.inspectionComplete = true;
-                    returnsStage = 2;
-                    workCycleRecorder?.RegisterPhase("VISUAL_CONDITION_INSPECTION_COMPLETE");
-                    Debug.Log("[Returns] Visual inspection recorded. Press T to run the functional test.", this);
-                }
-            }
-            if (k.rKey.wasPressedThisFrame && returnsStage >= 1 && returnsStage <= 2 && activeReturnItem != null)
-                StartCoroutine(RotateInspectionItem());
-            if (k.tKey.wasPressedThisFrame && returnsStage == 2 && activeReturnItem != null)
-                StartCoroutine(RunFunctionalTest());
-            if (returnsStage == 3)
-            {
-                if (k.cKey.wasPressedThisFrame)
-                    TryReconditioningAction(workerCamera.transform.position, 1.35f);
-                if (k.lKey.wasPressedThisFrame)
-                    TryReconditioningAction(workerCamera.transform.position, 1.35f);
-            }
-            if (returnsStage == 4)
-            {
-                if (k.digit1Key.wasPressedThisFrame) SelectDisposition(0);
-                if (k.digit2Key.wasPressedThisFrame) SelectDisposition(1);
-                if (k.digit3Key.wasPressedThisFrame) SelectDisposition(2);
-            }
-        }
-
-if (k.eKey.wasPressedThisFrame && !actionBusy)
-        {
-            if (heldBox == null && (returnsStage == 0 || returnsStage == 5))
-                StartCoroutine(PickSequence());
-            else if (heldBox != null)
-                StartCoroutine(PlaceSequence());
+            if (heldBox == null) StartCoroutine(PickSequence());
+            else StartCoroutine(PlaceSequence());
         }
     }
 
@@ -1235,206 +1197,162 @@ if (k.eKey.wasPressedThisFrame && !actionBusy)
         actionBusy = false;
     }
 
-    IEnumerator PickSequence()
+    IEnumerator     IEnumerator PickSequence()
     {
         OCRABox candidate = FindReachableBox();
-        if (candidate == null || (returnsStage == 5 && candidate != activeReturnItem)) yield break;
+        if (candidate == null) yield break;
+
         actionBusy = true;
         itemReorientedForTote = false;
-        if (returnsStage == 0) inspectionRotations = 0;
-        if (returnsStage == 0) workCycleRecorder?.RegisterPickStart(candidate);
-        else workCycleRecorder?.RegisterPhase("REACH_TO_DISPOSITION_TOTE_START");
+        workCycleRecorder?.RegisterPickStart(candidate);
+        Debug.Log("[Order consolidation] PICK " + candidate.customerOrderId +
+            " / " + candidate.skuCode + ". Transfer it to the open output tote.", this);
 
         Vector3 startPosition = candidate.transform.position;
         Quaternion startRotation = candidate.transform.rotation;
         yield return MoveHandsToWorldBox(candidate, reachDuration);
 
-        SetFingerCurl(true, .25f);
-        yield return new WaitForSeconds(.08f);
-        SetFingerCurl(true, .65f);
-        yield return new WaitForSeconds(.08f);
+        // Close only after both palms reach the opposing carton faces.
+        SetFingerCurl(true, .35f);
+        yield return new WaitForSeconds(.06f);
+        SetFingerCurl(true, .72f);
+        yield return new WaitForSeconds(.06f);
         SetFingerCurl(true, 1f);
 
         heldBox = candidate;
         heldBody = candidate.GetComponent<Rigidbody>();
-        heldBoxRotationOffset = Quaternion.Inverse(Quaternion.Euler(0f, transform.eulerAngles.y, 0f)) * startRotation;
+        heldBoxRotationOffset = Quaternion.Inverse(
+            Quaternion.Euler(0f, transform.eulerAngles.y, 0f)) * startRotation;
         if (heldBody != null)
         {
-            if (!heldBody.isKinematic) { heldBody.linearVelocity = Vector3.zero; heldBody.angularVelocity = Vector3.zero; }
+            if (!heldBody.isKinematic)
+            {
+                heldBody.linearVelocity = Vector3.zero;
+                heldBody.angularVelocity = Vector3.zero;
+            }
             heldBody.constraints = RigidbodyConstraints.None;
             heldBody.isKinematic = true;
-            // Keep the item's colliders active while held. SetHeldPose performs
-            // swept-volume checks against the bench, tote walls and other loads;
-            // disabling collisions here allowed visual and physical tunnelling.
             heldBody.detectCollisions = true;
         }
-        heldBox.held = true;
-        heldBox.availableForPicking = false;
-        actionRecorder?.BeginPick(heldBox);
+        candidate.held = true;
+        candidate.availableForPicking = false;
+        actionRecorder?.BeginPick(candidate);
         workCycleRecorder?.RegisterPhase("BILATERAL_GRIP_ESTABLISHED");
 
-        // Lift the product and keep both palms registered to its side faces.
-        // Do not move the hands independently and then rebase the box offset:
-        // that creates a second displacement on the first UpdateHeldBox frame.
-        // The carton is the grasp reference throughout the lift; hand poses are
-        // recomputed from its actual collider bounds every frame.
-        // Clear the tote/bench support by only 40 mm. The previous 120 mm
-        // forced lift made the product visibly rise away from the fingertips
-        // before it was established as a stable two-hand carry.
+        // Lift just clear of the source-tote floor, maintaining the hand contact
+        // frame throughout. The carton never jumps to a camera carry offset.
         Vector3 liftStart = candidate.transform.position;
-        Vector3 liftEnd = liftStart + Vector3.up * .04f;
+        Vector3 liftEnd = liftStart + Vector3.up * .055f;
         float liftT = 0f;
         while (liftT < 1f)
         {
-            liftT += Time.deltaTime / .28f;
+            liftT += Time.deltaTime / .30f;
             float blend = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(liftT));
-            SetHeldPose(Vector3.Lerp(liftStart, liftEnd, blend), startRotation);
-            SetHandsForCarry(Mathf.Lerp(.9f, 1f, blend));
+            SetHeldPose(Vector3.Lerp(liftStart, liftEnd, blend), startRotation, true);
+            SetHandsForCarry(1f);
             yield return null;
         }
-        SetHeldPose(liftEnd, startRotation);
+        SetHeldPose(liftEnd, startRotation, true);
         SetHandsForCarry(1f);
 
-        // Capture the exact final relationship used by UpdateHeldBox. This
-        // makes its first frame position-continuous instead of snapping the
-        // product relative to the already-raised wrists.
         heldLeftHandCameraLocal = workerCamera.transform.InverseTransformPoint(leftGlove.position);
         heldRightHandCameraLocal = workerCamera.transform.InverseTransformPoint(rightGlove.position);
         heldLeftHandCameraRotation = Quaternion.Inverse(workerCamera.transform.rotation) * leftGlove.rotation;
         heldRightHandCameraRotation = Quaternion.Inverse(workerCamera.transform.rotation) * rightGlove.rotation;
-        Vector3 finalPalmMidpoint = (leftGlove.position + rightGlove.position) * .5f;
+        Vector3 palmMidpoint = (leftGlove.position + rightGlove.position) * .5f;
         heldBoxFromGripOffsetCameraLocal =
-            workerCamera.transform.InverseTransformVector(heldBox.transform.position - finalPalmMidpoint);
+            workerCamera.transform.InverseTransformVector(heldBox.transform.position - palmMidpoint);
+
+        workCycleRecorder?.RegisterPhase("LIFT_AND_TRANSFER_START");
         actionBusy = false;
-        workCycleRecorder?.RegisterPhase("LIFT_FROM_SUPPORT_SURFACE");
     }
 
-    IEnumerator PlaceSequence()
+    IEnumerator     IEnumerator PlaceSequence()
     {
-actionBusy = true;
+        if (heldBox == null) yield break;
+        actionBusy = true;
+
         Vector3 start = heldBox.transform.position;
         Vector3 target = FindPlacementCenter(heldBox);
-        if (Vector3.Distance(workerCamera.transform.position,target) > placeReach)
+        if (Vector3.Distance(workerCamera.transform.position, target) > placeReach)
         {
             actionBusy = false;
-            Debug.Log("[Returns] Walk beside the inspection surface or selected disposition tote before releasing.",this);
+            Debug.Log("[Order consolidation] Move beside the open output tote before placing the carton.", this);
             yield break;
         }
 
-        // Carry only a small clearance above the destination before lowering.
-        Vector3 aboveTarget = target + Vector3.up * .08f;
-        Quaternion startRot = heldBox.transform.rotation;
-        Quaternion endRot = Quaternion.Euler(0f, transform.eulerAngles.y, 0f) * heldBoxRotationOffset;
+        // Move horizontally above the tote first; lower vertically through its
+        // open top. This prevents diagonal travel through the bench or tote wall.
+        float clearHeight = Mathf.Max(start.y, target.y + .22f);
+        Vector3 aboveTarget = new Vector3(target.x, clearHeight, target.z);
+        Quaternion startRotation = heldBox.transform.rotation;
+        Quaternion targetRotation = Quaternion.Euler(0f, transform.eulerAngles.y, 0f) * heldBoxRotationOffset;
+
         float t = 0f;
         while (t < 1f)
         {
-            t += Time.deltaTime / Mathf.Max(.3f,liftDuration);
-            float e = Mathf.SmoothStep(0f,1f,Mathf.Clamp01(t));
-            SetHeldPose(Vector3.Lerp(start,aboveTarget,e),Quaternion.Slerp(startRot,endRot,e));
-            SetHandsForCarry();
+            t += Time.deltaTime / Mathf.Max(.35f, liftDuration);
+            float e = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(t));
+            SetHeldPose(Vector3.Lerp(start, aboveTarget, e),
+                Quaternion.Slerp(startRotation, targetRotation, e));
+            SetHandsForCarry(1f);
             yield return null;
         }
+
         Vector3 lowerStart = heldBox.transform.position;
         t = 0f;
         while (t < 1f)
         {
-            t += Time.deltaTime / Mathf.Max(.25f,liftDuration*.7f);
-            float e = Mathf.SmoothStep(0f,1f,Mathf.Clamp01(t));
-            SetHeldPose(Vector3.Lerp(lowerStart,target,e),endRot, true);
-            // Maintain a closed grasp while lowering, then progressively
-            // extend the fingers as the carton makes contact with the surface.
+            t += Time.deltaTime / Mathf.Max(.35f, liftDuration * .85f);
+            float e = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(t));
+            SetHeldPose(Vector3.Lerp(lowerStart, target, e), targetRotation, true);
             SetHandsForCarry(1f - e);
             yield return null;
         }
 
         OCRABox placed = heldBox;
-        // Do not teleport a carton through a tote rim or bench after the
-        // collision-aware lowering animation. Permit only the tiny final
-        // numerical settling tolerance; otherwise keep it in the operator's grip.
-        if (Vector3.Distance(heldBox.transform.position, target) > .03f)
+        if (Vector3.Distance(placed.transform.position, target) > .035f ||
+            !TrySettleHeldBoxAtPlacement(target, targetRotation))
         {
             actionBusy = false;
-            Debug.LogWarning("[Returns] Placement path is obstructed. Keep holding the product and clear the tote/bench opening.", this);
+            Debug.LogWarning("[Order consolidation] The output-tote slot is obstructed. The carton remains held; do not release it.", this);
             yield break;
         }
-        if (!TrySettleHeldBoxAtPlacement(target, endRot))
-        {
-            actionBusy = false;
-            Debug.LogWarning("[Returns] Target tote/bench is occupied; move the existing carton before placing another.", this);
-            yield break;
-        }
+
         if (heldBody != null)
         {
-            // The inspection scale is a fixed weighing surface. Keep its parcel
-            // kinematic after the controlled placement so contact errors cannot
-            // make it fall or bounce. Do not write velocity properties while
-            // the body is kinematic (Unity logs a warning for those writes).
             heldBody.position = target;
-            heldBody.rotation = endRot;
+            heldBody.rotation = targetRotation;
             heldBody.detectCollisions = true;
-            if (returnsStage == 0)
+            heldBody.useGravity = true;
+            if (!heldBody.isKinematic)
             {
-                if (!heldBody.isKinematic)
-                {
-                    heldBody.linearVelocity = Vector3.zero;
-                    heldBody.angularVelocity = Vector3.zero;
-                }
-                heldBody.constraints = RigidbodyConstraints.FreezeAll;
-                heldBody.isKinematic = true;
-            }
-            else
-            {
-                // The selected output tote feeds a real gravity chute. Re-enable
-                // dynamics only after the carton has been settled in that tote.
-                heldBody.isKinematic = false;
                 heldBody.linearVelocity = Vector3.zero;
                 heldBody.angularVelocity = Vector3.zero;
-                heldBody.constraints = RigidbodyConstraints.FreezeRotationX |
-                                       RigidbodyConstraints.FreezeRotationY |
-                                       RigidbodyConstraints.FreezeRotationZ;
             }
+            heldBody.constraints = RigidbodyConstraints.FreezeRotationX |
+                                   RigidbodyConstraints.FreezeRotationZ;
+            heldBody.isKinematic = false;
+            heldBody.linearVelocity = Vector3.zero;
+            heldBody.angularVelocity = Vector3.zero;
             Physics.SyncTransforms();
         }
-        else
-            placed.transform.rotation = endRot;
         placed.held = false;
-        if (heldBody != null)
-        {
-            heldBody.detectCollisions = true;
-            Physics.SyncTransforms();
-        }
-        if (returnsStage == 0)
-            actionRecorder?.RecordIntermediatePlace(placed,"PLACE_ON_INSPECTION_SURFACE");
-        else
-            actionRecorder?.EndPlace(placed);
-        workCycleRecorder?.RegisterPhase("CONTROLLED_PLACE_RELEASE");
+        placed.consolidated = true;
+        placed.availableForPicking = false;
+        actionRecorder?.EndPlace(placed);
+        workCycleRecorder?.RegisterPlaceComplete(placed);
+        workCycleRecorder?.RegisterPhase("PLACE_IN_OUTPUT_TOTE");
 
-        if (returnsStage == 0)
-        {
-            activeReturnItem = placed;
-            placed.availableForPicking = false;
-            returnsStage = 1;
-            workCycleRecorder?.RegisterPhase("PLACE_ON_INSPECTION_SURFACE");
-            Debug.Log("[Returns] Product on inspection surface. Rotate with R, record visual inspection with I, then run functional test with T.",this);
-        }
-        else if (returnsStage == 5)
-        {
-            placed.availableForPicking = false;
-            OCRAProductionLineController line = FindFirstObjectByType<OCRAProductionLineController>();
-            line?.RegisterReturnDisposition(placed,selectedDisposition);
-            workCycleRecorder?.RegisterPlaceComplete(placed);
-            completedOrdersThisSession++;
-            activeReturnItem = null;
-            selectedDisposition = -1;
-returnsStage = 0;
-        }
+        OCRAProductionLineController line = FindFirstObjectByType<OCRAProductionLineController>();
+        line?.RegisterConsolidatedItem(placed);
 
+        completedOrdersThisSession = Mathf.Max(0, completedOrdersThisSession);
         heldBox = null;
         heldBody = null;
         heldBoxRotationOffset = Quaternion.identity;
         itemReorientedForTote = false;
-        yield return ReturnCameraToWorkingHeight(.22f);
-        yield return ReturnHandsToRest(.24f);
+        yield return ReturnHandsToRest(.22f);
         actionBusy = false;
     }
 
@@ -1592,48 +1510,55 @@ returnsStage = 0;
         return new Bounds(box.transform.position, new Vector3(.4f,.3f,.3f));
     }
 
-    Vector3 FindPlacementCenter(OCRABox box)
+    Vector3     Vector3 FindPlacementCenter(OCRABox box)
     {
-        Quaternion targetRotation =
-            Quaternion.Euler(0f, transform.eulerAngles.y, 0f) * heldBoxRotationOffset;
-
-        // Resolve the support from the actual scene object. Never send a carton
-        // to a duplicated hard-coded coordinate if the scale/tote is repositioned
-        // or a different saved warehouse scene is loaded.
-        GameObject supportObject = null;
-        if (returnsStage == 0)
-            supportObject = GameObject.Find("Industrial weighing scale");
-        else if (returnsStage == 5)
+        if (box == null) return Vector3.zero;
+        Transform workcell = box.transform.parent;
+        if (workcell == null)
         {
-            string toteName = selectedDisposition == 0 ? "RETURNS_RESTOCK_TOTE" :
-                              selectedDisposition == 1 ? "RETURNS_REWORK_TOTE" :
-                              "RETURNS_RECYCLE_TOTE";
-            supportObject = GameObject.Find(toteName + "_FLOOR");
-        }
-
-        if (supportObject == null)
-        {
-            Debug.LogError("[Returns] The required placement support is missing. Product remains held.", this);
+            Debug.LogError("[Order consolidation] Carton is not parented to its packing cell; placement cancelled.", this);
             return box.transform.position;
         }
 
-        Collider supportCollider = supportObject.GetComponentInChildren<Collider>();
-        Renderer supportRenderer = supportObject.GetComponentInChildren<Renderer>();
-        Bounds supportBounds = supportCollider != null ? supportCollider.bounds :
-            supportRenderer != null ? supportRenderer.bounds : new Bounds();
-
-        if (supportBounds.size == Vector3.zero)
+        Transform outfeedFloor = null;
+        foreach (Transform child in workcell.GetComponentsInChildren<Transform>(true))
         {
-            Debug.LogError("[Returns] The placement support has no measurable collider or renderer. Product remains held.", this);
+            if (child.name == "Outfeed tote open-bin floor")
+            {
+                outfeedFloor = child;
+                break;
+            }
+        }
+        if (outfeedFloor == null)
+        {
+            Debug.LogError("[Order consolidation] Open output-tote floor is missing. Carton remains held.", this);
             return box.transform.position;
         }
 
+        Collider floorCollider = outfeedFloor.GetComponent<Collider>();
+        if (floorCollider == null)
+        {
+            Debug.LogError("[Order consolidation] Output-tote floor has no collider. Carton remains held.", this);
+            return box.transform.position;
+        }
+
+        Bounds floorBounds = floorCollider.bounds;
+        int placedCount = 0;
+        foreach (OCRABox existing in workcell.GetComponentsInChildren<OCRABox>(true))
+        {
+            if (existing == null || existing == box || existing.held || !existing.consolidated) continue;
+            Vector3 probe = new Vector3(existing.transform.position.x,
+                floorBounds.center.y, existing.transform.position.z);
+            if (floorBounds.Contains(probe)) placedCount++;
+        }
+
+        int slot = placedCount % 4;
+        float xOffset = (slot % 2 == 0 ? -.195f : .195f);
+        float zOffset = (slot < 2 ? -.165f : .165f);
+        Vector3 slotCentre = outfeedFloor.transform.TransformPoint(new Vector3(xOffset, 0f, zOffset));
+        Quaternion targetRotation = Quaternion.Euler(0f, transform.eulerAngles.y, 0f) * heldBoxRotationOffset;
         float lowestOffset = GetLowestColliderOffsetAtRotation(box, targetRotation);
-        float clearance = .008f;
-        Vector3 targetXZ = supportBounds.center;
-        return new Vector3(targetXZ.x,
-            supportBounds.max.y + clearance - lowestOffset,
-            targetXZ.z);
+        return new Vector3(slotCentre.x, floorBounds.max.y + .008f - lowestOffset, slotCentre.z);
     }
 
     float GetLowestColliderOffsetAtRotation(OCRABox box, Quaternion targetRotation)
@@ -1684,15 +1609,9 @@ returnsStage = 0;
         return lowest;
     }
 
-    OCRABox FindReachableBox()
+    OCRABox     OCRABox FindReachableBox()
     {
         if (workerCamera == null) return null;
-
-        // Only actual OCRABox study cartons are pickable. The generated 5 kg
-        // cartons live in the two manual packing-cell infeed totes (x about
-        // 2.65 m and 8.65 m); they are NOT the pallet cartons at x < -5.7 m.
-        // Do not filter by receiving-area coordinates: that excluded every
-        // instrumented carton in the active workstation.
         Vector3 origin = workerCamera.transform.position;
         Vector3 forward = workerCamera.transform.forward;
         OCRABox[] candidates = FindObjectsByType<OCRABox>(FindObjectsSortMode.None);
@@ -1702,22 +1621,17 @@ returnsStage = 0;
         foreach (OCRABox item in candidates)
         {
             if (item == null || !item.gameObject.activeInHierarchy ||
-                item.held || !item.availableForPicking || item.processed)
+                item.held || item.consolidated || !item.availableForPicking || item.processed)
                 continue;
-            if (returnsStage == 5 && item != activeReturnItem) continue;
-            if (returnsStage != 0 && returnsStage != 5) continue;
 
             Bounds bounds = GetBoxBounds(item);
             Vector3 closest = bounds.ClosestPoint(origin);
             Vector3 toItem = closest - origin;
             float distance = toItem.magnitude;
             if (distance < .12f || distance > pickReach) continue;
-
             float angle = Vector3.Angle(forward, toItem);
             if (angle > pickConeDegrees * .5f) continue;
 
-            // A carton must be visually and physically reachable. Reject a
-            // candidate hidden behind a tote wall, table edge or machine part.
             if (distance > .01f)
             {
                 RaycastHit[] hits = Physics.RaycastAll(origin, toItem / distance,
@@ -1736,14 +1650,8 @@ returnsStage = 0;
                 if (obstructed) continue;
             }
 
-            // Prefer the item closest to the centre of view, while allowing
-            // a little aiming tolerance so the carton is reliably selectable.
             float score = distance + angle * .0125f;
-            if (score < bestScore)
-            {
-                bestScore = score;
-                best = item;
-            }
+            if (score < bestScore) { bestScore = score; best = item; }
         }
         return best;
     }
