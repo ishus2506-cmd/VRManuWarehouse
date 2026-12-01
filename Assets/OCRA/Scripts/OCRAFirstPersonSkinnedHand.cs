@@ -64,6 +64,14 @@ public sealed class OCRAFirstPersonSkinnedHand : MonoBehaviour
         return true;
     }
 
+    // XR Hands sample skeleton is wrist-rooted. The desktop controller uses
+    // a palm-centre pivot, so it can keep the established carton contact pose
+    // while the forearm sleeve terminates at the actual wrist joint.
+    public Transform GetWristTransform()
+    {
+        return joints.TryGetValue(XRHandJointID.Wrist, out Transform wrist) ? wrist : null;
+    }
+
     public void SetGrip(float value)
     {
         targetGrip = Mathf.Clamp01(value);
