@@ -67,7 +67,6 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
     OCRAQuestTrackedHandVisual leftTrackedHandVisual, rightTrackedHandVisual;
     bool itemReorientedForTote;
     int returnsStage; // 0 incoming parcel; 1 condition inspection; 2 inspected; 3 clean/relabel; 4 disposition; 5 carry to output
-    bool incomingBarcodeScanned;
     OCRABox activeReturnItem;
     int selectedDisposition = -1;
     int inspectionRotations;
@@ -616,11 +615,10 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         // Inspection rotation is measured from the real tracked wrist pose while
         // the item is held. A button/pinch must never rotate the product for the user.
 
-        // Primary input scans the parcel once its barcode is presented to the window.
+        // Reconditioning remains an explicit hand-reach action in stage 3.
+        // The obsolete barcode scan branch has been removed; stage 0 pickup
+        // proceeds directly without a scanner interaction.
         if (rightPrimary && !xrRightPrimaryWasPressed && !actionBusy &&
-            returnsStage == 0 && heldBox != null && rightTrackedHand != null)
-            TryRegisterBarcodeScan(rightTrackedHand.position, .70f);
-        else if (rightPrimary && !xrRightPrimaryWasPressed && !actionBusy &&
             returnsStage == 3 && rightTrackedHand != null)
             TryReconditioningAction(rightTrackedHand.position, .70f);
         if (rightSecondary && !xrRightSecondaryWasPressed && !actionBusy && returnsStage == 1)
@@ -647,34 +645,6 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         xrLeftTriggerWasPressed = leftTrigger;
         xrLeftPrimaryWasPressed = leftPrimary;
         xrLeftSecondaryWasPressed = leftSecondary;
-    }
-
-    void TryRegisterBarcodeScan(Vector3 handPosition, float reach)
-    {
-        if (returnsStage != 0 || incomingBarcodeScanned || heldBox == null)
-        {
-            if (heldBox == null) Debug.Log("[Returns] Pick up an incoming parcel first, then present its barcode to the scanner.", this);
-            return;
-        }
-        Transform label = heldBox.transform.Find("RETURN_BARCODE_LABEL");
-        GameObject scannerWindow = GameObject.Find("RETURNS_BARCODE_SCAN_WINDOW");
-        if (label == null || scannerWindow == null)
-        {
-            Debug.LogWarning("[Returns] The parcel barcode label or scanner window is missing.", this);
-            return;
-        }
-        float labelDistance = Vector3.Distance(label.position, scannerWindow.transform.position);
-        float handDistance = Vector3.Distance(handPosition, scannerWindow.transform.position);
-        if (labelDistance > .24f || handDistance > reach)
-        {
-            Debug.Log("[Returns] Bring the parcel's barcode label directly over the blue scanner window, then press B.", this);
-            return;
-        }
-        incomingBarcodeScanned = true;
-        Renderer scanRenderer = scannerWindow.GetComponent<Renderer>();
-        if (scanRenderer != null) scanRenderer.material.color = new Color(.08f, .9f, .22f);
-        workCycleRecorder?.RegisterPhase("INCOMING_PARCEL_BARCODE_LABEL_SCANNED");
-        Debug.Log("[Returns] Barcode scanned. Carry the parcel to the inspection scale and press E to place it.", this);
     }
 
     void TryReconditioningAction(Vector3 handPosition, float reach)
@@ -1056,10 +1026,7 @@ OCRABox inspected = heldBox;
             }
         }
 
-if (k.bKey.wasPressedThisFrame && returnsStage == 0 && heldBox != null)
-            TryRegisterBarcodeScan(workerCamera.transform.position, 1.35f);
-
-        if (k.eKey.wasPressedThisFrame && !actionBusy)
+if (k.eKey.wasPressedThisFrame && !actionBusy)
         {
             if (heldBox == null && (returnsStage == 0 || returnsStage == 5))
                 StartCoroutine(PickSequence());
@@ -1344,12 +1311,7 @@ if (k.bKey.wasPressedThisFrame && returnsStage == 0 && heldBox != null)
 
     IEnumerator PlaceSequence()
     {
-        if (returnsStage == 0 && !incomingBarcodeScanned)
-        {
-            Debug.Log("[Returns] Scan the parcel barcode first: hold the parcel over the blue scanner and press B, then place it on the inspection scale.", this);
-            yield break;
-        }
-        actionBusy = true;
+actionBusy = true;
         Vector3 start = heldBox.transform.position;
         Vector3 target = FindPlacementCenter(heldBox);
         if (Vector3.Distance(workerCamera.transform.position,target) > placeReach)
@@ -1422,16 +1384,14 @@ if (k.bKey.wasPressedThisFrame && returnsStage == 0 && heldBox != null)
             }
             else
             {
-                // Hand the carton to the conveyor as a settled kinematic load.
-                // A one-frame dynamic release made cartons fall through or bounce
-                // out of the open disposition tote before the belt took ownership.
-                if (!heldBody.isKinematic)
-                {
-                    heldBody.linearVelocity = Vector3.zero;
-                    heldBody.angularVelocity = Vector3.zero;
-                }
-                heldBody.constraints = RigidbodyConstraints.None;
-                heldBody.isKinematic = true;
+                // The selected output tote feeds a real gravity chute. Re-enable
+                // dynamics only after the carton has been settled in that tote.
+                heldBody.isKinematic = false;
+                heldBody.linearVelocity = Vector3.zero;
+                heldBody.angularVelocity = Vector3.zero;
+                heldBody.constraints = RigidbodyConstraints.FreezeRotationX |
+                                       RigidbodyConstraints.FreezeRotationY |
+                                       RigidbodyConstraints.FreezeRotationZ;
             }
             Physics.SyncTransforms();
         }
@@ -1453,7 +1413,6 @@ if (k.bKey.wasPressedThisFrame && returnsStage == 0 && heldBox != null)
         {
             activeReturnItem = placed;
             placed.availableForPicking = false;
-            incomingBarcodeScanned = false;
             returnsStage = 1;
             workCycleRecorder?.RegisterPhase("PLACE_ON_INSPECTION_SURFACE");
             Debug.Log("[Returns] Product on inspection surface. Rotate with R, record visual inspection with I, then run functional test with T.",this);
@@ -1467,8 +1426,7 @@ if (k.bKey.wasPressedThisFrame && returnsStage == 0 && heldBox != null)
             completedOrdersThisSession++;
             activeReturnItem = null;
             selectedDisposition = -1;
-            incomingBarcodeScanned = false;
-            returnsStage = 0;
+returnsStage = 0;
         }
 
         heldBox = null;
@@ -1580,23 +1538,12 @@ if (k.bKey.wasPressedThisFrame && returnsStage == 0 && heldBox != null)
             float e = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(t));
             leftGlove.SetPositionAndRotation(Vector3.Lerp(startL, targetL, e), Quaternion.Slerp(startRotL, rotL, e));
             rightGlove.SetPositionAndRotation(Vector3.Lerp(startR, targetR, e), Quaternion.Slerp(startRotR, rotR, e));
-            // Keep the fingers relaxed during the reach; closing before the
-            // palms contact the carton makes the hand look like a claw.
-            SetFingerCurl(false, 0f);
+            SetFingerCurl(true, Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(.45f, 1f, e)));
             UpdateArmGeometry();
             yield return null;
         }
         leftGlove.SetPositionAndRotation(targetL, rotL);
         rightGlove.SetPositionAndRotation(targetR, rotR);
-        // Close only after both palms have reached the opposing carton faces.
-        float close = 0f;
-        while (close < 1f)
-        {
-            close += Time.deltaTime / .22f;
-            SetFingerCurl(true, Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(close)));
-            UpdateArmGeometry();
-            yield return null;
-        }
     }
 
     void GetSideGripPose(OCRABox box, bool left, out Vector3 position, out Quaternion rotation)
