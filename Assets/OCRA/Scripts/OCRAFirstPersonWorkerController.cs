@@ -761,27 +761,11 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
 
     void TryXRGrab(Transform hand)
     {
-        if (hand == null) return;
+        if (hand == null || heldBox != null) return;
+        bool left = hand == leftTrackedHand;
+        GetXRHandContactPose(left, out Vector3 contactPoint, out Quaternion contactRotation);
 
-        // A tracked-hand grab point is the midpoint between the measured thumb
-        // and index fingertips, not the wrist anchor. This makes selection happen
-        // only where the fingers physically pinch the carton. Controller fallback
-        // uses the controller grip pose with a smaller reach envelope.
-        Vector3 contactPoint = hand.position;
-        Quaternion contactRotation = hand.rotation;
-        float contactReach = .12f;
-        if (rightTrackedHandVisual != null &&
-            rightTrackedHandVisual.TryGetPalmPose(out Vector3 measuredPalmPosition, out Quaternion measuredPalmRotation))
-        {
-            // The object is grasped against the real palm, while the tracked
-            // fingers flex independently around its sides. The wrist/palm is
-            // the stable anatomical carry frame, not the thumb-index pinch.
-            contactPoint = measuredPalmPosition;
-            contactRotation = measuredPalmRotation;
-            contactReach = .12f;
-        }
-
-        OCRABox candidate = FindNearestReturnProduct(contactPoint, contactReach);
+        OCRABox candidate = FindNearestReturnProduct(contactPoint, .12f);
         if (candidate == null) return;
         if (returnsStage == 5 && candidate != activeReturnItem) return;
 
@@ -814,8 +798,6 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
             }
             heldBody.constraints = RigidbodyConstraints.None;
             heldBody.isKinematic = true;
-            // Keep the carton collider active while carried. The kinematic body
-            // follows the hands but still pushes against totes, tables and other cartons.
             heldBody.detectCollisions = true;
         }
         candidate.held = true;
@@ -823,10 +805,10 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         if (returnsStage == 0 || returnsStage == 5)
             actionRecorder?.BeginPick(candidate);
         workCycleRecorder?.RegisterPhase("BILATERAL_GRIP_ESTABLISHED");
+
         xrHoldingHand = hand;
-        // Store the exact point between the pinching fingertips in carton-local
-        // coordinates. The carton centre is solved from that fixed contact point
-        // every frame, so the load cannot orbit around the wrist or jump on pickup.
+        xrHoldingLeftHand = left;
+        xrBilateralGripActive = false;
         xrHoldLocalOffset = candidate.transform.InverseTransformPoint(contactPoint);
         xrHoldLocalRotation = Quaternion.Inverse(contactRotation) * candidate.transform.rotation;
     }
@@ -889,21 +871,25 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
     {
         if (heldBox == null || xrHoldingHand == null || actionBusy) return;
 
-        Vector3 contactPoint = xrHoldingHand.position;
-        Quaternion contactRotation = xrHoldingHand.rotation;
-        if (rightTrackedHandVisual != null &&
-            rightTrackedHandVisual.TryGetPalmPose(out Vector3 measuredPalmPosition, out Quaternion measuredPalmRotation))
+        Vector3 contactPoint;
+        Quaternion contactRotation;
+        if (xrBilateralGripActive)
         {
-            contactPoint = measuredPalmPosition;
-            contactRotation = measuredPalmRotation;
+            GetXRHandContactPose(true, out Vector3 leftPalm, out _);
+            GetXRHandContactPose(false, out Vector3 rightPalm, out contactRotation);
+            contactPoint = (leftPalm + rightPalm) * .5f;
         }
+        else
+        {
+            GetXRHandContactPose(xrHoldingLeftHand, out contactPoint, out contactRotation);
+        }
+
         Quaternion rotation = contactRotation * xrHoldLocalRotation;
         Vector3 target = contactPoint - rotation * xrHoldLocalOffset;
         SetHeldPose(target, rotation);
 
-        // The skinned hand models stay driven by their own tracked finger and
-        // wrist joints. Never teleport the left or right hand onto the carton:
-        // the user's real finger closure and wrist movement must remain visible.
+        // Both tracked skeletons remain independently driven by their own joints.
+        // Only the carton follows the shared palm midpoint during a bilateral grip.
         UpdateXRArmGeometry();
     }
 
@@ -951,6 +937,8 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         heldBox = null;
         heldBody = null;
         xrHoldingHand = null;
+        xrHoldingLeftHand = false;
+        xrBilateralGripActive = false;
         rightXRHandArticulation?.SetIgnoredObject(null);
         leftXRHandArticulation?.SetIgnoredObject(null);
         rightTrackedHandVisual?.SetIgnoredObject(null);
@@ -1063,6 +1051,8 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         heldBox = null;
         heldBody = null;
         xrHoldingHand = null;
+        xrHoldingLeftHand = false;
+        xrBilateralGripActive = false;
         rightXRHandArticulation?.SetIgnoredObject(null);
         leftXRHandArticulation?.SetIgnoredObject(null);
         rightTrackedHandVisual?.SetIgnoredObject(null);
