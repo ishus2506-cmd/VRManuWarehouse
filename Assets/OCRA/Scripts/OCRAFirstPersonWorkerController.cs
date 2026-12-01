@@ -1091,9 +1091,11 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
                 StartCoroutine(RunFunctionalTest());
             if (returnsStage == 3)
             {
-                if (k.cKey.wasPressedThisFrame)
+                // H = surface cleaning; J = fresh-label / repack action.
+                // C remains crouch and L remains conveyor emergency-stop reset.
+                if (k.hKey.wasPressedThisFrame)
                     TryReconditioningAction(workerCamera.transform.position, 1.35f);
-                if (k.lKey.wasPressedThisFrame)
+                if (k.jKey.wasPressedThisFrame)
                     TryReconditioningAction(workerCamera.transform.position, 1.35f);
             }
             if (returnsStage == 4)
