@@ -79,9 +79,12 @@ public class OCRAProductionLineController : MonoBehaviour
         lineRunning = false;
         nextAutoSpawn = Time.time;
         EnsureDesktopWorkerController();
-        ConfigurePackingWorkcells();
+        // Run the returned-product inspection workflow already modelled by this
+        // controller. The previous call activated the unrelated four-carton
+        // consolidation cells while leaving the returns station and its tools dormant.
+        ConfigureReturnsWorkcell();
+        RepairInspectionFixtures();
         RepairGreenPedestrianSpine();
-        RepairWorkcellFixtures();
         RepairAccessGate();
 
         // Derive roller angular speed from the same linear speed used by the carton
@@ -133,7 +136,8 @@ public class OCRAProductionLineController : MonoBehaviour
         // Spawn at the open personnel entrance, facing into the packing cell.
         // The old (4,-4) spawn was on the wrong side of the barrier and gave no
         // clear approach to the manual handling station.
-        tracking.transform.SetPositionAndRotation(new Vector3(0f, 0f, -3.4f), Quaternion.identity);
+        tracking.transform.SetPositionAndRotation(
+            new Vector3(-7.35f, 0f, -5.35f), Quaternion.Euler(0f, 180f, 0f));
 
         OCRAFirstPersonWorkerController worker =
             FindFirstObjectByType<OCRAFirstPersonWorkerController>();
@@ -1493,7 +1497,9 @@ public class OCRAProductionLineController : MonoBehaviour
 
         // The panel is fixed beside the manual packing-cell outfeed, not floating
         // in front of the camera. Buttons control the nearby conveyor hand-off.
-        controlsRoot.position = new Vector3(6.45f, 1.22f, .25f);
+        // Place the physical belt controls beside the returns outfeed, within
+        // the same workstation rather than across the factory from the operator.
+        controlsRoot.position = new Vector3(-2.65f, 1.22f, -7.0f);
         controlsRoot.rotation = Quaternion.identity;
 
         Material panelMat = MakeMaterial("Operator panel graphite", new Color(.12f, .15f, .17f));
