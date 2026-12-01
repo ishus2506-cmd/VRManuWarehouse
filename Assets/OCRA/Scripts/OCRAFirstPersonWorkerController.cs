@@ -1026,7 +1026,7 @@ OCRABox inspected = heldBox;
             }
         }
 
-if (k.eKey.wasPressedThisFrame)
+if (k.eKey.wasPressedThisFrame && !actionBusy)
         {
             if (heldBox == null && (returnsStage == 0 || returnsStage == 5))
                 StartCoroutine(PickSequence());
@@ -1340,7 +1340,7 @@ actionBusy = true;
         {
             t += Time.deltaTime / Mathf.Max(.25f,liftDuration*.7f);
             float e = Mathf.SmoothStep(0f,1f,Mathf.Clamp01(t));
-            SetHeldPose(Vector3.Lerp(lowerStart,target,e),endRot);
+            SetHeldPose(Vector3.Lerp(lowerStart,target,e),endRot, true);
             // Maintain a closed grasp while lowering, then progressively
             // extend the fingers as the carton makes contact with the surface.
             SetHandsForCarry(1f - e);
@@ -1576,43 +1576,46 @@ returnsStage = 0;
 
     Vector3 FindPlacementCenter(OCRABox box)
     {
-        // Compute the lowest point of the actual collider after the final yaw
-        // rotation. World AABB extents are not valid after rotation and were
-        // the source of the product intersecting the bench.
-        Quaternion targetRotation = Quaternion.Euler(0f, transform.eulerAngles.y, 0f) * heldBoxRotationOffset;
-        float lowestOffset = GetLowestColliderOffsetAtRotation(box, targetRotation);
-        float supportTop;
-        Vector3 targetXZ;
+        Quaternion targetRotation =
+            Quaternion.Euler(0f, transform.eulerAngles.y, 0f) * heldBoxRotationOffset;
 
+        // Resolve the support from the actual scene object. Never send a carton
+        // to a duplicated hard-coded coordinate if the scale/tote is repositioned
+        // or a different saved warehouse scene is loaded.
+        GameObject supportObject = null;
         if (returnsStage == 0)
-        {
-            GameObject scale = GameObject.Find("Industrial weighing scale");
-            supportTop = .96f;
-            if (scale != null)
-            {
-                Collider supportCollider = scale.GetComponentInChildren<Collider>();
-                Renderer supportRenderer = scale.GetComponentInChildren<Renderer>();
-                if (supportCollider != null) supportTop = supportCollider.bounds.max.y;
-                else if (supportRenderer != null) supportTop = supportRenderer.bounds.max.y;
-            }
-            targetXZ = new Vector3(-5.45f, 0f, -7.0f);
-        }
+            supportObject = GameObject.Find("Industrial weighing scale");
         else if (returnsStage == 5)
         {
-            // The output tote floor top is 1.02 m (floor centre .99 m,
-            // thickness .06 m). Place the product just clear of that surface.
-            supportTop = 1.02f;
-            float z = selectedDisposition == 0 ? -7.48f :
-                      selectedDisposition == 1 ? -7.00f : -6.52f;
-            targetXZ = new Vector3(-3.98f, 0f, z);
+            string toteName = selectedDisposition == 0 ? "RETURNS_RESTOCK_TOTE" :
+                              selectedDisposition == 1 ? "RETURNS_REWORK_TOTE" :
+                              "RETURNS_RECYCLE_TOTE";
+            supportObject = GameObject.Find(toteName + "_FLOOR");
         }
-        else
+
+        if (supportObject == null)
         {
-            Debug.LogError("[Returns] Invalid placement state.",this);
+            Debug.LogError("[Returns] The required placement support is missing. Product remains held.", this);
             return box.transform.position;
         }
 
-        return new Vector3(targetXZ.x, supportTop + .006f - lowestOffset, targetXZ.z);
+        Collider supportCollider = supportObject.GetComponentInChildren<Collider>();
+        Renderer supportRenderer = supportObject.GetComponentInChildren<Renderer>();
+        Bounds supportBounds = supportCollider != null ? supportCollider.bounds :
+            supportRenderer != null ? supportRenderer.bounds : new Bounds();
+
+        if (supportBounds.size == Vector3.zero)
+        {
+            Debug.LogError("[Returns] The placement support has no measurable collider or renderer. Product remains held.", this);
+            return box.transform.position;
+        }
+
+        float lowestOffset = GetLowestColliderOffsetAtRotation(box, targetRotation);
+        float clearance = .008f;
+        Vector3 targetXZ = supportBounds.center;
+        return new Vector3(targetXZ.x,
+            supportBounds.max.y + clearance - lowestOffset,
+            targetXZ.z);
     }
 
     float GetLowestColliderOffsetAtRotation(OCRABox box, Quaternion targetRotation)
@@ -1807,7 +1810,7 @@ returnsStage = 0;
         return true;
     }
 
-    void SetHeldPose(Vector3 position, Quaternion rotation)
+    void SetHeldPose(Vector3 position, Quaternion rotation, bool allowSupportContact = false)
     {
         if (heldBox == null) return;
         if (heldBody == null)
@@ -1845,8 +1848,13 @@ returnsStage = 0;
                         obstacle.transform.IsChildOf(heldBox.transform) ||
                         heldBox.transform.IsChildOf(obstacle.transform) ||
                         obstacle.transform.IsChildOf(transform)) continue;
-                    // Ignore only a support directly beneath the carton at the
-                    // beginning of the lift; walls and adjacent products block it.
+                    // Ignore a support surface only when the requested pose
+                    // places the carton bottom on/above that surface. This is
+                    // needed for a controlled final lowering onto the scale or
+                    // tote floor; side walls and other cartons still block it.
+                    if (allowSupportContact &&
+                        obstacle.bounds.max.y <= targetCentre.y - half.y + .025f)
+                        continue;
                     if (obstacle.bounds.max.y <= b.min.y + .018f && delta.y > 0f) continue;
                     allowed = Mathf.Min(allowed, Mathf.Max(0f, hit.distance - .012f));
                 }
@@ -1867,6 +1875,8 @@ returnsStage = 0;
                     obstacle.transform.IsChildOf(heldBox.transform) ||
                     heldBox.transform.IsChildOf(obstacle.transform) ||
                     obstacle.transform.IsChildOf(transform)) continue;
+                if (allowSupportContact &&
+                    obstacle.bounds.max.y <= targetCentre.y - half.y + .025f) continue;
                 if (obstacle.bounds.max.y <= targetCentre.y - half.y + .025f) continue;
                 safePosition = heldBox.transform.position;
                 rotation = heldBox.transform.rotation;
