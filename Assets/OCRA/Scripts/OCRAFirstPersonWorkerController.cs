@@ -631,7 +631,9 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         foreach (OCRABox item in items)
         {
             if (item == null || !item.gameObject.activeInHierarchy || item.held ||
-                item.consolidated || !item.availableForPicking || item.processed) continue;
+                item.consolidated || !item.availableForPicking || item.processed ||
+                item.transform.parent == null ||
+                (item.transform.parent.name != "PACK_CELL_A" && item.transform.parent.name != "PACK_CELL_B")) continue;
             Vector3 closestPoint = GetBoxBounds(item).ClosestPoint(handPosition);
             float distance = Vector3.Distance(handPosition, closestPoint);
             if (distance >= bestDistance) continue;
@@ -1448,7 +1450,9 @@ OCRABox inspected = heldBox;
         foreach (OCRABox item in candidates)
         {
             if (item == null || !item.gameObject.activeInHierarchy ||
-                item.held || item.consolidated || !item.availableForPicking || item.processed)
+                item.held || item.consolidated || !item.availableForPicking || item.processed ||
+                item.transform.parent == null ||
+                (item.transform.parent.name != "PACK_CELL_A" && item.transform.parent.name != "PACK_CELL_B"))
                 continue;
 
             Bounds bounds = GetBoxBounds(item);
