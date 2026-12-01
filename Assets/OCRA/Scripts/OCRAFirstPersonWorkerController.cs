@@ -1018,14 +1018,22 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         if (heldBody != null)
         {
             heldBody.position = target;
-            heldBody.rotation = placed.transform.rotation;
-            heldBody.isKinematic = false;
+            heldBody.rotation = releaseRotation;
+            if (!heldBody.isKinematic)
+            {
+                heldBody.linearVelocity = Vector3.zero;
+                heldBody.angularVelocity = Vector3.zero;
+            }
             heldBody.detectCollisions = true;
-            heldBody.constraints = RigidbodyConstraints.FreezeRotationX |
-                                   RigidbodyConstraints.FreezeRotationY |
-                                   RigidbodyConstraints.FreezeRotationZ;
-            heldBody.linearVelocity = Vector3.zero;
-            heldBody.angularVelocity = Vector3.zero;
+            // Keep the inspection-scale item fixed. For an output tote, preserve
+            // translation so the conveyor can take ownership without a gravity frame.
+            heldBody.constraints = returnsStage == 0
+                ? RigidbodyConstraints.FreezeAll
+                : RigidbodyConstraints.FreezeRotationX |
+                  RigidbodyConstraints.FreezeRotationY |
+                  RigidbodyConstraints.FreezeRotationZ;
+            heldBody.isKinematic = true;
+            Physics.SyncTransforms();
         }
         placed.held = false;
         if (returnsStage == 0)
