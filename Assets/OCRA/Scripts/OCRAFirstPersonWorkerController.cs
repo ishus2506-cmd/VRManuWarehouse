@@ -2047,7 +2047,9 @@ returnsStage = 0;
                     palmPivot.transform.SetParent(parent, false);
                     riggedHand.transform.SetParent(palmPivot.transform, false);
                     riggedHand.transform.localScale = Vector3.one;
-                    riggedHand.transform.localRotation = Quaternion.Inverse(wristRotationInPrefab);
+                    Quaternion palmFrameCorrection = handRig.GetDesktopPalmFrameCorrection();
+                    riggedHand.transform.localRotation =
+                        palmFrameCorrection * Quaternion.Inverse(wristRotationInPrefab);
                     riggedHand.transform.localPosition =
                         new Vector3(0f, -.066f, 0f) -
                         riggedHand.transform.localRotation * wristInPrefab;
