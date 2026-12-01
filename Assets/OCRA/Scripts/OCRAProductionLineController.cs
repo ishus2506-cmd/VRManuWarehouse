@@ -587,7 +587,9 @@ public class OCRAProductionLineController : MonoBehaviour
         if (FindChildByName(tote, role + " tote open-bin floor") != null) return;
 
         Renderer sourceRenderer = tote.GetComponent<Renderer>();
-        Material toteMaterial = sourceRenderer != null ? sourceRenderer.sharedMaterial : cartonMaterial;
+        Material toteMaterial = MakeMaterial(role + " open tote", role == "Infeed"
+            ? new Color(.12f, .27f, .39f)
+            : new Color(.10f, .34f, .22f));
         if (sourceRenderer != null) sourceRenderer.enabled = false;
         Collider originalCollider = tote.GetComponent<Collider>();
         if (originalCollider != null) originalCollider.enabled = false;
