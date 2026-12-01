@@ -13,9 +13,10 @@ public sealed class OCRAFirstPersonSkinnedHand : MonoBehaviour
     [SerializeField] bool leftHand;
     readonly Dictionary<XRHandJointID, Transform> joints = new Dictionary<XRHandJointID, Transform>();
     readonly Dictionary<XRHandJointID, Quaternion> bindRotations = new Dictionary<XRHandJointID, Quaternion>();
+    readonly Dictionary<XRHandJointID, Vector3> anatomicalBendAxes = new Dictionary<XRHandJointID, Vector3>();
     float targetGrip;
     float grip;
-    const float CurlResponse = 15f;
+    const float CurlResponse = 10f;
 
     static readonly XRHandJointID[][] Fingers =
     {
@@ -24,6 +25,27 @@ public sealed class OCRAFirstPersonSkinnedHand : MonoBehaviour
         new[] { XRHandJointID.RingProximal, XRHandJointID.RingIntermediate, XRHandJointID.RingDistal },
         new[] { XRHandJointID.LittleProximal, XRHandJointID.LittleIntermediate, XRHandJointID.LittleDistal },
         new[] { XRHandJointID.ThumbMetacarpal, XRHandJointID.ThumbProximal, XRHandJointID.ThumbDistal }
+    };
+
+    static readonly XRHandJointID[][] FingerChildren =
+    {
+        new[] { XRHandJointID.IndexIntermediate, XRHandJointID.IndexDistal, XRHandJointID.IndexTip },
+        new[] { XRHandJointID.MiddleIntermediate, XRHandJointID.MiddleDistal, XRHandJointID.MiddleTip },
+        new[] { XRHandJointID.RingIntermediate, XRHandJointID.RingDistal, XRHandJointID.RingTip },
+        new[] { XRHandJointID.LittleIntermediate, XRHandJointID.LittleDistal, XRHandJointID.LittleTip },
+        new[] { XRHandJointID.ThumbProximal, XRHandJointID.ThumbDistal, XRHandJointID.ThumbTip }
+    };
+
+    // Degrees are deliberately distributed over MCP/PIP/DIP instead of
+    // rotating every phalanx by the same amount. The thumb has its own
+    // opposition arc and shorter IP flexion.
+    static readonly float[][] PowerGripFlexion =
+    {
+        new[] { 24f, 48f, 32f },
+        new[] { 28f, 54f, 36f },
+        new[] { 26f, 50f, 34f },
+        new[] { 20f, 42f, 30f },
+        new[] { 24f, 42f, 30f }
     };
 
     public bool Initialize(bool isLeft)
@@ -43,6 +65,7 @@ public sealed class OCRAFirstPersonSkinnedHand : MonoBehaviour
 
         joints.Clear();
         bindRotations.Clear();
+        anatomicalBendAxes.Clear();
         foreach (JointToTransformReference reference in driver.jointTransformReferences)
         {
             if (reference.jointTransform == null) continue;
@@ -57,8 +80,13 @@ public sealed class OCRAFirstPersonSkinnedHand : MonoBehaviour
 
         for (int i = 0; i < Fingers.Length; i++)
             for (int j = 0; j < Fingers[i].Length; j++)
-                if (!joints.ContainsKey(Fingers[i][j]))
+                if (!joints.ContainsKey(Fingers[i][j]) ||
+                    !joints.ContainsKey(FingerChildren[i][j]))
                     return false;
+
+        CacheAnatomicalBendAxes();
+        if (anatomicalBendAxes.Count < 12)
+            return false;
 
         ApplyGrip(0f);
         return true;
@@ -110,24 +138,60 @@ public sealed class OCRAFirstPersonSkinnedHand : MonoBehaviour
         ApplyGrip(grip);
     }
 
+    void CacheAnatomicalBendAxes()
+    {
+        if (!joints.TryGetValue(XRHandJointID.Wrist, out Transform wrist) ||
+            !joints.TryGetValue(XRHandJointID.MiddleProximal, out Transform middle) ||
+            !joints.TryGetValue(XRHandJointID.IndexProximal, out Transform index) ||
+            !joints.TryGetValue(XRHandJointID.LittleProximal, out Transform little))
+            return;
+
+        Vector3 fingerAxis = (middle.position - wrist.position).normalized;
+        Vector3 acrossAxis = (leftHand
+            ? index.position - little.position
+            : little.position - index.position).normalized;
+        Vector3 palmNormal = Vector3.Cross(acrossAxis, fingerAxis).normalized;
+        if (fingerAxis.sqrMagnitude < .5f || acrossAxis.sqrMagnitude < .5f ||
+            palmNormal.sqrMagnitude < .5f)
+            return;
+
+        for (int finger = 0; finger < Fingers.Length; finger++)
+        {
+            for (int segment = 0; segment < Fingers[finger].Length; segment++)
+            {
+                XRHandJointID jointId = Fingers[finger][segment];
+                Transform joint = joints[jointId];
+                Transform child = joints[FingerChildren[finger][segment]];
+                Vector3 boneAxis = joint.InverseTransformDirection(
+                    (child.position - joint.position).normalized).normalized;
+                Vector3 localPalmNormal = joint.InverseTransformDirection(palmNormal).normalized;
+                // Positive rotation moves the distal bone toward the palm,
+                // regardless of mirrored left/right bind-pose axes.
+                Vector3 bendAxis = Vector3.Cross(boneAxis, localPalmNormal).normalized;
+                if (bendAxis.sqrMagnitude > .5f)
+                    anatomicalBendAxes[jointId] = bendAxis;
+            }
+        }
+    }
+
     void ApplyGrip(float amount)
     {
-        // Moderate MCP/PIP/DIP flexion produces a cupped power grip. Thumb
-        // metacarpal opposition is separate from thumb IP flexion.
-        float[] proximal = { 24f, 27f, 25f, 20f, 20f };
-        float[] middle =   { 38f, 42f, 40f, 34f, 30f };
-        float[] distal =   { 28f, 32f, 30f, 26f, 22f };
-        for (int i = 0; i < Fingers.Length; i++)
+        for (int finger = 0; finger < Fingers.Length; finger++)
         {
-            SetJointRotation(Fingers[i][0], Quaternion.Euler(proximal[i] * amount, 0f, 0f));
-            SetJointRotation(Fingers[i][1], Quaternion.Euler(middle[i] * amount, 0f, 0f));
-            SetJointRotation(Fingers[i][2], Quaternion.Euler(distal[i] * amount, 0f, 0f));
-        }
+            for (int segment = 0; segment < Fingers[finger].Length; segment++)
+            {
+                XRHandJointID id = Fingers[finger][segment];
+                if (!anatomicalBendAxes.TryGetValue(id, out Vector3 axis))
+                    continue;
 
-        // Oppose the thumb across the palm, then flex its two phalanges.
-        float opposition = (leftHand ? -1f : 1f) * 24f * amount;
-        SetJointRotation(XRHandJointID.ThumbMetacarpal,
-            Quaternion.Euler(20f * amount, 0f, opposition));
+                float flexion = PowerGripFlexion[finger][segment];
+                // The thumb CMC first sweeps across the palm; the remaining
+                // two joints then close around the carton edge.
+                if (finger == 4 && segment == 0)
+                    flexion = 30f;
+                SetJointRotation(id, Quaternion.AngleAxis(flexion * amount, axis));
+            }
+        }
     }
 
     void SetJointRotation(XRHandJointID id, Quaternion delta)
