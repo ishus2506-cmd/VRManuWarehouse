@@ -2164,17 +2164,27 @@ returnsStage = 0;
             float proximalLength = lengths[i] * .42f;
             float middleLength = lengths[i] * .33f;
             float distalLength = lengths[i] * .25f;
-            CreateTaperedFinger(root, "Proximal", Vector3.zero, Vector3.up * proximalLength, .008f, .0072f, gloveMat);
+            CreateEllipsoid("MCP_KNUCKLE", root, Vector3.zero,
+                new Vector3(.009f, .010f, .008f), gloveMat);
+            CreateTaperedFinger(root, "Proximal", Vector3.zero,
+                Vector3.up * proximalLength, .0082f, .0074f, gloveMat);
             middle[i] = new GameObject("MIDDLE_JOINT").transform;
             middle[i].SetParent(root, false);
             middle[i].localPosition = Vector3.up * proximalLength;
-            CreateTaperedFinger(middle[i], "Middle", Vector3.zero, Vector3.up * middleLength, .0072f, .0062f, gloveMat);
+            CreateEllipsoid("PIP_KNUCKLE", middle[i], Vector3.zero,
+                new Vector3(.0078f, .0082f, .0072f), gloveMat);
+            CreateTaperedFinger(middle[i], "Middle", Vector3.zero,
+                Vector3.up * middleLength, .0074f, .0064f, gloveMat);
             distal[i] = new GameObject("DISTAL_JOINT").transform;
             distal[i].SetParent(middle[i], false);
             distal[i].localPosition = Vector3.up * middleLength;
-            CreateTaperedFinger(distal[i], "Distal", Vector3.zero, Vector3.up * distalLength, .0062f, .0052f, gloveMat);
-            CreateEllipsoid("Rounded_Fingertip", distal[i], Vector3.up * distalLength,
-                new Vector3(.0052f, .0062f, .0048f), gloveMat);
+            CreateEllipsoid("DIP_KNUCKLE", distal[i], Vector3.zero,
+                new Vector3(.0068f, .0072f, .0062f), gloveMat);
+            CreateTaperedFinger(distal[i], "Distal", Vector3.zero,
+                Vector3.up * distalLength, .0064f, .0054f, gloveMat);
+            CreateEllipsoid("Rounded_Fingertip", distal[i],
+                Vector3.up * distalLength,
+                new Vector3(.0058f, .0065f, .0052f), gloveMat);
         }
         roots[4] = new GameObject("Thumb_ROOT").transform;
         roots[4].SetParent(hand.transform, false);
@@ -2207,14 +2217,36 @@ returnsStage = 0;
     void CreateTaperedFinger(Transform parent, string name, Vector3 a, Vector3 b,
         float radiusA, float radiusB, Material material)
     {
-        GameObject g=new GameObject(name);
-        g.transform.SetParent(parent,false);
-        Mesh mesh=BuildTaperedTube(b-a,radiusA,radiusB,10);
-        g.AddComponent<MeshFilter>().sharedMesh=mesh;
-        var renderer=g.AddComponent<MeshRenderer>();
-        renderer.sharedMaterial=material;
-        g.transform.localPosition=(a+b)*.5f;
-        g.transform.localRotation=Quaternion.FromToRotation(Vector3.up,(b-a).normalized);
+        // Use overlapping, rounded phalanges rather than open-ended tubes.
+        // The old tube mesh had uncapped ends, so every joint read as a
+        // disconnected rigid rod when the finger curled around a carton.
+        float length = Vector3.Distance(a, b);
+        float radius = Mathf.Lerp(radiusA, radiusB, .45f);
+        float diameter = radius * 2f;
+
+        GameObject segment = GameObject.CreatePrimitive(PrimitiveType.Capsule);
+        segment.name = name;
+        segment.transform.SetParent(parent, false);
+        segment.transform.localPosition = (a + b) * .5f;
+        segment.transform.localRotation =
+            Quaternion.FromToRotation(Vector3.up, (b - a).normalized);
+        segment.transform.localScale = new Vector3(
+            diameter, (length + diameter) * .5f, diameter);
+        RemoveCollider(segment);
+        Renderer renderer = segment.GetComponent<Renderer>();
+        if (renderer != null) renderer.sharedMaterial = material;
+
+        // A small knuckle pad blends adjacent phalanges and keeps the finger
+        // silhouette continuous throughout flexion.
+        GameObject joint = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+        joint.name = name + "_JOINT_PAD";
+        joint.transform.SetParent(parent, false);
+        joint.transform.localPosition = b;
+        joint.transform.localScale = new Vector3(
+            diameter * 1.02f, diameter * 1.02f, diameter * .92f);
+        RemoveCollider(joint);
+        Renderer jointRenderer = joint.GetComponent<Renderer>();
+        if (jointRenderer != null) jointRenderer.sharedMaterial = material;
     }
 
     Mesh BuildTaperedTube(Vector3 axis, float radiusA, float radiusB, int sides)
