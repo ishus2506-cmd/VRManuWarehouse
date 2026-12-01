@@ -138,7 +138,7 @@ public class OCRAProductionLineController : MonoBehaviour
         // The old (4,-4) spawn was on the wrong side of the barrier and gave no
         // clear approach to the manual handling station.
         tracking.transform.SetPositionAndRotation(
-            new Vector3(-6.12f, 0f, -6.10f), Quaternion.Euler(0f, 180f, 0f));
+            new Vector3(-6.12f, 0f, -6.45f), Quaternion.Euler(0f, 180f, 0f));
 
         OCRAFirstPersonWorkerController worker =
             FindFirstObjectByType<OCRAFirstPersonWorkerController>();
