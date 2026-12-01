@@ -512,7 +512,7 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         }
     }
 
-    void     void HandleXRTaskInput()
+    void HandleXRTaskInput()
     {
         UnityEngine.XR.InputDevice right =
             UnityEngine.XR.InputDevices.GetDeviceAtXRNode(UnityEngine.XR.XRNode.RightHand);
@@ -585,7 +585,7 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         Debug.Log("[Returns] Reconditioning complete. Select the appropriate physical disposition tote.", this);
     }
 
-    void     void TryXRGrab(Transform hand)
+    void TryXRGrab(Transform hand)
     {
         if (hand == null || heldBox != null) return;
         Vector3 contactPoint = hand.position;
@@ -623,7 +623,7 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         xrHoldLocalRotation = Quaternion.Inverse(contactRotation) * candidate.transform.rotation;
     }
 
-    OCRABox     OCRABox FindNearestReturnProduct(Vector3 handPosition, float maximumSurfaceDistance)
+    OCRABox FindNearestReturnProduct(Vector3 handPosition, float maximumSurfaceDistance)
     {
         OCRABox[] items = FindObjectsByType<OCRABox>(FindObjectsSortMode.None);
         OCRABox best = null;
@@ -728,7 +728,7 @@ OCRABox inspected = heldBox;
         UpdateXRArmGeometry();
     }
 
-    bool     bool IsInsideReturnsDestination(OCRABox box, int stage, int disposition)
+    bool IsInsideReturnsDestination(OCRABox box, int stage, int disposition)
     {
         if (box == null || box.transform.parent == null) return false;
         Transform workcell = box.transform.parent;
@@ -751,7 +751,7 @@ OCRABox inspected = heldBox;
                product.max.y <= support.max.y + .34f;
     }
 
-    void     void CompleteXRRelease()
+    void CompleteXRRelease()
     {
         if (heldBox == null || xrHoldingHand == null) return;
         OCRABox placed = heldBox;
@@ -809,7 +809,7 @@ OCRABox inspected = heldBox;
         UpdateXRArmGeometry();
     }
 
-    void     void HandleTaskInput()
+    void HandleTaskInput()
     {
         Keyboard keyboard = Keyboard.current;
         if (keyboard == null || actionBusy) return;
@@ -1020,7 +1020,7 @@ OCRABox inspected = heldBox;
         actionBusy = false;
     }
 
-    IEnumerator     IEnumerator PickSequence()
+    IEnumerator PickSequence()
     {
         OCRABox candidate = FindReachableBox();
         if (candidate == null) yield break;
@@ -1090,7 +1090,7 @@ OCRABox inspected = heldBox;
         actionBusy = false;
     }
 
-    IEnumerator     IEnumerator PlaceSequence()
+    IEnumerator PlaceSequence()
     {
         if (heldBox == null) yield break;
         actionBusy = true;
@@ -1333,7 +1333,7 @@ OCRABox inspected = heldBox;
         return new Bounds(box.transform.position, new Vector3(.4f,.3f,.3f));
     }
 
-    Vector3     Vector3 FindPlacementCenter(OCRABox box)
+    Vector3 FindPlacementCenter(OCRABox box)
     {
         if (box == null) return Vector3.zero;
         Transform workcell = box.transform.parent;
@@ -1432,7 +1432,7 @@ OCRABox inspected = heldBox;
         return lowest;
     }
 
-    OCRABox     OCRABox FindReachableBox()
+    OCRABox FindReachableBox()
     {
         if (workerCamera == null) return null;
         Vector3 origin = workerCamera.transform.position;
