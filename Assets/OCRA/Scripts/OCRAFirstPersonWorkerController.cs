@@ -861,21 +861,32 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
     void CompleteXRInspectionRelease()
     {
         if (heldBox == null || xrHoldingHand == null) return;
-OCRABox inspected = heldBox;
+        OCRABox inspected = heldBox;
+
+        // Inspection handling is a supported bench operation, not a free drop.
+        // Refuse to release if the operator has moved the product beyond the scale.
+        if (!IsInsideReturnsDestination(inspected, 0, -1))
+        {
+            Debug.Log("[Returns XR] Keep the product supported on the inspection scale before opening your grip.", this);
+            rightXRHandArticulation?.SetGrip(1f);
+            leftXRHandArticulation?.SetGrip(1f);
+            return;
+        }
+
         float rotationDegrees = Quaternion.Angle(inspectionGrabStartRotation, inspected.transform.rotation);
-        // Keep the item where the worker physically leaves it. No snapping to a
-        // scripted pivot and no animated rotation; gravity settles it onto the
-        // real inspection surface if the hand releases slightly above the bench.
         if (heldBody != null)
         {
             heldBody.position = inspected.transform.position;
             heldBody.rotation = inspected.transform.rotation;
-            heldBody.isKinematic = false;
+            if (!heldBody.isKinematic)
+            {
+                heldBody.linearVelocity = Vector3.zero;
+                heldBody.angularVelocity = Vector3.zero;
+            }
+            heldBody.constraints = RigidbodyConstraints.FreezeAll;
             heldBody.detectCollisions = true;
-            heldBody.constraints = RigidbodyConstraints.FreezeRotationX |
-                                   RigidbodyConstraints.FreezeRotationZ;
-            heldBody.linearVelocity = Vector3.zero;
-            heldBody.angularVelocity = Vector3.zero;
+            heldBody.isKinematic = true;
+            Physics.SyncTransforms();
         }
         inspected.held = false;
         inspected.availableForPicking = false;
@@ -893,8 +904,6 @@ OCRABox inspected = heldBox;
         xrHoldingHand = null;
         rightXRHandArticulation?.SetIgnoredObject(null);
         leftXRHandArticulation?.SetIgnoredObject(null);
-        rightTrackedHandVisual?.SetIgnoredObject(null);
-        leftTrackedHandVisual?.SetIgnoredObject(null);
         rightTrackedHandVisual?.SetIgnoredObject(null);
         leftTrackedHandVisual?.SetIgnoredObject(null);
         rightXRHandArticulation?.SetGrip(0f);
