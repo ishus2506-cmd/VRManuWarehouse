@@ -19,7 +19,9 @@ The scene geometry is a first-pass engineering reconstruction, not a surveyed co
 The 5 kg value is the experimental load selected for the task. It is not an OCRA pass/fail threshold. OCRA requires exposure data including technical actions, frequency, force, awkward postures, recovery, duration and relevant additional factors. This project records pick/grip and release/place events as a data-capture starting point; it does **not** calculate a validated OCRA score yet.
 
 ## Quest / tracking status
-The initial rig uses Unity XR device pose input for HMD and hand-controller tracking. The grab interaction uses the controller grip button and attaches the 5 kg carton to the tracked hand proxy. This is a baseline interaction path, not a claim that optical hand tracking or an external motion-capture system has been integrated.
+The project includes Unity XR Hands 1.9.0. On editor load, the hand importer copies the package's rigged left/right skinned hand prefabs into Resources. Desktop rehearsal uses those anatomical meshes for the reach, finger closure, carry and release animation. Quest uses the tracked hand-joint poses when available, with controller grip input as a fallback. The active consolidation interaction accepts a carton only from the packing-cell source stock and permits release only inside the open output tote.
+
+The XR hand path and the desktop animation are source-implemented but still require Play Mode and physical Quest verification. Quest hand tracking is not full-body motion capture; the external lab tracker still needs its vendor stream and coordinate-frame calibration.
 
 Before Quest testing:
 - Install and configure the Meta XR SDK / Meta XR Core SDK version compatible with Unity 6000.6.5f1 using Meta's current official instructions.
