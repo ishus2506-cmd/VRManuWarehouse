@@ -113,3 +113,15 @@ The 2024 review **“Investigating Returns Management across E-Commerce Sectors 
 https://doi.org/10.3390/logistics8030082
 
 The existing Marposs intralogistics video remains a 2023 visual reference for warehouse equipment and material flow only. It is not treated as the source for the 2025 returns-inspection task sequence.
+
+ 
+## OCRA Checklist calculation in Unity
+
+The worker rig attaches `OCRAChecklistAssessment`. It calculates the OCRA Checklist score separately for the right and left upper limb using the INAIL equation:
+
+`P_checklist = (pR + pF + pP + pC) × mREC × mD`
+
+The six inputs are deliberately expert-scored: action frequency, force, posture/stereotypy, complementary factors, recovery multiplier and repetitive-task duration multiplier. Recorded kinematics support the expert's review but are not automatically converted into these factor scores. The calculation is blocked until `expertScoringConfirmed` is enabled. Use the component context menu to recalculate or export the assessment CSV to `Application.persistentDataPath/OCRA_Assessments`.
+
+INAIL's 2017 guidance reports these Checklist bands: <=7.5 acceptable; >7.5–11 uncertain/very slight; >11–14 slight; >14–22.5 medium; >22.5 high. It also gives corresponding OCRA Index ranges, which are exported as ranges only and are not represented as a separately calculated Index. A qualified ergonomist must verify the factor scores and interpretation against the official Checklist workbook and applicable current standard before calling the result validated.
+https://www.inail.it/content/dam/inail-hub-site/documenti/2015/10/2017_10_20%20Check%20list%20OCRA.pdf
