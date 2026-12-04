@@ -148,9 +148,9 @@ public sealed class OCRAJointMotionRecorder : MonoBehaviour
 
         if (headOrTrunk != null && shoulder != null && elbow != null)
         {
-            Vector3 trunkUp = headOrTrunk.up;
+            Vector3 trunkDown = -headOrTrunk.up;
             Vector3 upperArm = (elbow.position - shoulder.position).normalized;
-            float shoulderElevationProxy = Vector3.Angle(trunkUp, upperArm);
+            float shoulderElevationProxy = Vector3.Angle(trunkDown, upperArm);
             WriteAngle(side + "_shoulder_elevation_proxy", shoulderElevationProxy, source, leftTracked, rightTracked);
         }
     }
