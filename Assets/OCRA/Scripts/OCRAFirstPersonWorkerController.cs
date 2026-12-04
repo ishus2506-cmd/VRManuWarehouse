@@ -198,8 +198,8 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         motionRecorder.Configure(
             trackingRig != null ? trackingRig.transform : transform,
             workerCamera.transform,
-            leftTrackedHand != null ? leftTrackedHand : leftGlove,
-            rightTrackedHand != null ? rightTrackedHand : rightGlove);
+            UnityEngine.XR.XRSettings.isDeviceActive && leftTrackedHand != null ? leftTrackedHand : leftGlove,
+            UnityEngine.XR.XRSettings.isDeviceActive && rightTrackedHand != null ? rightTrackedHand : rightGlove);
         // The legacy per-hand grab scripts implement unrestricted pick-and-drop.
         // Disable them so the shared returns task state machine owns Quest releases.
         foreach (XRHandBoxGrab legacyGrab in FindObjectsByType<XRHandBoxGrab>(FindObjectsSortMode.None))
