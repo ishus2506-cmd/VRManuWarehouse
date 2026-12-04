@@ -19,6 +19,7 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
     public Transform rightTrackedHand;
     public OCRAActionRecorder actionRecorder;
     public OCRAWorkCycleRecorder workCycleRecorder;
+    public OCRAJointMotionRecorder motionRecorder;
 
     [Header("Desktop walking")]
     public float walkSpeed = 1.55f;
@@ -188,6 +189,17 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         cameraBaseLocalPosition = workerCamera.transform.localPosition;
         CreateDesktopArms();
         CreateTaskHud();
+
+        // Capture actual XR hand-joint poses when available, plus optional
+        // laboratory shoulder/elbow/wrist transforms assigned in the Inspector.
+        // This records raw kinematics only; it does not claim an OCRA score.
+        if (motionRecorder == null) motionRecorder = GetComponent<OCRAJointMotionRecorder>();
+        if (motionRecorder == null) motionRecorder = gameObject.AddComponent<OCRAJointMotionRecorder>();
+        motionRecorder.Configure(
+            trackingRig != null ? trackingRig.transform : transform,
+            workerCamera.transform,
+            leftTrackedHand != null ? leftTrackedHand : leftGlove,
+            rightTrackedHand != null ? rightTrackedHand : rightGlove);
         // The legacy per-hand grab scripts implement unrestricted pick-and-drop.
         // Disable them so the shared returns task state machine owns Quest releases.
         foreach (XRHandBoxGrab legacyGrab in FindObjectsByType<XRHandBoxGrab>(FindObjectsSortMode.None))
