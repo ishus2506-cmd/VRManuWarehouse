@@ -186,8 +186,8 @@ public sealed class OCRAJointMotionRecorder : MonoBehaviour
         Vector3 d = trackingOrigin != null ? trackingOrigin.TransformPoint(distal.position) : distal.position;
         Vector3 t = trackingOrigin != null ? trackingOrigin.TransformPoint(tip.position) : tip.position;
 
-        float pip = Vector3.Angle((p - m).normalized, (d - m).normalized);
-        float dip = Vector3.Angle((m - d).normalized, (t - d).normalized);
+        float pip = 180f - Vector3.Angle((p - m).normalized, (d - m).normalized);
+        float dip = 180f - Vector3.Angle((m - d).normalized, (t - d).normalized);
         WriteAngle(side + "_" + proximalId + "_flexion_proxy", pip, source, leftTracked, rightTracked);
         WriteAngle(side + "_" + distalId + "_flexion_proxy", dip, source, leftTracked, rightTracked);
     }
