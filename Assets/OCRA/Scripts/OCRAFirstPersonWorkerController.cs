@@ -20,6 +20,7 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
     public OCRAActionRecorder actionRecorder;
     public OCRAWorkCycleRecorder workCycleRecorder;
     public OCRAJointMotionRecorder motionRecorder;
+    public OCRAChecklistAssessment ocraChecklistAssessment;
 
     [Header("Desktop walking")]
     public float walkSpeed = 1.55f;
@@ -200,6 +201,10 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
             workerCamera.transform,
             UnityEngine.XR.XRSettings.isDeviceActive && leftTrackedHand != null ? leftTrackedHand : leftGlove,
             UnityEngine.XR.XRSettings.isDeviceActive && rightTrackedHand != null ? rightTrackedHand : rightGlove);
+        if (ocraChecklistAssessment == null)
+            ocraChecklistAssessment = GetComponent<OCRAChecklistAssessment>();
+        if (ocraChecklistAssessment == null)
+            ocraChecklistAssessment = gameObject.AddComponent<OCRAChecklistAssessment>();
         // The legacy per-hand grab scripts implement unrestricted pick-and-drop.
         // Disable them so the shared returns task state machine owns Quest releases.
         foreach (XRHandBoxGrab legacyGrab in FindObjectsByType<XRHandBoxGrab>(FindObjectsSortMode.None))
