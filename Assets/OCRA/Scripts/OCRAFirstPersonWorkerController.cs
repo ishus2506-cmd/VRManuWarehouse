@@ -253,7 +253,7 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
             UpdateAssessmentHandReferences(xrHandsActive);
         }
 
-        if (!xrSession)
+        if (!xrHandsActive)
         {
             HandleMouseLook();
             HandleMovement();
@@ -514,9 +514,57 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
 
     // No screen-space instructions: task guidance is mounted physically at the
     // workstation so the operator can read it in the same space as the equipment.
-    void CreateTaskHud() { }
+    void CreateTaskHud()
+    {
+        if (taskHudText != null) return;
+        GameObject panel = new GameObject("RETURNS_TASK_GUIDANCE");
+        panel.transform.SetParent(workerCamera.transform, false);
+        panel.transform.localPosition = new Vector3(0f, -.30f, .72f);
+        panel.transform.localRotation = Quaternion.identity;
+        taskHudText = panel.AddComponent<TextMesh>();
+        taskHudText.anchor = TextAnchor.UpperCenter;
+        taskHudText.alignment = TextAlignment.Center;
+        taskHudText.fontSize = 42;
+        taskHudText.characterSize = .008f;
+        taskHudText.color = Color.white;
+        taskHudText.text = "RETURNS INSPECTION";
+    }
 
-    void RefreshTaskHud(bool xrActive) { }
+    void RefreshTaskHud(bool xrActive)
+    {
+        if (taskHudText == null) return;
+        string mode = xrActive ? "QUEST" : "DESKTOP";
+        string instruction;
+        switch (returnsStage)
+        {
+            case 0: instruction = heldBox == null
+                ? "1  PICK INCOMING PARCEL  [E / GRIP]\n2  SCAN BARCODE  [B / RIGHT PRIMARY]"
+                : incomingBarcodeScanned
+                    ? "PLACE ON INSPECTION SCALE  [E / RELEASE]"
+                    : "HOLD BARCODE AT BLUE SCANNER  [B / RIGHT PRIMARY]";
+                break;
+            case 1: instruction = heldBox == null
+                ? "PICK FROM SCALE  [E / GRIP]  •  TURN ALL SIDES  [R]"
+                : "ROTATE FOR VISUAL INSPECTION  •  PLACE BACK ON SCALE";
+                break;
+            case 2: instruction = "FUNCTIONAL TEST AT CONNECTOR  [T / LEFT PRIMARY]";
+                break;
+            case 3: instruction = reconditioningStep == 0
+                ? "CLEAN PRODUCT AT BLUE PAD  [H / RIGHT PRIMARY]"
+                : "APPLY FRESH SECURITY LABEL  [J / RIGHT PRIMARY]";
+                break;
+            case 4: instruction = "SELECT OUTPUT:  1 RESTOCK  •  2 REWORK  •  3 RECYCLE";
+                break;
+            case 5: instruction = heldBox == null
+                ? "PICK PRODUCT  [E / GRIP]  •  PLACE IN SELECTED OUTPUT TOTE"
+                : "PLACE IN SELECTED OUTPUT TOTE  [E / RELEASE]";
+                break;
+            default: instruction = "RETURNS INSPECTION";
+                break;
+        }
+        taskHudText.text = "RETURNS INSPECTION  •  " + mode + "\n" + instruction +
+            "\nWASD MOVE  •  MOUSE LOOK  •  ESC CURSOR  •  SHIFT SLOW WALK";
+    }
 
     void HideTrackedControllerVisuals(Transform trackedHand)
     {
@@ -886,7 +934,6 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
             if (item == null || item.held ||
                 (!item.availableForPicking && returnsStage != 1 && returnsStage != 2) ||
                 item.processed) continue;
-            if (returnsStage == 0 && item.transform.position.x > -5.7f) continue;
             if ((returnsStage == 1 || returnsStage == 2 || returnsStage == 5) &&
                 item != activeReturnItem) continue;
             Vector3 closestPoint = GetBoxBounds(item).ClosestPoint(handPosition);
