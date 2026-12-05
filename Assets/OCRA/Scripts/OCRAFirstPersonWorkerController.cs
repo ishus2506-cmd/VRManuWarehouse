@@ -520,7 +520,7 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         GameObject panel = new GameObject("RETURNS_TASK_GUIDANCE");
         panel.transform.SetParent(workerCamera.transform, false);
         panel.transform.localPosition = new Vector3(0f, -.30f, .72f);
-        panel.transform.localRotation = Quaternion.identity;
+        panel.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
         taskHudText = panel.AddComponent<TextMesh>();
         taskHudText.anchor = TextAnchor.UpperCenter;
         taskHudText.alignment = TextAlignment.Center;
