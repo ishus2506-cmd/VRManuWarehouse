@@ -1123,7 +1123,7 @@ public static class OCRAWarehouseBuilder
     static void BuildQuestStation()
     {
         // One HMD camera and two hand proxies; no spectator camera.
-        var rig=new GameObject("XR_ORIGIN_QUEST_FIRST_PERSON"); rig.transform.SetParent(root,false); rig.transform.localPosition=new Vector3(4,0,-4);
+        var rig=new GameObject("XR_ORIGIN_QUEST_FIRST_PERSON"); rig.transform.SetParent(root,false); rig.transform.localPosition=new Vector3(-6.55f,0,-9.0f);
         rig.tag = "Player";
         var playerCapsule = rig.AddComponent<CapsuleCollider>(); playerCapsule.isTrigger = true; playerCapsule.height = 1.7f; playerCapsule.radius = .22f;
         var playerBody = rig.AddComponent<Rigidbody>(); playerBody.isKinematic = true; playerBody.useGravity = false;
