@@ -19,6 +19,8 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
     public Transform rightTrackedHand;
     public OCRAActionRecorder actionRecorder;
     public OCRAWorkCycleRecorder workCycleRecorder;
+    public OCRAJointMotionRecorder motionRecorder;
+    public OCRAChecklistAssessment ocraChecklistAssessment;
 
     [Header("Desktop walking")]
     public float walkSpeed = 1.55f;
@@ -188,6 +190,21 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         cameraBaseLocalPosition = workerCamera.transform.localPosition;
         CreateDesktopArms();
         CreateTaskHud();
+
+        // Capture actual XR hand-joint poses when available, plus optional
+        // laboratory shoulder/elbow/wrist transforms assigned in the Inspector.
+        // This records raw kinematics only; it does not claim an OCRA score.
+        if (motionRecorder == null) motionRecorder = GetComponent<OCRAJointMotionRecorder>();
+        if (motionRecorder == null) motionRecorder = gameObject.AddComponent<OCRAJointMotionRecorder>();
+        motionRecorder.Configure(
+            trackingRig != null ? trackingRig.transform : transform,
+            workerCamera.transform,
+            UnityEngine.XR.XRSettings.isDeviceActive && leftTrackedHand != null ? leftTrackedHand : leftGlove,
+            UnityEngine.XR.XRSettings.isDeviceActive && rightTrackedHand != null ? rightTrackedHand : rightGlove);
+        if (ocraChecklistAssessment == null)
+            ocraChecklistAssessment = GetComponent<OCRAChecklistAssessment>();
+        if (ocraChecklistAssessment == null)
+            ocraChecklistAssessment = gameObject.AddComponent<OCRAChecklistAssessment>();
         // The legacy per-hand grab scripts implement unrestricted pick-and-drop.
         // Disable them so the shared returns task state machine owns Quest releases.
         foreach (XRHandBoxGrab legacyGrab in FindObjectsByType<XRHandBoxGrab>(FindObjectsSortMode.None))
@@ -236,12 +253,13 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
             UpdateAssessmentHandReferences(xrHandsActive);
         }
 
-        if (!xrSession)
-        {
+        // Keyboard locomotion remains available even when a Quest headset and
+        // both hand trackers are active. Previously the entire movement path was
+        // skipped as soon as XR tracking became valid, leaving no locomotion input.
+        if (!xrHandsActive)
             HandleMouseLook();
-            HandleMovement();
-            UpdateWalkingMotion();
-        }
+        HandleMovement();
+        UpdateWalkingMotion();
         RefreshTaskHud(xrHandsActive);
 
         if (xrHandsActive)
@@ -372,100 +390,107 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
 
     void HandleMovement()
     {
-        var k = Keyboard.current;
-        if (k == null) return;
+        Keyboard k = Keyboard.current;
+        if (k == null || workerCamera == null) return;
+
         crouchHeld = k.cKey.isPressed;
-        float targetHeight = crouchHeld ? crouchedCameraHeight : (heldBox != null ? 1.48f : standingCameraHeight);
+        float targetHeight = crouchHeld ? crouchedCameraHeight :
+            (heldBox != null ? 1.48f : standingCameraHeight);
         cameraHeight = Mathf.MoveTowards(cameraHeight, targetHeight, Time.deltaTime * 2.4f);
-        var cp = workerCamera.transform.localPosition; cp.y = cameraHeight; workerCamera.transform.localPosition = cp;
+        Vector3 cameraLocal = workerCamera.transform.localPosition;
+        cameraLocal.y = cameraHeight;
+        workerCamera.transform.localPosition = cameraLocal;
+
         if (playerTrigger != null)
         {
-            playerTrigger.height = Mathf.Lerp(playerTrigger.height, crouchHeld ? 1.28f : 1.72f, Time.deltaTime * 5f);
+            playerTrigger.height = Mathf.Lerp(playerTrigger.height,
+                crouchHeld ? 1.28f : 1.72f, Time.deltaTime * 5f);
             playerTrigger.center = new Vector3(0f, playerTrigger.height * .5f, 0f);
         }
 
         Vector2 input = Vector2.zero;
-        if (k.wKey.isPressed) input.y += 1;
-        if (k.sKey.isPressed) input.y -= 1;
-        if (k.dKey.isPressed) input.x += 1;
-        if (k.aKey.isPressed) input.x -= 1;
+        if (k.wKey.isPressed) input.y += 1f;
+        if (k.sKey.isPressed) input.y -= 1f;
+        if (k.dKey.isPressed) input.x += 1f;
+        if (k.aKey.isPressed) input.x -= 1f;
         input = Vector2.ClampMagnitude(input, 1f);
 
+        // A connected Quest does not disable desktop keyboard locomotion. This
+        // also provides a deterministic fallback when controller thumbsticks
+        // are unavailable or the headset is only being used for hand tracking.
         float speed = k.leftShiftKey.isPressed ? slowWalkSpeed : walkSpeed;
-        Vector3 desiredVelocity = (transform.forward * input.y + transform.right * input.x) * speed;
-        float response = desiredVelocity.sqrMagnitude > 0.0001f ? walkAcceleration : walkDeceleration;
-        planarVelocity = Vector3.MoveTowards(planarVelocity, desiredVelocity, response * Time.deltaTime);
+        Vector3 desiredVelocity =
+            (transform.forward * input.y + transform.right * input.x) * speed;
+        float response = desiredVelocity.sqrMagnitude > .0001f
+            ? walkAcceleration : walkDeceleration;
+        planarVelocity = Vector3.MoveTowards(planarVelocity, desiredVelocity,
+            response * Time.deltaTime);
+
         Vector3 displacement = planarVelocity * Time.deltaTime;
-        if (displacement.sqrMagnitude > 0.000001f)
+        if (displacement.sqrMagnitude < .000001f) return;
+
+        // The worker capsule is a trigger for safety-zone measurement, so it
+        // cannot be relied on to block movement. Resolve movement against solid
+        // geometry with a short capsule sweep, then fall back to direct kinematic
+        // movement if a stale/overlapping collider reports a zero-distance hit.
+        Vector3 bottom = transform.position + Vector3.up * .30f;
+        Vector3 top = transform.position + Vector3.up * 1.50f;
+        float radius = Mathf.Max(.12f, bodyRadius - .02f);
+        Vector3 resolved = displacement;
+        RaycastHit[] hits = Physics.CapsuleCastAll(bottom, top, radius,
+            displacement.normalized, displacement.magnitude + .025f,
+            Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+        float nearest = float.PositiveInfinity;
+        RaycastHit nearestHit = default;
+        foreach (RaycastHit hit in hits)
         {
-            // Lift the sweep capsule off the floor and leave a small clearance.
-            // A cast tangent to the slab can return zero-distance floor contacts and
-            // prevent consecutive movement frames on some Unity/macOS setups.
-            Vector3 bottom = transform.position + Vector3.up * (crouchHeld ? .29f : .30f);
-            Vector3 top = transform.position + Vector3.up * (crouchHeld ? 1.12f : 1.50f);
-            float sweepRadius = Mathf.Max(.12f, bodyRadius - .02f);
-            float distance = displacement.magnitude;
-            // Sweep-and-slide in up to two passes. Ignore this rig's own colliders;
-            // the old single cast could hit its own trigger and still move through pillars.
-            Vector3 remaining = displacement;
-            Vector3 resolved = Vector3.zero;
-            for (int pass = 0; pass < 2 && remaining.sqrMagnitude > 0.000001f; pass++)
+            if (hit.collider == null || hit.collider.isTrigger) continue;
+            Transform hitTransform = hit.collider.transform;
+            if (hitTransform == transform || hitTransform.IsChildOf(transform)) continue;
+            if (hit.normal.y > .55f && Mathf.Abs(displacement.y) < .001f) continue;
+            if (hit.distance < nearest)
             {
-                float remainingDistance = remaining.magnitude;
-                Vector3 moveDir = remaining / remainingDistance;
-                RaycastHit nearest = default;
-                bool blocked = false;
-                float nearestDistance = remainingDistance + 0.04f;
-                RaycastHit[] hits = Physics.CapsuleCastAll(
-                    bottom + resolved, top + resolved, sweepRadius, moveDir,
-                    remainingDistance + 0.04f, Physics.DefaultRaycastLayers,
-                    QueryTriggerInteraction.Ignore);
-                foreach (RaycastHit candidateHit in hits)
-                {
-                    if (candidateHit.collider == null) continue;
-                    Transform hitTransform = candidateHit.collider.transform;
-                    if (hitTransform == transform || hitTransform.IsChildOf(transform)) continue;
-                    if (candidateHit.collider.isTrigger) continue;
-                    // The capsule's lower sphere is tangent to the concrete floor.
-                    // Ignore upward-facing floor contacts during horizontal movement,
-                    // otherwise a zero-distance ground hit can stop the sweep completely.
-                    if (Mathf.Abs(moveDir.y) < 0.05f && candidateHit.normal.y > 0.55f)
-                        continue;
-
-                    // Painted lane strips and flush floor markings are thin colliders.
-                    // They sit inside the lower capsule volume by design and must not
-                    // behave like walls. Keep full-height boxes, rails and machinery solid.
-                    Bounds hitBounds = candidateHit.collider.bounds;
-                    if (hitBounds.size.y <= 0.08f &&
-                        hitBounds.max.y <= transform.position.y + 0.10f)
-                        continue;
-
-                    if (candidateHit.distance < nearestDistance)
-                    {
-                        nearestDistance = candidateHit.distance;
-                        nearest = candidateHit;
-                        blocked = true;
-                    }
-                }
-                if (!blocked)
-                {
-                    resolved += remaining;
-                    remaining = Vector3.zero;
-                }
-                else
-                {
-                    float safeDistance = Mathf.Max(0f, nearest.distance - 0.035f);
-                    resolved += moveDir * safeDistance;
-                    Vector3 leftover = remaining - moveDir * safeDistance;
-                    remaining = Vector3.ProjectOnPlane(leftover, nearest.normal);
-                }
+                nearest = hit.distance;
+                nearestHit = hit;
             }
-            Vector3 next = transform.position + resolved;
-            if (rigBody != null && rigBody.isKinematic)
-                rigBody.position = next;
-            else
-                transform.position = next;
         }
+
+        if (!float.IsPositiveInfinity(nearest))
+        {
+            if (nearest > .015f)
+                resolved = displacement.normalized * Mathf.Max(0f, nearest - .025f);
+            else
+                resolved = Vector3.zero;
+
+            // Slide along a wall instead of locking the player in place.
+            Vector3 remainder = displacement - resolved;
+            Vector3 slide = Vector3.ProjectOnPlane(remainder, nearestHit.normal);
+            if (slide.sqrMagnitude > .000001f)
+            {
+                RaycastHit[] slideHits = Physics.CapsuleCastAll(
+                    bottom + resolved, top + resolved, radius, slide.normalized,
+                    slide.magnitude + .02f, Physics.DefaultRaycastLayers,
+                    QueryTriggerInteraction.Ignore);
+                bool slideBlocked = false;
+                foreach (RaycastHit hit in slideHits)
+                {
+                    if (hit.collider == null || hit.collider.isTrigger ||
+                        hit.collider.transform == transform ||
+                        hit.collider.transform.IsChildOf(transform) ||
+                        (hit.normal.y > .55f && Mathf.Abs(slide.y) < .001f))
+                        continue;
+                    slideBlocked = true;
+                    break;
+                }
+                if (!slideBlocked) resolved += slide;
+            }
+        }
+
+        Vector3 next = transform.position + resolved;
+        if (rigBody != null && rigBody.isKinematic)
+            rigBody.MovePosition(next);
+        else
+            transform.position = next;
     }
 
     void UpdateWalkingMotion()
@@ -497,9 +522,57 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
 
     // No screen-space instructions: task guidance is mounted physically at the
     // workstation so the operator can read it in the same space as the equipment.
-    void CreateTaskHud() { }
+    void CreateTaskHud()
+    {
+        if (taskHudText != null) return;
+        GameObject panel = new GameObject("RETURNS_TASK_GUIDANCE");
+        panel.transform.SetParent(workerCamera.transform, false);
+        panel.transform.localPosition = new Vector3(0f, -.30f, .72f);
+        panel.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
+        taskHudText = panel.AddComponent<TextMesh>();
+        taskHudText.anchor = TextAnchor.UpperCenter;
+        taskHudText.alignment = TextAlignment.Center;
+        taskHudText.fontSize = 42;
+        taskHudText.characterSize = .008f;
+        taskHudText.color = Color.white;
+        taskHudText.text = "RETURNS INSPECTION";
+    }
 
-    void RefreshTaskHud(bool xrActive) { }
+    void RefreshTaskHud(bool xrActive)
+    {
+        if (taskHudText == null) return;
+        string mode = xrActive ? "QUEST" : "DESKTOP";
+        string instruction;
+        switch (returnsStage)
+        {
+            case 0: instruction = heldBox == null
+                ? "1  PICK INCOMING PARCEL  [E / GRIP]\n2  SCAN BARCODE  [B / RIGHT PRIMARY]"
+                : incomingBarcodeScanned
+                    ? "PLACE ON INSPECTION SCALE  [E / RELEASE]"
+                    : "HOLD BARCODE AT BLUE SCANNER  [B / RIGHT PRIMARY]";
+                break;
+            case 1: instruction = heldBox == null
+                ? "PICK FROM SCALE  [E / GRIP]  •  TURN ALL SIDES  [R]"
+                : "ROTATE FOR VISUAL INSPECTION  •  PLACE BACK ON SCALE";
+                break;
+            case 2: instruction = "FUNCTIONAL TEST AT CONNECTOR  [T / LEFT PRIMARY]";
+                break;
+            case 3: instruction = reconditioningStep == 0
+                ? "CLEAN PRODUCT AT BLUE PAD  [H / RIGHT PRIMARY]"
+                : "APPLY FRESH SECURITY LABEL  [J / RIGHT PRIMARY]";
+                break;
+            case 4: instruction = "SELECT OUTPUT:  1 RESTOCK  •  2 REWORK  •  3 RECYCLE";
+                break;
+            case 5: instruction = heldBox == null
+                ? "PICK PRODUCT  [E / GRIP]  •  PLACE IN SELECTED OUTPUT TOTE"
+                : "PLACE IN SELECTED OUTPUT TOTE  [E / RELEASE]";
+                break;
+            default: instruction = "RETURNS INSPECTION";
+                break;
+        }
+        taskHudText.text = "RETURNS INSPECTION  •  " + mode + "\n" + instruction +
+            "\nWASD MOVE  •  MOUSE LOOK  •  ESC CURSOR  •  SHIFT SLOW WALK";
+    }
 
     void HideTrackedControllerVisuals(Transform trackedHand)
     {
@@ -852,7 +925,19 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         xrHoldingHand = hand;
         xrHoldingLeftHand = left;
         xrBilateralGripActive = false;
-        xrHoldLocalOffset = candidate.transform.InverseTransformPoint(contactPoint);
+
+        // Register the grasp at the palm's actual carton-side contact, not at
+        // the wrist/palm origin. Keep the palm centre a small distance outside
+        // the carton so the tracked fingers can wrap around its side without
+        // the box snapping through the hand on the first held frame.
+        Bounds graspBounds = GetBoxBounds(candidate);
+        Vector3 surfaceContact = graspBounds.ClosestPoint(contactPoint);
+        Vector3 outward = contactPoint - surfaceContact;
+        if (outward.sqrMagnitude < .000001f)
+            outward = contactRotation * Vector3.forward;
+        outward.Normalize();
+        Vector3 palmAnchor = surfaceContact + outward * .035f;
+        xrHoldLocalOffset = candidate.transform.InverseTransformPoint(palmAnchor);
         xrHoldLocalRotation = Quaternion.Inverse(contactRotation) * candidate.transform.rotation;
     }
 
@@ -869,7 +954,6 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
             if (item == null || item.held ||
                 (!item.availableForPicking && returnsStage != 1 && returnsStage != 2) ||
                 item.processed) continue;
-            if (returnsStage == 0 && item.transform.position.x > -5.7f) continue;
             if ((returnsStage == 1 || returnsStage == 2 || returnsStage == 5) &&
                 item != activeReturnItem) continue;
             Vector3 closestPoint = GetBoxBounds(item).ClosestPoint(handPosition);

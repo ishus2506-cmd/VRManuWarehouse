@@ -92,3 +92,36 @@ The work cycle records returned-product identity and nominal mass, pick/grip, ba
 6. **Unity — XR Plug-in Management / OpenXR documentation.** Official reference for configuring XR providers and Android/Quest builds.  
    https://docs.unity3d.com/Packages/com.unity.xr.management@4.5/manual/index.html  
    https://docs.unity3d.com/Packages/com.unity.xr.openxr@1.14/manual/index.html
+
+
+## December 2026 motion-capture integration status
+
+The worker controller now attaches `OCRAJointMotionRecorder` at runtime. It exports timestamped CSV observations to `Application.persistentDataPath/OCRA_Motion`:
+- Quest XR Hands joint positions and orientations when a hand skeleton is tracked;
+- finger flexion proxy angles for the index, middle, ring and little fingers;
+- optional shoulder, elbow and wrist transforms when the laboratory motion-capture rig is mapped to the exposed Inspector references;
+- a common real-time timestamp and frame index that can be aligned with the work-cycle event CSV.
+
+This is raw kinematic recording, not an OCRA score. The elbow and shoulder values are explicitly labelled geometric proxies. Full upper-limb posture assessment still requires calibrated shoulder/elbow/wrist tracking and a documented anatomical coordinate frame. Quest hand tracking alone does not provide full-body motion capture.
+
+## Recent task-context sources (2024–2025)
+
+The 2025 patent application **US20250104006A1, “Remote Assessment and Decision-Making System for Handling Returned Products”** (published 27 March 2025) describes a warehouse returns workflow using barcode/RMA identification, SOP retrieval and display, recording the returned product's condition, remote or AI-supported assessment, a disposition decision, and execution of the resulting instruction (for example resell, recondition or dispose). It supports the returns-inspection and disposition context. It does not specify the exact hand trajectories, product mass, cycle time, or every physical action in this Unity implementation; those must be documented as experimental task parameters rather than claimed as measurements from the patent.
+https://patents.google.com/patent/US20250104006A1/en
+
+The 2024 review **“Investigating Returns Management across E-Commerce Sectors and Countries: Trends, Perspectives, and Future Research”**, *Logistics* 8(3), 82 (15 August 2024), provides recent research context for e-commerce returns management. It is a sector-level review, not a source for exact worker joint trajectories or a particular workstation layout.
+https://doi.org/10.3390/logistics8030082
+
+The existing Marposs intralogistics video remains a 2023 visual reference for warehouse equipment and material flow only. It is not treated as the source for the 2025 returns-inspection task sequence.
+
+ 
+## OCRA Checklist calculation in Unity
+
+The worker rig attaches `OCRAChecklistAssessment`. It calculates the OCRA Checklist score separately for the right and left upper limb using the INAIL equation:
+
+`P_checklist = (pR + pF + pP + pC) × mREC × mD`
+
+The six inputs are deliberately expert-scored: action frequency, force, posture/stereotypy, complementary factors, recovery multiplier and repetitive-task duration multiplier. Recorded kinematics support the expert's review but are not automatically converted into these factor scores. The calculation is blocked until `expertScoringConfirmed` is enabled. Use the component context menu to recalculate or export the assessment CSV to `Application.persistentDataPath/OCRA_Assessments`.
+
+INAIL's 2017 guidance reports these Checklist bands: <=7.5 acceptable; >7.5–11 uncertain/very slight; >11–14 slight; >14–22.5 medium; >22.5 high. It also gives corresponding OCRA Index ranges, which are exported as ranges only and are not represented as a separately calculated Index. A qualified ergonomist must verify the factor scores and interpretation against the official Checklist workbook and applicable current standard before calling the result validated.
+https://www.inail.it/content/dam/inail-hub-site/documenti/2015/10/2017_10_20%20Check%20list%20OCRA.pdf
