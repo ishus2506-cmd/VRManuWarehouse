@@ -917,7 +917,19 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         xrHoldingHand = hand;
         xrHoldingLeftHand = left;
         xrBilateralGripActive = false;
-        xrHoldLocalOffset = candidate.transform.InverseTransformPoint(contactPoint);
+
+        // Register the grasp at the palm's actual carton-side contact, not at
+        // the wrist/palm origin. Keep the palm centre a small distance outside
+        // the carton so the tracked fingers can wrap around its side without
+        // the box snapping through the hand on the first held frame.
+        Bounds graspBounds = GetBoxBounds(candidate);
+        Vector3 surfaceContact = graspBounds.ClosestPoint(contactPoint);
+        Vector3 outward = contactPoint - surfaceContact;
+        if (outward.sqrMagnitude < .000001f)
+            outward = contactRotation * Vector3.forward;
+        outward.Normalize();
+        Vector3 palmAnchor = surfaceContact + outward * .035f;
+        xrHoldLocalOffset = candidate.transform.InverseTransformPoint(palmAnchor);
         xrHoldLocalRotation = Quaternion.Inverse(contactRotation) * candidate.transform.rotation;
     }
 
