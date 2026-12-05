@@ -91,7 +91,21 @@ public static class OCRAWarehouseBuilder
     }
     // Warehouse presentation is deliberately text-free. Communicate the process
     // through equipment layout, conveyor movement, physical controls and status lights.
-    static void Label(string text, Vector3 p, Vector3 euler, float size, Color c) { }
+    static void Label(string text, Vector3 p, Vector3 euler, float size, Color c)
+    {
+        GameObject label = new GameObject("SIGN_" + text.Replace(" ", "_"));
+        label.transform.SetParent(root, false);
+        label.transform.localPosition = p;
+        label.transform.localRotation = Quaternion.Euler(euler);
+        TextMesh mesh = label.AddComponent<TextMesh>();
+        mesh.text = text;
+        mesh.anchor = TextAnchor.MiddleCenter;
+        mesh.alignment = TextAlignment.Center;
+        mesh.fontSize = 64;
+        mesh.characterSize = size;
+        mesh.color = c;
+        mesh.richText = false;
+    }
     static void BuildArchitecture()
     {
         // 42 m x 30 m x 9 m factory shell. Design envelope only, not a surveyed existing facility.
@@ -1123,7 +1137,7 @@ public static class OCRAWarehouseBuilder
     static void BuildQuestStation()
     {
         // One HMD camera and two hand proxies; no spectator camera.
-        var rig=new GameObject("XR_ORIGIN_QUEST_FIRST_PERSON"); rig.transform.SetParent(root,false); rig.transform.localPosition=new Vector3(-6.55f,0,-9.0f);
+        var rig=new GameObject("XR_ORIGIN_QUEST_FIRST_PERSON"); rig.transform.SetParent(root,false); rig.transform.localPosition=new Vector3(-6.55f,0,-8.5f);
         rig.tag = "Player";
         var playerCapsule = rig.AddComponent<CapsuleCollider>(); playerCapsule.isTrigger = true; playerCapsule.height = 1.7f; playerCapsule.radius = .22f;
         var playerBody = rig.AddComponent<Rigidbody>(); playerBody.isKinematic = true; playerBody.useGravity = false;
