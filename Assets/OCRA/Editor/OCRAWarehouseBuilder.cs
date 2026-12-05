@@ -22,6 +22,7 @@ public static class OCRAWarehouseBuilder
         CreateMaterials();
         BuildArchitecture();
         BuildProcessFlow();
+        BuildReturnsInspectionCell();
         BuildReferencePackagingLine();
         BuildOCRAWorkcell();
         BuildErgonomicAndSafetyInstrumentation();
@@ -220,6 +221,107 @@ public static class OCRAWarehouseBuilder
         BuildRackRow(new Vector3(-15,0,6),3,2);
     }
 
+
+
+    // Dedicated returns-inspection workcell required by OCRAFirstPersonWorkerController.
+    // The operator starts directly in front of this cell; all task objects are physical scene objects.
+    static void BuildReturnsInspectionCell()
+    {
+        // Incoming returned unit, on a low source platform beside the inspection bench.
+        Box("RETURNS_INCOMING_SOURCE_PLATFORM", new Vector3(-6.55f,.78f,-7.0f), new Vector3(.82f,.12f,.82f), stainless);
+        var parcel = Box("RETURNS_INCOMING_PARCEL", new Vector3(-6.55f,1.00f,-7.0f),
+            new Vector3(.34f,.30f,.30f), carton);
+        Rigidbody parcelBody = parcel.AddComponent<Rigidbody>();
+        parcelBody.mass = 5f;
+        parcelBody.interpolation = RigidbodyInterpolation.Interpolate;
+        OCRABox trackedParcel = parcel.AddComponent<OCRABox>();
+        trackedParcel.massKg = 5f;
+        trackedParcel.returnId = "RET-2026-001";
+        trackedParcel.functionalTestPass = true;
+        trackedParcel.severeDamage = false;
+        trackedParcel.availableForPicking = true;
+
+        // High-contrast incoming barcode fixed to the front face.
+        GameObject barcode = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        barcode.name = "RETURN_BARCODE_LABEL";
+        barcode.transform.SetParent(parcel.transform, false);
+        barcode.transform.localPosition = new Vector3(0f,0f,-.152f);
+        barcode.transform.localScale = new Vector3(.18f,.12f,.004f);
+        barcode.GetComponent<Renderer>().sharedMaterial = white;
+        Collider barcodeCollider = barcode.GetComponent<Collider>();
+        if (barcodeCollider != null) barcodeCollider.enabled = false;
+        for (int i=0;i<13;i++)
+        {
+            GameObject stripe = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            stripe.name = "RETURN_BARCODE_STRIPE";
+            stripe.transform.SetParent(barcode.transform,false);
+            stripe.transform.localPosition = new Vector3(-.43f+i*.071f,0f,-.55f);
+            stripe.transform.localScale = new Vector3(i%3==0?.045f:.022f,.72f,.08f);
+            stripe.GetComponent<Renderer>().sharedMaterial = darkSteel;
+            Collider stripeCollider = stripe.GetComponent<Collider>();
+            if (stripeCollider != null) stripeCollider.enabled = false;
+        }
+
+        // Scanner window is aligned to the scanner head already built at x=-4,z=-7.35.
+        Box("RETURNS_BARCODE_SCAN_WINDOW", new Vector3(-4.0f,1.02f,-7.35f),
+            new Vector3(.34f,.025f,.30f), blue);
+        Label("SCAN BARCODE  [B]", new Vector3(-4.0f,1.28f,-7.35f),
+            new Vector3(0,0,0), .075f, Color.black);
+
+        // Functional test connector and status indicators, all within one step of the scale.
+        Box("RETURNS_FUNCTION_TEST_CONNECTOR", new Vector3(-4.35f,1.10f,-6.75f),
+            new Vector3(.18f,.12f,.18f), safetyOrange);
+        Box("RETURNS_TEST_STATUS_INDICATOR", new Vector3(-4.35f,1.42f,-6.75f),
+            new Vector3(.12f,.12f,.12f), safetyYellow);
+        Box("RETURNS_TEST_PASS_INDICATOR", new Vector3(-4.65f,1.42f,-6.75f),
+            new Vector3(.10f,.10f,.10f), green);
+        GameObject fail = Box("RETURNS_TEST_FAIL_INDICATOR", new Vector3(-4.05f,1.42f,-6.75f),
+            new Vector3(.10f,.10f,.10f), red);
+        fail.SetActive(false);
+
+        // Reconditioning tools are mounted at the front edge of the bench.
+        Box("RETURNS_CLEANING_CLOTH_PAD", new Vector3(-5.0f,1.02f,-6.48f),
+            new Vector3(.28f,.035f,.22f), blue);
+        Box("RETURNS_FRESH_LABEL_DISPENSER", new Vector3(-4.55f,1.12f,-6.48f),
+            new Vector3(.16f,.22f,.16f), stainless);
+        Box("RETURNS_FRESH_LABEL_OUTPUT", new Vector3(-4.55f,1.25f,-6.36f),
+            new Vector3(.12f,.015f,.08f), white);
+
+        // Three separated, open-top destination totes. Their named floors are the
+        // exact supports used by the placement validation code.
+        BuildReturnsTote("RETURNS_RESTOCK_TOTE", new Vector3(-7.2f,0f,-4.8f), green);
+        BuildReturnsTote("RETURNS_REWORK_TOTE", new Vector3(-5.0f,0f,-4.8f), safetyOrange);
+        BuildReturnsTote("RETURNS_RECYCLE_TOTE", new Vector3(-2.8f,0f,-4.8f), red);
+
+        Label("RETURNS INSPECTION  |  5 kg STUDY UNIT", new Vector3(-5.0f,2.25f,-6.25f),
+            new Vector3(0,0,0), .13f, Color.black);
+        Label("1 SCAN  B     2 PLACE ON SCALE  E", new Vector3(-5.0f,2.05f,-6.25f),
+            new Vector3(0,0,0), .085f, Color.black);
+        Label("3 TURN  R / CONFIRM  I     4 TEST  T", new Vector3(-5.0f,1.88f,-6.25f),
+            new Vector3(0,0,0), .078f, Color.black);
+        Label("5 CLEAN  H / RELABEL  J", new Vector3(-5.0f,1.72f,-6.25f),
+            new Vector3(0,0,0), .078f, Color.black);
+        Label("6 OUTPUT: RESTOCK / REWORK / RECYCLE  [1/2/3]", new Vector3(-5.0f,1.56f,-6.25f),
+            new Vector3(0,0,0), .065f, Color.black);
+        Label("RESTOCK", new Vector3(-7.2f,.55f,-4.8f), new Vector3(0,0,0), .10f, Color.black);
+        Label("REWORK", new Vector3(-5.0f,.55f,-4.8f), new Vector3(0,0,0), .10f, Color.black);
+        Label("RECYCLE", new Vector3(-2.8f,.55f,-4.8f), new Vector3(0,0,0), .10f, Color.black);
+    }
+
+    static void BuildReturnsTote(string name, Vector3 origin, Material toteMaterial)
+    {
+        // Floor top is 0.12 m; tote walls leave a clear 0.70 x 0.70 m opening.
+        Box(name + "_FLOOR", new Vector3(origin.x,.08f,origin.z),
+            new Vector3(.82f,.16f,.82f), toteMaterial);
+        Box(name + " FRONT WALL", new Vector3(origin.x,.27f,origin.z-.39f),
+            new Vector3(.82f,.30f,.04f), toteMaterial);
+        Box(name + " REAR WALL", new Vector3(origin.x,.27f,origin.z+.39f),
+            new Vector3(.82f,.30f,.04f), toteMaterial);
+        Box(name + " LEFT WALL", new Vector3(origin.x-.39f,.27f,origin.z),
+            new Vector3(.04f,.30f,.74f), toteMaterial);
+        Box(name + " RIGHT WALL", new Vector3(origin.x+.39f,.27f,origin.z),
+            new Vector3(.04f,.30f,.74f), toteMaterial);
+    }
 
     static void BuildReferencePackagingLine()
     {
