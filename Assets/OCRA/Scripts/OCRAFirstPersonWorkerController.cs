@@ -253,12 +253,13 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
             UpdateAssessmentHandReferences(xrHandsActive);
         }
 
+        // Keyboard locomotion remains available even when a Quest headset and
+        // both hand trackers are active. Previously the entire movement path was
+        // skipped as soon as XR tracking became valid, leaving no locomotion input.
         if (!xrHandsActive)
-        {
             HandleMouseLook();
-            HandleMovement();
-            UpdateWalkingMotion();
-        }
+        HandleMovement();
+        UpdateWalkingMotion();
         RefreshTaskHud(xrHandsActive);
 
         if (xrHandsActive)
@@ -389,100 +390,107 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
 
     void HandleMovement()
     {
-        var k = Keyboard.current;
-        if (k == null) return;
+        Keyboard k = Keyboard.current;
+        if (k == null || workerCamera == null) return;
+
         crouchHeld = k.cKey.isPressed;
-        float targetHeight = crouchHeld ? crouchedCameraHeight : (heldBox != null ? 1.48f : standingCameraHeight);
+        float targetHeight = crouchHeld ? crouchedCameraHeight :
+            (heldBox != null ? 1.48f : standingCameraHeight);
         cameraHeight = Mathf.MoveTowards(cameraHeight, targetHeight, Time.deltaTime * 2.4f);
-        var cp = workerCamera.transform.localPosition; cp.y = cameraHeight; workerCamera.transform.localPosition = cp;
+        Vector3 cameraLocal = workerCamera.transform.localPosition;
+        cameraLocal.y = cameraHeight;
+        workerCamera.transform.localPosition = cameraLocal;
+
         if (playerTrigger != null)
         {
-            playerTrigger.height = Mathf.Lerp(playerTrigger.height, crouchHeld ? 1.28f : 1.72f, Time.deltaTime * 5f);
+            playerTrigger.height = Mathf.Lerp(playerTrigger.height,
+                crouchHeld ? 1.28f : 1.72f, Time.deltaTime * 5f);
             playerTrigger.center = new Vector3(0f, playerTrigger.height * .5f, 0f);
         }
 
         Vector2 input = Vector2.zero;
-        if (k.wKey.isPressed) input.y += 1;
-        if (k.sKey.isPressed) input.y -= 1;
-        if (k.dKey.isPressed) input.x += 1;
-        if (k.aKey.isPressed) input.x -= 1;
+        if (k.wKey.isPressed) input.y += 1f;
+        if (k.sKey.isPressed) input.y -= 1f;
+        if (k.dKey.isPressed) input.x += 1f;
+        if (k.aKey.isPressed) input.x -= 1f;
         input = Vector2.ClampMagnitude(input, 1f);
 
+        // A connected Quest does not disable desktop keyboard locomotion. This
+        // also provides a deterministic fallback when controller thumbsticks
+        // are unavailable or the headset is only being used for hand tracking.
         float speed = k.leftShiftKey.isPressed ? slowWalkSpeed : walkSpeed;
-        Vector3 desiredVelocity = (transform.forward * input.y + transform.right * input.x) * speed;
-        float response = desiredVelocity.sqrMagnitude > 0.0001f ? walkAcceleration : walkDeceleration;
-        planarVelocity = Vector3.MoveTowards(planarVelocity, desiredVelocity, response * Time.deltaTime);
+        Vector3 desiredVelocity =
+            (transform.forward * input.y + transform.right * input.x) * speed;
+        float response = desiredVelocity.sqrMagnitude > .0001f
+            ? walkAcceleration : walkDeceleration;
+        planarVelocity = Vector3.MoveTowards(planarVelocity, desiredVelocity,
+            response * Time.deltaTime);
+
         Vector3 displacement = planarVelocity * Time.deltaTime;
-        if (displacement.sqrMagnitude > 0.000001f)
+        if (displacement.sqrMagnitude < .000001f) return;
+
+        // The worker capsule is a trigger for safety-zone measurement, so it
+        // cannot be relied on to block movement. Resolve movement against solid
+        // geometry with a short capsule sweep, then fall back to direct kinematic
+        // movement if a stale/overlapping collider reports a zero-distance hit.
+        Vector3 bottom = transform.position + Vector3.up * .30f;
+        Vector3 top = transform.position + Vector3.up * 1.50f;
+        float radius = Mathf.Max(.12f, bodyRadius - .02f);
+        Vector3 resolved = displacement;
+        RaycastHit[] hits = Physics.CapsuleCastAll(bottom, top, radius,
+            displacement.normalized, displacement.magnitude + .025f,
+            Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+        float nearest = float.PositiveInfinity;
+        RaycastHit nearestHit = default;
+        foreach (RaycastHit hit in hits)
         {
-            // Lift the sweep capsule off the floor and leave a small clearance.
-            // A cast tangent to the slab can return zero-distance floor contacts and
-            // prevent consecutive movement frames on some Unity/macOS setups.
-            Vector3 bottom = transform.position + Vector3.up * (crouchHeld ? .29f : .30f);
-            Vector3 top = transform.position + Vector3.up * (crouchHeld ? 1.12f : 1.50f);
-            float sweepRadius = Mathf.Max(.12f, bodyRadius - .02f);
-            float distance = displacement.magnitude;
-            // Sweep-and-slide in up to two passes. Ignore this rig's own colliders;
-            // the old single cast could hit its own trigger and still move through pillars.
-            Vector3 remaining = displacement;
-            Vector3 resolved = Vector3.zero;
-            for (int pass = 0; pass < 2 && remaining.sqrMagnitude > 0.000001f; pass++)
+            if (hit.collider == null || hit.collider.isTrigger) continue;
+            Transform hitTransform = hit.collider.transform;
+            if (hitTransform == transform || hitTransform.IsChildOf(transform)) continue;
+            if (hit.normal.y > .55f && Mathf.Abs(displacement.y) < .001f) continue;
+            if (hit.distance < nearest)
             {
-                float remainingDistance = remaining.magnitude;
-                Vector3 moveDir = remaining / remainingDistance;
-                RaycastHit nearest = default;
-                bool blocked = false;
-                float nearestDistance = remainingDistance + 0.04f;
-                RaycastHit[] hits = Physics.CapsuleCastAll(
-                    bottom + resolved, top + resolved, sweepRadius, moveDir,
-                    remainingDistance + 0.04f, Physics.DefaultRaycastLayers,
-                    QueryTriggerInteraction.Ignore);
-                foreach (RaycastHit candidateHit in hits)
-                {
-                    if (candidateHit.collider == null) continue;
-                    Transform hitTransform = candidateHit.collider.transform;
-                    if (hitTransform == transform || hitTransform.IsChildOf(transform)) continue;
-                    if (candidateHit.collider.isTrigger) continue;
-                    // The capsule's lower sphere is tangent to the concrete floor.
-                    // Ignore upward-facing floor contacts during horizontal movement,
-                    // otherwise a zero-distance ground hit can stop the sweep completely.
-                    if (Mathf.Abs(moveDir.y) < 0.05f && candidateHit.normal.y > 0.55f)
-                        continue;
-
-                    // Painted lane strips and flush floor markings are thin colliders.
-                    // They sit inside the lower capsule volume by design and must not
-                    // behave like walls. Keep full-height boxes, rails and machinery solid.
-                    Bounds hitBounds = candidateHit.collider.bounds;
-                    if (hitBounds.size.y <= 0.08f &&
-                        hitBounds.max.y <= transform.position.y + 0.10f)
-                        continue;
-
-                    if (candidateHit.distance < nearestDistance)
-                    {
-                        nearestDistance = candidateHit.distance;
-                        nearest = candidateHit;
-                        blocked = true;
-                    }
-                }
-                if (!blocked)
-                {
-                    resolved += remaining;
-                    remaining = Vector3.zero;
-                }
-                else
-                {
-                    float safeDistance = Mathf.Max(0f, nearest.distance - 0.035f);
-                    resolved += moveDir * safeDistance;
-                    Vector3 leftover = remaining - moveDir * safeDistance;
-                    remaining = Vector3.ProjectOnPlane(leftover, nearest.normal);
-                }
+                nearest = hit.distance;
+                nearestHit = hit;
             }
-            Vector3 next = transform.position + resolved;
-            if (rigBody != null && rigBody.isKinematic)
-                rigBody.position = next;
-            else
-                transform.position = next;
         }
+
+        if (!float.IsPositiveInfinity(nearest))
+        {
+            if (nearest > .015f)
+                resolved = displacement.normalized * Mathf.Max(0f, nearest - .025f);
+            else
+                resolved = Vector3.zero;
+
+            // Slide along a wall instead of locking the player in place.
+            Vector3 remainder = displacement - resolved;
+            Vector3 slide = Vector3.ProjectOnPlane(remainder, nearestHit.normal);
+            if (slide.sqrMagnitude > .000001f)
+            {
+                RaycastHit[] slideHits = Physics.CapsuleCastAll(
+                    bottom + resolved, top + resolved, radius, slide.normalized,
+                    slide.magnitude + .02f, Physics.DefaultRaycastLayers,
+                    QueryTriggerInteraction.Ignore);
+                bool slideBlocked = false;
+                foreach (RaycastHit hit in slideHits)
+                {
+                    if (hit.collider == null || hit.collider.isTrigger ||
+                        hit.collider.transform == transform ||
+                        hit.collider.transform.IsChildOf(transform) ||
+                        (hit.normal.y > .55f && Mathf.Abs(slide.y) < .001f))
+                        continue;
+                    slideBlocked = true;
+                    break;
+                }
+                if (!slideBlocked) resolved += slide;
+            }
+        }
+
+        Vector3 next = transform.position + resolved;
+        if (rigBody != null && rigBody.isKinematic)
+            rigBody.MovePosition(next);
+        else
+            transform.position = next;
     }
 
     void UpdateWalkingMotion()
