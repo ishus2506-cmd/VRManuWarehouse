@@ -14,9 +14,9 @@ This is a separate project. It does not import, reference, or modify any previou
 The generated facility is a detailed, modular industrial environment: insulated hall, steel portal structure, high-bay pallet racking, pallet loads, powered conveyor and roller transfers, a compact returned-product inspection workstation, incoming and disposition totes, test and reconditioning tools, guarded transfer area, pedestrian lane, safety equipment and industrial lighting. The active runtime disables the unrelated legacy packing cells and configures the returns workstation. It intentionally contains **no forklift**.
 
 ## Important engineering status
-The scene geometry is a first-pass engineering reconstruction, not a surveyed copy of a named factory. The current 42 m × 30 m hall, 9 m structural height, rack dimensions, 900 mm bench and 1.2 kg returned-product test item are explicit modelling assumptions / task settings. They are not claimed to be measurements from the Marposs video or any other video. Replace them with measured dimensions if a site drawing or calibrated video measurement becomes available.
+The scene geometry is a first-pass engineering reconstruction, not a surveyed copy of a named factory. The current 42 m × 30 m hall, 9 m structural height, rack dimensions and 900 mm bench are explicit modelling assumptions / task settings. They are not claimed to be measurements from the Marposs video or any other video. Replace them with measured dimensions if a site drawing or calibrated video measurement becomes available.
 
-The 5 kg value is the experimental load selected for the task. It is not an OCRA pass/fail threshold. OCRA requires exposure data including technical actions, frequency, force, awkward postures, recovery, duration and relevant additional factors. This project records pick/grip and release/place events as a data-capture starting point; it does **not** calculate a validated OCRA score yet.
+The 5 kg value is the maximum experimental unit mass selected for this study; it is not an OCRA pass/fail threshold or an ergonomic safe-load limit. OCRA Checklist is intended for repetitive upper-limb work and requires assessment of technical actions, frequency, force, awkward postures/stereotypy, recovery, duration and complementary factors. The returns cycle must therefore be repeated under a documented work-shift protocol, with action frequency and exposure duration established from observations. A single isolated cycle is not enough to validate an OCRA result. This project records raw hand-joint observations and work-cycle events; expert factor scoring is still required.
 
 ## Quest / tracking status
 The project includes Unity XR Hands 1.9.0. On editor load, the hand importer copies the package's rigged left/right skinned hand prefabs into Resources. Desktop rehearsal uses those anatomical meshes for open-hand reach, progressive finger closure, carry and controlled placement. Quest uses tracked hand-joint poses when available, with controller grip input as a fallback. Quest carrying supports a bilateral palm grip and rebases to the remaining hand if one grip opens. Returned products remain supported on the inspection scale and are not released as free-falling objects.
@@ -106,7 +106,7 @@ This is raw kinematic recording, not an OCRA score. The elbow and shoulder value
 
 ## Recent task-context sources (2024–2025)
 
-The 2025 patent application **US20250104006A1, “Remote Assessment and Decision-Making System for Handling Returned Products”** (published 27 March 2025) describes a warehouse returns workflow using barcode/RMA identification, SOP retrieval and display, recording the returned product's condition, remote or AI-supported assessment, a disposition decision, and execution of the resulting instruction (for example resell, recondition or dispose). It supports the returns-inspection and disposition context. It does not specify the exact hand trajectories, product mass, cycle time, or every physical action in this Unity implementation; those must be documented as experimental task parameters rather than claimed as measurements from the patent.
+The 2025 patent application **US20250104006A1, “Remote Assessment and Decision-Making System for Handling Returned Products”** (published 27 March 2025) describes a warehouse returns workflow using barcode/RMA identification, SOP retrieval and display, recording the returned product's condition, remote or AI-supported assessment, a disposition decision, and execution of the resulting instruction (for example resell, recondition or dispose). It supports the returns-inspection and disposition context, not a measured physical workstation or exact hand-motion sequence. The Unity scene's bench dimensions, 5 kg study-unit mass, scanner placement, reach distances and action timings are experimental design parameters and must not be presented as dimensions or motions copied from the patent.
 https://patents.google.com/patent/US20250104006A1/en
 
 The 2024 review **“Investigating Returns Management across E-Commerce Sectors and Countries: Trends, Perspectives, and Future Research”**, *Logistics* 8(3), 82 (15 August 2024), provides recent research context for e-commerce returns management. It is a sector-level review, not a source for exact worker joint trajectories or a particular workstation layout.
@@ -125,3 +125,22 @@ The six inputs are deliberately expert-scored: action frequency, force, posture/
 
 INAIL's 2017 guidance reports these Checklist bands: <=7.5 acceptable; >7.5–11 uncertain/very slight; >11–14 slight; >14–22.5 medium; >22.5 high. It also gives corresponding OCRA Index ranges, which are exported as ranges only and are not represented as a separately calculated Index. A qualified ergonomist must verify the factor scores and interpretation against the official Checklist workbook and applicable current standard before calling the result validated.
 https://www.inail.it/content/dam/inail-hub-site/documenti/2015/10/2017_10_20%20Check%20list%20OCRA.pdf
+
+
+## OCRA workbook provenance and limits
+
+The authoritative public method reference used here is INAIL's **La Check list OCRA** (2017), which publishes the scoring structure and risk bands:
+https://www.inail.it/content/dam/inail-hub-site/documenti/2015/10/2017_10_20%20Check%20list%20OCRA.pdf
+
+The EPM International Ergonomics School (EPMIES) identifies its OCRA software as protected Excel workbooks, including **Mini-Checklist OCRA**, **Checklist OCRA and Mapping**, and **OCRA Index**. Its software page states that interested users should request the free Excel files by emailing **epmies.corsi@gmail.com** with name, email and current activity; the page does not provide an anonymous direct XLSX download. Use the EPMIES workbook and its accompanying technical training/manual as the scoring reference rather than treating this Unity script as a replacement:
+https://www.epmresearch.org/software-gratuiti-in-italiano
+
+The Unity component is a transparent data/export aid. It is not the official protected EPMIES workbook and it must not be described as a validated OCRA assessment on its own. Record the full repeated work cycle, establish representative cycle time and daily exposure, assess both upper limbs, and have a competent ergonomist enter/verify the OCRA factors using the official method. The 5 kg study-unit mass is a declared experimental parameter, not a threshold defined by OCRA.
+
+## Task-source traceability
+
+The 2025 returns-management material used to justify the task describes manual inspection of returned items and assignment of a disposition destination. The 2025 APICS receiving/inspection/returns material describes inspection and sorting into dispositions, including return to inventory. These sources support the high-level workflow only; they do not prove that the exact Unity geometry or every sub-action is a replica of a particular warehouse:
+- Automated Material Handling — *Solution Guide: Returns Management* (2025): https://automatedmh.com/wp-content/uploads/2025/03/SolutionGuide_EN_ReturnsManagement.pdf
+- APICS — *Strategic Management of Resources*, 2025, Module 4, “Receiving, Inspection, and Returns”: https://hclspdev.com/assets/ascm-common/files/cltd1/pdf/APICS_CLTD_2025_Mod4.pdf
+
+If the professor requires a literal replica of a specific named facility, obtain its measured layout and task video/SOP first. The current model is an explicitly parameterized experimental workstation, not a surveyed digital twin.
