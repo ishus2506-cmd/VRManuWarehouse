@@ -390,37 +390,70 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
 
     void HandleMovement()
     {
-        Keyboard k = Keyboard.current;
-        if (k == null || workerCamera == null) return;
+        bool xrActive = xrWasActive;
+        Keyboard keyboard = Keyboard.current;
+        Vector2 input = Vector2.zero;
+        bool slowWalk = false;
 
-        crouchHeld = k.cKey.isPressed;
-        float targetHeight = crouchHeld ? crouchedCameraHeight :
-            (heldBox != null ? 1.48f : standingCameraHeight);
-        cameraHeight = Mathf.MoveTowards(cameraHeight, targetHeight, Time.deltaTime * 2.4f);
-        Vector3 cameraLocal = workerCamera.transform.localPosition;
-        cameraLocal.y = cameraHeight;
-        workerCamera.transform.localPosition = cameraLocal;
-
-        if (playerTrigger != null)
+        if (xrActive)
         {
-            playerTrigger.height = Mathf.Lerp(playerTrigger.height,
-                crouchHeld ? 1.28f : 1.72f, Time.deltaTime * 5f);
-            playerTrigger.center = new Vector3(0f, playerTrigger.height * .5f, 0f);
+            // Quest locomotion: left thumbstick, relative to the HMD's horizontal
+            // facing direction. The camera itself remains entirely XR-tracked.
+            UnityEngine.XR.InputDevice leftDevice =
+                UnityEngine.XR.InputDevices.GetDeviceAtXRNode(UnityEngine.XR.XRNode.LeftHand);
+            if (leftDevice.isValid)
+            {
+                leftDevice.TryGetFeatureValue(
+                    UnityEngine.XR.CommonUsages.primary2DAxis, out input);
+                input = Vector2.ClampMagnitude(input, 1f);
+                slowWalk = leftDevice.TryGetFeatureValue(
+                    UnityEngine.XR.CommonUsages.primary2DAxisClick, out bool stickClicked) && stickClicked;
+            }
+
+            // Keyboard remains a fallback when a Quest controller is not present.
+            if (input.sqrMagnitude < .0004f && keyboard != null)
+            {
+                if (keyboard.wKey.isPressed) input.y += 1f;
+                if (keyboard.sKey.isPressed) input.y -= 1f;
+                if (keyboard.dKey.isPressed) input.x += 1f;
+                if (keyboard.aKey.isPressed) input.x -= 1f;
+                input = Vector2.ClampMagnitude(input, 1f);
+                slowWalk = keyboard.leftShiftKey.isPressed;
+            }
+        }
+        else
+        {
+            if (keyboard == null || workerCamera == null) return;
+
+            crouchHeld = keyboard.cKey.isPressed;
+            float targetHeight = crouchHeld ? crouchedCameraHeight :
+                (heldBox != null ? 1.48f : standingCameraHeight);
+            cameraHeight = Mathf.MoveTowards(cameraHeight, targetHeight, Time.deltaTime * 2.4f);
+            Vector3 cameraLocal = workerCamera.transform.localPosition;
+            cameraLocal.y = cameraHeight;
+            workerCamera.transform.localPosition = cameraLocal;
+
+            if (playerTrigger != null)
+            {
+                playerTrigger.height = Mathf.Lerp(playerTrigger.height,
+                    crouchHeld ? 1.28f : 1.72f, Time.deltaTime * 5f);
+                playerTrigger.center = new Vector3(0f, playerTrigger.height * .5f, 0f);
+            }
+
+            if (keyboard.wKey.isPressed) input.y += 1f;
+            if (keyboard.sKey.isPressed) input.y -= 1f;
+            if (keyboard.dKey.isPressed) input.x += 1f;
+            if (keyboard.aKey.isPressed) input.x -= 1f;
+            input = Vector2.ClampMagnitude(input, 1f);
+            slowWalk = keyboard.leftShiftKey.isPressed;
         }
 
-        Vector2 input = Vector2.zero;
-        if (k.wKey.isPressed) input.y += 1f;
-        if (k.sKey.isPressed) input.y -= 1f;
-        if (k.dKey.isPressed) input.x += 1f;
-        if (k.aKey.isPressed) input.x -= 1f;
-        input = Vector2.ClampMagnitude(input, 1f);
-
-        // A connected Quest does not disable desktop keyboard locomotion. This
-        // also provides a deterministic fallback when controller thumbsticks
-        // are unavailable or the headset is only being used for hand tracking.
-        float speed = k.leftShiftKey.isPressed ? slowWalkSpeed : walkSpeed;
-        Vector3 desiredVelocity =
-            (transform.forward * input.y + transform.right * input.x) * speed;
+        float speed = slowWalk ? slowWalkSpeed : walkSpeed;
+        Vector3 forward = xrActive ? workerCamera.transform.forward : transform.forward;
+        forward = Vector3.ProjectOnPlane(forward, Vector3.up).normalized;
+        if (forward.sqrMagnitude < .0001f) forward = transform.forward;
+        Vector3 right = Vector3.Cross(Vector3.up, forward).normalized;
+        Vector3 desiredVelocity = (forward * input.y + right * input.x) * speed;
         float response = desiredVelocity.sqrMagnitude > .0001f
             ? walkAcceleration : walkDeceleration;
         planarVelocity = Vector3.MoveTowards(planarVelocity, desiredVelocity,
@@ -429,10 +462,9 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
         Vector3 displacement = planarVelocity * Time.deltaTime;
         if (displacement.sqrMagnitude < .000001f) return;
 
-        // The worker capsule is a trigger for safety-zone measurement, so it
-        // cannot be relied on to block movement. Resolve movement against solid
-        // geometry with a short capsule sweep, then fall back to direct kinematic
-        // movement if a stale/overlapping collider reports a zero-distance hit.
+        // The worker capsule is a trigger for safety-zone measurement, so solid
+        // geometry is resolved with a sweep. A wall blocks forward motion but
+        // permits sliding along its surface.
         Vector3 bottom = transform.position + Vector3.up * .30f;
         Vector3 top = transform.position + Vector3.up * 1.50f;
         float radius = Mathf.Max(.12f, bodyRadius - .02f);
@@ -457,12 +489,10 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
 
         if (!float.IsPositiveInfinity(nearest))
         {
-            if (nearest > .015f)
-                resolved = displacement.normalized * Mathf.Max(0f, nearest - .025f);
-            else
-                resolved = Vector3.zero;
+            resolved = nearest > .015f
+                ? displacement.normalized * Mathf.Max(0f, nearest - .025f)
+                : Vector3.zero;
 
-            // Slide along a wall instead of locking the player in place.
             Vector3 remainder = displacement - resolved;
             Vector3 slide = Vector3.ProjectOnPlane(remainder, nearestHit.normal);
             if (slide.sqrMagnitude > .000001f)
@@ -495,6 +525,8 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
 
     void UpdateWalkingMotion()
     {
+        // Never overwrite the HMD's tracked camera pose or animate desktop hands in VR.
+        if (xrWasActive) return;
         float movementAmount = Mathf.Clamp01(planarVelocity.magnitude / Mathf.Max(0.1f, walkSpeed));
         if (heldBox == null && movementAmount > 0.01f)
             walkCyclePhase += Time.deltaTime * Mathf.Lerp(5.8f, 9.2f, movementAmount);
