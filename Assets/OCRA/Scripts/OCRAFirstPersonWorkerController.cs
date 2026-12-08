@@ -410,6 +410,19 @@ public sealed class OCRAFirstPersonWorkerController : MonoBehaviour
                     UnityEngine.XR.CommonUsages.primary2DAxisClick, out bool stickClicked) && stickClicked;
             }
 
+            // Right thumbstick provides smooth yaw; the HMD still controls pitch
+            // and natural head rotation. This avoids forcing the user to physically
+            // turn in a confined lab space.
+            UnityEngine.XR.InputDevice rightDevice =
+                UnityEngine.XR.InputDevices.GetDeviceAtXRNode(UnityEngine.XR.XRNode.RightHand);
+            if (rightDevice.isValid &&
+                rightDevice.TryGetFeatureValue(
+                    UnityEngine.XR.CommonUsages.primary2DAxis, out Vector2 turnAxis) &&
+                Mathf.Abs(turnAxis.x) > .15f)
+            {
+                RotateWorkerYaw(turnAxis.x * keyboardTurnSpeed * Time.deltaTime);
+            }
+
             // Keyboard remains a fallback when a Quest controller is not present.
             if (input.sqrMagnitude < .0004f && keyboard != null)
             {
